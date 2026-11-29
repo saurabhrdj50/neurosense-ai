@@ -7,7 +7,6 @@ import {
   AtSign, Hospital, KeyRound, Terminal, ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../providers/AuthProvider';
-import { useTheme } from '../../providers/ThemeProvider';
 import BrainCanvas from './components/BrainCanvas';
 import Button from '../../shared/components/ui/Button';
 import API_URL from '../../config/api';
@@ -101,7 +100,6 @@ function TermsCheckbox({ checked, onChange, error }) {
 
 export default function LoginPage() {
   const { login, register, verifyIdentity, resetPassword } = useAuth();
-  const { isDark } = useTheme();
   const navigate = useNavigate();
 
   const [selectedRole, setSelectedRole] = useState('doctor'); // 'doctor' | 'admin'
@@ -310,39 +308,46 @@ export default function LoginPage() {
         </button>
       </div>
 
-      {/* ── LEFT HERO PANEL ────────────────── */}
-      <div className="hidden lg:flex lg:w-[50%] relative p-12 lg:p-16 flex-col justify-between overflow-hidden border-r border-border bg-gradient-to-br from-surface-secondary via-primary-soft to-surface-secondary">
-        <BrainCanvas isDark={isDark} />
+      {/* ── LEFT HERO PANEL (Obsidian Clinical Showcase) ────────────────── */}
+      <div className="hidden lg:flex lg:w-[50%] relative p-12 lg:p-16 flex-col justify-between overflow-hidden border-r border-slate-800/80 bg-[#050a14] text-slate-100">
+        <BrainCanvas isDark={true} />
 
         {/* Clean Brand Header */}
         <div className="relative z-10 flex items-center gap-3 mt-12 cursor-pointer" onClick={() => navigate('/')}>
-          <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs bg-primary text-primary-foreground">
+          <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs bg-teal-500/15 border border-teal-400/30 text-teal-300">
             <Brain className="w-7 h-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground font-heading">
+            <h1 className="text-2xl font-bold tracking-tight text-white font-heading">
               NeuroSense AI
             </h1>
-            <p className="text-xs font-medium text-muted">
+            <p className="text-xs font-mono uppercase tracking-wider text-teal-300/90">
               Clinical Neuroimaging Workstation
             </p>
           </div>
         </div>
 
         {/* Clean Hero Text — scrim keeps the headline legible over the brain art */}
-        <div className="relative z-10 max-w-md my-auto space-y-4">
-          <div className="absolute -inset-x-10 -inset-y-8 -z-10 bg-gradient-to-r from-background/85 via-background/60 to-transparent blur-md rounded-3xl" aria-hidden="true" />
-          <h2 className="text-4xl font-extrabold tracking-tight text-foreground leading-tight font-heading">
+        <div className="relative z-10 max-w-md my-auto space-y-5">
+          <div className="absolute -inset-x-10 -inset-y-8 -z-10 bg-gradient-to-r from-[#050a14]/90 via-[#050a14]/65 to-transparent blur-md rounded-3xl" aria-hidden="true" />
+          <h2 className="text-4xl font-extrabold tracking-tight text-white leading-tight font-heading">
             Clinical Brain Imaging &amp; Cognitive Screening
           </h2>
-          <p className="text-base text-muted leading-relaxed">
+          <p className="text-base text-slate-300 leading-relaxed">
             Structured multimodal assessment across brain MRI, cognitive testing, and clinical risk factors.
           </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            {['3D-MRI · Speech · MoCA', 'XAI Provenance', 'HIPAA-Ready Audit'].map((tag) => (
+              <span key={tag} className="px-2.5 py-1 rounded-full border border-teal-400/30 bg-teal-500/15 text-teal-300 text-[11px] font-mono font-semibold">
+                {tag}
+              </span>
+            ))}
+          </div>
         </div>
 
         {/* Simple Security Badge */}
-        <div className="relative z-10 flex items-center gap-2 border-t border-border pt-4 text-xs font-medium text-muted">
-          <LockKeyhole size={15} className="text-emerald-500 dark:text-emerald-400" />
+        <div className="relative z-10 flex items-center gap-2 border-t border-slate-800 pt-4 text-xs font-medium text-slate-400">
+          <LockKeyhole size={15} className="text-teal-400" />
           <span>Secure &amp; Private Medical System</span>
         </div>
       </div>
@@ -369,7 +374,7 @@ export default function LoginPage() {
             className="rounded-2xl border border-border bg-card shadow-md overflow-hidden"
           >
             {/* Top Accent Bar */}
-            <div className="h-1 w-full bg-primary" />
+            <div className="h-1 w-full bg-accent" />
 
             <div className="p-8 space-y-6">
 
@@ -400,7 +405,7 @@ export default function LoginPage() {
                         onClick={() => { setMode(m); setErrors({}); }}
                         className={`relative py-2.5 rounded-xl text-xs font-semibold transition-colors duration-150 ${
                           mode === m
-                            ? 'text-white'
+                            ? 'text-primary-foreground'
                             : 'text-muted hover:text-foreground'
                         }`}
                       >
@@ -408,7 +413,7 @@ export default function LoginPage() {
                           <motion.span
                             layoutId="auth-mode-pill"
                             transition={{ type: 'spring', damping: 30, stiffness: 400 }}
-                            className="absolute inset-0 rounded-xl bg-indigo-600 shadow-sm"
+                            className="absolute inset-0 rounded-xl bg-primary shadow-sm"
                             aria-hidden="true"
                           />
                         )}
@@ -423,7 +428,7 @@ export default function LoginPage() {
                   <div className="p-3 px-4 rounded-2xl border border-border bg-surface-secondary/60 flex items-center justify-between">
                     <div className="flex items-center gap-2 text-xs font-medium text-muted">
                       {selectedRole === 'doctor' ? (
-                        <Stethoscope className="text-primary" size={17} />
+                        <Stethoscope className="text-accent" size={17} />
                       ) : (
                         <Shield className="text-purple-500 dark:text-purple-400" size={17} />
                       )}
@@ -439,7 +444,7 @@ export default function LoginPage() {
                         if (newRole === 'admin') setMode('login');
                         setErrors({});
                       }}
-                      className="text-xs font-semibold text-primary hover:underline transition-colors"
+                      className="text-xs font-semibold text-accent hover:underline transition-colors"
                     >
                       Switch to {selectedRole === 'doctor' ? 'Admin' : 'Doctor'}
                     </button>

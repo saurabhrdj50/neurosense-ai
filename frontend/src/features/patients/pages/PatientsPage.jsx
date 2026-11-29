@@ -772,7 +772,7 @@ export default function PatientsPage() {
                                   <span>{formatDate(item.timestamp || item.date)}</span>
                                 </span>
                                 <Badge variant={itemStage.variant}>{itemStage.label}</Badge>
-                                <span className="text-xs font-mono font-bold text-indigo-500 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20">
+                                <span className="text-xs font-mono font-bold text-accent bg-accent/10 px-2.5 py-1 rounded-lg border border-accent/20">
                                   {item.conf ?? item.confidence ?? 'N/A'} Reported Score
                                 </span>
                               </div>
@@ -790,8 +790,8 @@ export default function PatientsPage() {
 
                             {/* Key Pillar Badges with Soft Color-Coded Background Tints */}
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
-                                <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 text-[11px] font-extrabold mb-1">
+                              <div className="p-2.5 rounded-xl bg-accent/10 border border-accent/20">
+                                <div className="flex items-center gap-1.5 text-accent text-[11px] font-extrabold mb-1">
                                   <Brain size={13} aria-hidden="true" />
                                   <span>Brain Scan (MRI)</span>
                                 </div>

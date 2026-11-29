@@ -29,7 +29,7 @@ function Reveal({ children, delay = 0, className = '', y = 22 }) {
 }
 
 /* ─── Section eyebrow + heading ──────────────────────────────────────────── */
-function SectionHeading({ eyebrow, eyebrowClass = 'text-primary dark:text-indigo-300', title, className = '' }) {
+function SectionHeading({ eyebrow, eyebrowClass = 'text-accent', title, className = '' }) {
   return (
     <Reveal className={`text-center max-w-2xl mx-auto mb-14 ${className}`}>
       <span className={`text-xs font-bold uppercase tracking-widest ${eyebrowClass}`}>{eyebrow}</span>
@@ -42,10 +42,10 @@ function SectionHeading({ eyebrow, eyebrowClass = 'text-primary dark:text-indigo
 function ConsoleMock() {
   const reduced = useReducedMotionPref()
   const bars = [
-    { label: 'MRI Classifier', value: 87, color: '#6366F1' },
+    { label: 'MRI Classifier', value: 87, color: '#006a61' },
     { label: 'Cognitive Battery', value: 72, color: '#10B981' },
-    { label: 'Speech Acoustics', value: 64, color: '#38BDF8' },
-    { label: 'Risk Factors', value: 41, color: '#F59E0B' },
+    { label: 'Speech Acoustics', value: 64, color: '#0284C7' },
+    { label: 'Risk Factors', value: 41, color: '#D97706' },
   ]
 
   /* Pointer-driven tilt: ±4° toward the cursor, spring-damped. */
@@ -63,25 +63,25 @@ function ConsoleMock() {
 
   return (
     <motion.div
-      initial={reduced ? false : { opacity: 0, y: 32, rotateX: 8 }}
+      initial={reduced ? false : { opacity: 0, y: 24, rotateX: 6 }}
       animate={{ opacity: 1, y: 0, rotateX: 0 }}
-      transition={{ duration: 0.7, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="relative max-w-3xl mx-auto mt-16"
+      transition={{ duration: 0.7, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+      className="relative w-full"
       style={{ perspective: 1000 }}
     >
       <motion.div
         onMouseMove={handleTilt}
         onMouseLeave={resetTilt}
         style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-        className="relative rounded-2xl border border-border-strong bg-card shadow-md overflow-hidden text-left"
+        className="relative rounded-2xl border border-slate-800 bg-[#090d16] text-slate-100 shadow-2xl overflow-hidden text-left"
       >
         {/* window chrome */}
-        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border bg-surface-secondary/70">
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-slate-800 bg-[#0d131f]">
           <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-          <span className="ml-3 text-[11px] font-mono font-semibold text-muted">NeuroSense AI · Multi-Modal Assessment</span>
-          <span className="ml-auto inline-flex items-center gap-1.5 text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
+          <span className="ml-3 text-[11px] font-mono font-semibold text-slate-400">NeuroSense AI · Multi-Modal Assessment</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-teal-300 bg-teal-500/15 px-2 py-0.5 rounded-full border border-teal-400/30">
             SAMPLE
           </span>
         </div>
@@ -100,13 +100,13 @@ function ConsoleMock() {
             {/* scan sweep */}
             {!reduced && (
               <motion.div
-                className="absolute left-0 right-0 h-8 bg-gradient-to-b from-transparent via-sky-400/20 to-transparent"
+                className="absolute left-0 right-0 h-8 bg-gradient-to-b from-transparent via-teal-400/25 to-transparent"
                 animate={{ top: ['-15%', '100%'] }}
                 transition={{ duration: 3.0, repeat: Infinity, ease: 'linear', repeatDelay: 1.5 }}
                 aria-hidden="true"
               />
             )}
-            <div className="absolute top-2 left-2 text-[9px] font-mono font-bold text-sky-300/90">MRI · T1w</div>
+            <div className="absolute top-2 left-2 text-[9px] font-mono font-bold text-teal-300/90">MRI · T1w</div>
             <div className="absolute bottom-2 left-2 text-[9px] font-mono font-bold text-slate-300/90">Hippocampal ROI</div>
           </div>
 
@@ -115,9 +115,9 @@ function ConsoleMock() {
             {bars.map((b, i) => (
               <div key={b.label}>
                 <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
-                  <span className="text-muted">{b.label}</span>
+                  <span className="text-slate-300">{b.label}</span>
                   <motion.span
-                    className="font-mono font-bold text-foreground"
+                    className="font-mono font-bold text-white"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 1 + i * 0.25 }}
@@ -125,7 +125,7 @@ function ConsoleMock() {
                     <CountUp value={b.value} suffix="%" duration={1.2} />
                   </motion.span>
                 </div>
-                <div className="h-1.5 rounded-full bg-surface-secondary overflow-hidden">
+                <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
                   <motion.div
                     className="h-full rounded-full"
                     style={{ background: `linear-gradient(90deg, ${b.color}88, ${b.color})` }}
@@ -142,11 +142,11 @@ function ConsoleMock() {
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.2, duration: 0.25 }}
-              className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5"
+              className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-teal-400/30 bg-teal-500/15 px-3.5 py-2.5"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <Brain size={15} className="text-primary shrink-0" />
-                <span className="text-[11px] font-bold text-foreground truncate">Fused Assessment · for clinician review</span>
+                <Brain size={15} className="text-teal-300 shrink-0" />
+                <span className="text-[11px] font-bold text-white truncate">Fused Assessment · for clinician review</span>
               </div>
               <span className="text-[10px] font-mono font-bold text-primary shrink-0">FN 0.31</span>
             </motion.div>
@@ -242,7 +242,7 @@ export default function LandingPage() {
             </div>
             <div>
               <span className="text-xl font-bold tracking-tight text-foreground">NeuroSense AI</span>
-              <span className="block text-[10px] uppercase tracking-widest text-primary font-mono font-semibold">
+              <span className="block text-[10px] uppercase tracking-widest text-accent font-mono font-semibold">
                 Clinical Decision Support
               </span>
             </div>
@@ -295,62 +295,66 @@ export default function LandingPage() {
         </motion.nav>
       </header>
 
-      {/* ── SECTION 1: HERO ──────────────────────────────────────────────── */}
-      <section className="relative pt-24 pb-28 overflow-hidden">
-        <div className="absolute inset-0 grid-pattern opacity-70 pointer-events-none" aria-hidden="true" />
+      {/* ── SECTION 1: HERO (Split Flagship Layout) ──────────────────────── */}
+      <section className="relative pt-16 pb-24 lg:pt-24 lg:pb-28 overflow-hidden">
+        <div className="absolute inset-0 grid-pattern opacity-60 pointer-events-none" aria-hidden="true" />
 
-        <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-semibold uppercase tracking-wider mb-6"
-          >
-            <ShieldCheck size={14} className="text-primary" /> Clinical Decision Support Platform
-          </motion.div>
+        <div className="max-w-7xl mx-auto px-6 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-6 text-center lg:text-left">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 border border-accent/25 text-accent text-xs font-mono font-semibold uppercase tracking-wider mb-6"
+            >
+              <ShieldCheck size={14} className="text-accent" /> Clinical Decision Support Platform
+            </motion.div>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="text-fluid-hero font-extrabold tracking-tight text-foreground max-w-5xl mx-auto"
-          >
-            NeuroSense AI <br />
-            <span className="text-primary">
-              Clinical Decision Support System
-            </span>
-          </motion.h1>
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.1 }}
+              className="text-4xl sm:text-5xl xl:text-6xl font-extrabold tracking-tight text-foreground leading-[1.06]"
+            >
+              NeuroSense AI <br />
+              <span className="text-accent">
+                Clinical Decision Support System
+              </span>
+            </motion.h1>
 
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-            className="mt-6 text-base sm:text-lg text-muted max-w-3xl mx-auto leading-relaxed"
-          >
-            Empowering neurologists with unified deep-learning analysis across MRI neuroimaging,
-            cognitive questionnaires, acoustic speech summaries, clinical risk scoring, and
-            Grad-CAM visual explanations — with a clinician always in the loop.
-          </motion.p>
+            <motion.p
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.2 }}
+              className="mt-6 text-base sm:text-lg text-muted max-w-2xl mx-auto lg:mx-0 leading-relaxed"
+            >
+              Empowering neurologists with unified deep-learning analysis across MRI neuroimaging,
+              cognitive questionnaires, acoustic speech summaries, clinical risk scoring, and
+              Grad-CAM visual explanations — with a clinician always in the loop.
+            </motion.p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.3 }}
-            className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
-          >
-            <Magnetic className="w-full sm:w-auto">
-              <Button size="lg" variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="w-full sm:w-auto text-sm px-8 btn-sheen shadow-lg shadow-primary/25">
-                Login to Workspace
-              </Button>
-            </Magnetic>
-            <Magnetic className="w-full sm:w-auto" strength={0.14}>
-              <Button size="lg" variant="secondary" icon={ArrowRight} onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })} className="w-full sm:w-auto text-sm px-8">
-                Explore Features
-              </Button>
-            </Magnetic>
-          </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.3 }}
+              className="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
+            >
+              <Magnetic className="w-full sm:w-auto">
+                <Button size="lg" variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="w-full sm:w-auto text-sm px-8 btn-sheen shadow-lg shadow-primary/20">
+                  Login to Workspace
+                </Button>
+              </Magnetic>
+              <Magnetic className="w-full sm:w-auto" strength={0.14}>
+                <Button size="lg" variant="secondary" icon={ArrowRight} onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })} className="w-full sm:w-auto text-sm px-8">
+                  Explore Features
+                </Button>
+              </Magnetic>
+            </motion.div>
+          </div>
 
-          <ConsoleMock />
+          <div className="lg:col-span-6">
+            <ConsoleMock />
+          </div>
         </div>
       </section>
 

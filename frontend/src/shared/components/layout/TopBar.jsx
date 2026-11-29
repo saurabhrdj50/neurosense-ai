@@ -85,12 +85,12 @@ export default function TopBar({ onMenuClick }) {
           </button>
 
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-sm font-bold">
-              <span className="text-foreground tracking-tight">Clinic</span>
-              <span className="text-foreground-subtle font-mono text-xs">/</span>
-              <span className="text-primary truncate font-extrabold">{title}</span>
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <span className="text-muted tracking-tight">Clinic</span>
+              <span className="text-subtle font-mono text-xs">/</span>
+              <span className="text-accent truncate font-bold tracking-tight">{title}</span>
             </div>
-            <p className="text-xs sm:text-sm text-foreground-muted truncate font-medium mt-0.5 hidden sm:block">{subtitle}</p>
+            <p className="text-xs text-muted truncate font-medium mt-0.5 hidden sm:block">{subtitle}</p>
           </div>
         </div>
 

@@ -178,10 +178,10 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
   return (
     <div className="space-y-6">
       {/* ── Top Header Banner with Clinical Artwork & Quick Actions ──────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50/80 via-blue-50/50 to-indigo-50/40 dark:from-slate-900/90 dark:via-slate-900 dark:to-slate-800/80 border border-sky-200/60 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
-            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+            <div className="w-13 h-13 rounded-2xl bg-accent/10 border border-accent/25 text-accent flex items-center justify-center shrink-0">
               <User size={28} className="drop-shadow" />
             </div>
             <div>
@@ -209,7 +209,7 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
               <button
                 type="button"
                 onClick={onLoadSample}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:opacity-95 transition-opacity min-h-[42px] cursor-pointer shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors min-h-[42px] cursor-pointer shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <Sparkles size={18} />
                 <span>Sample Case</span>

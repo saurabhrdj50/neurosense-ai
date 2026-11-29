@@ -46,13 +46,13 @@ export function AnalysisLoader({ isLoading, patientName = 'Current patient', mod
             >
               {/* Header */}
               <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                <div className="w-14 h-14 rounded-2xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center text-teal-400">
                   <Brain size={28} className="animate-pulse" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <Loader2 size={14} className="animate-spin text-indigo-400" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Analysis Engine</span>
+                    <Loader2 size={14} className="animate-spin text-teal-400" />
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-teal-400">Analysis Engine</span>
                   </div>
                   <h2 className="text-xl font-bold tracking-tight text-white mt-0.5">
                     {headline}
@@ -68,7 +68,7 @@ export function AnalysisLoader({ isLoading, patientName = 'Current patient', mod
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs font-semibold">
                   <span className="text-slate-400">Analysis Progress</span>
-                  <span className="text-indigo-400 font-mono font-bold flex items-center gap-1.5">
+                  <span className="text-teal-400 font-mono font-bold flex items-center gap-1.5">
                     {pct !== null ? `${Math.round(pct)}%` : (
                       <>
                         <Loader2 size={11} className="animate-spin" /> in progress
@@ -85,7 +85,7 @@ export function AnalysisLoader({ isLoading, patientName = 'Current patient', mod
                       width: pct !== null ? `${pct}%` : (isLoading ? '90%' : '100%'),
                     }}
                     transition={pct !== null ? { duration: 0.4, ease: 'easeOut' } : (isLoading ? { duration: 6, ease: 'easeOut' } : { duration: 0.3, ease: 'easeIn' })}
-                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-cyan-500 to-emerald-500"
+                    className="h-full rounded-full bg-gradient-to-r from-teal-500 via-cyan-400 to-emerald-400"
                   />
                 </div>
               </div>

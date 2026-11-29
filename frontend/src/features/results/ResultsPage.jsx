@@ -30,7 +30,7 @@ const XAIPanel = lazy(() => import('./fusion/XAIPanel'));
 function PanelLoader() {
   return (
     <div role="status" aria-label="Loading clinical module" className="py-12 flex items-center justify-center gap-2 text-foreground-muted">
-      <span className="w-4 h-4 rounded-full border-2 border-indigo-500/40 border-t-indigo-500 animate-spin" />
+      <span className="w-4 h-4 rounded-full border-2 border-accent/40 border-t-accent animate-spin" />
       <span className="text-xs font-medium">Loading clinical findings module...</span>
     </div>
   );
@@ -526,7 +526,7 @@ export default function ResultsPage() {
         {/* Header section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
               <Brain size={24} />
             </div>
             <div>
@@ -652,18 +652,18 @@ export default function ResultsPage() {
                 <div
                   key={item.session_id}
                   onClick={() => handleSelectHistoryReport(item)}
-                  className={`p-4 rounded-2xl border bg-surface hover:bg-surface-hover cursor-pointer transition-all hover:border-indigo-500/40 space-y-3 shadow-xs group ${
-                    isCurrentlySelected ? 'border-indigo-500 ring-1 ring-indigo-500/30' : 'border-border'
+                  className={`p-4 rounded-2xl border bg-surface hover:bg-surface-hover cursor-pointer transition-all hover:border-accent/40 space-y-3 shadow-xs group ${
+                    isCurrentlySelected ? 'border-accent ring-1 ring-accent/30' : 'border-border'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-indigo-500/10 text-indigo-400 font-bold text-base flex items-center justify-center shrink-0 border border-indigo-500/20">
+                      <div className="w-11 h-11 rounded-xl bg-accent/10 text-accent font-bold text-base flex items-center justify-center shrink-0 border border-accent/20">
                         {(item.patient_name || 'P')[0]}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-[15px] font-bold text-foreground truncate group-hover:text-indigo-400 transition-colors">
+                          <p className="text-[15px] font-bold text-foreground truncate group-hover:text-accent transition-colors">
                             {item.patient_name}
                           </p>
                           <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-background border border-border text-foreground-muted">
@@ -682,7 +682,7 @@ export default function ResultsPage() {
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 truncate max-w-[240px]">
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-accent/10 text-accent border border-accent/20 truncate max-w-[240px]">
                       {itemStage}
                     </span>
 
@@ -692,7 +692,7 @@ export default function ResultsPage() {
                         e.stopPropagation();
                         handleSelectHistoryReport(item);
                       }}
-                      className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer"
+                      className="text-xs font-bold text-accent hover:opacity-80 flex items-center gap-1 transition-colors cursor-pointer"
                     >
                       View Detailed Findings <ChevronRight size={14} />
                     </button>
@@ -834,7 +834,7 @@ export default function ResultsPage() {
     sentiment: { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
     speech:    { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
     audio:     { label: 'Speech acoustic biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
-    risk:      { label: 'Clinical risk-factor profile', category: 'Risk factors', color: 'bg-indigo-500' },
+    risk:      { label: 'Clinical risk-factor profile', category: 'Risk factors', color: 'bg-accent' },
   };
   const keyClinicalFindings = Object.entries(fusion.modality_contributions || {})
     .sort((a, b) => b[1] - a[1])
@@ -842,7 +842,7 @@ export default function ResultsPage() {
       label: MODALITY_META[mod]?.label || `${mod} contribution`,
       value: Math.round(Number(pct) || 0),
       category: MODALITY_META[mod]?.category || 'Fusion modality',
-      color: MODALITY_META[mod]?.color || 'bg-indigo-500',
+      color: MODALITY_META[mod]?.color || 'bg-accent',
     }));
 
   /* Backend-personalized recommendations drive the checklist (fallback: generic) */
@@ -896,7 +896,7 @@ export default function ResultsPage() {
             All Reports
           </Button>
 
-          <div className="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-base shrink-0">
+          <div className="w-11 h-11 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-bold text-base shrink-0">
             <User size={20} />
           </div>
           <div className="min-w-0 flex-1">
@@ -922,7 +922,7 @@ export default function ResultsPage() {
             size="md"
             icon={Clock}
             onClick={() => setHistoryModalOpen(true)}
-            className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/20 min-h-[40px] text-sm font-semibold"
+            className="bg-accent/10 text-accent border-accent/30 hover:bg-accent/20 min-h-[40px] text-sm font-semibold"
           >
             Past Reports ({pastAnalyses.length})
           </Button>
@@ -955,7 +955,7 @@ export default function ResultsPage() {
                     onClick={() => { setDownloadMenuOpen(false); handleDownloadPdf(); }}
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-foreground hover:bg-surface-hover font-semibold transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[38px]"
                   >
-                    <FileText size={15} className="text-indigo-500 shrink-0" />
+                    <FileText size={15} className="text-accent shrink-0" />
                     <div>
                       <p className="font-bold">Download PDF Report</p>
                       <p className="text-[10px] text-foreground-muted font-normal">Full clinical document</p>
@@ -1160,7 +1160,7 @@ export default function ResultsPage() {
             <div className="space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
                 {location.state?.fromAssessment && <CompletionMark />}
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-500 bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20 flex items-center gap-1">
+                <span className="text-xs font-mono font-bold uppercase tracking-wider text-accent bg-accent/10 px-2.5 py-0.5 rounded-full border border-accent/20 flex items-center gap-1">
                   <Stethoscope size={12} /> Clinical Decision Support (CDS)
                 </span>
                 <Badge variant={stageConf.badgeVariant}>
@@ -1197,7 +1197,7 @@ export default function ResultsPage() {
             <div className="flex items-center gap-5 bg-background/50 p-4 rounded-xl border border-border shrink-0">
               <div className="text-center px-3">
                 <span className="text-xs font-bold uppercase text-foreground-muted block">Model Posterior</span>
-                <span className="text-3xl font-black font-mono text-indigo-500">
+                <span className="text-3xl font-black font-mono text-accent">
                   {(Number(conf) || 0).toFixed(1)}%
                 </span>
               </div>
@@ -1316,7 +1316,7 @@ export default function ResultsPage() {
                         {/* Card 3: Brain Scan */}
                         <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
                           <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
                               <Brain size={18} />
                             </div>
                             <div>
@@ -1441,7 +1441,7 @@ export default function ResultsPage() {
                         </div>
 
                         <div className="p-5 rounded-2xl border border-border bg-surface space-y-2 shadow-xs">
-                          <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-sm">
+                          <div className="w-8 h-8 rounded-lg bg-accent/10 text-accent flex items-center justify-center font-bold text-sm">
                             2
                           </div>
                           <h4 className="text-sm font-bold text-foreground">Nutrition & Gentle Exercise</h4>
@@ -1542,7 +1542,7 @@ export default function ResultsPage() {
                             {fusion.method && (
                               <span
                                 title={fusion.method}
-                                className="font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
+                                className="font-bold px-2.5 py-1 rounded-lg bg-accent/10 text-accent border border-accent/20"
                               >
                                 Combined {(fusion.active_modalities || []).length || 'several'} tests
                               </span>
@@ -1568,7 +1568,7 @@ export default function ResultsPage() {
                                   <div key={mod} className="space-y-1">
                                     <div className="flex items-center justify-between text-xs">
                                       <span className="font-bold text-foreground capitalize">{mod}</span>
-                                      <span className="font-mono font-bold text-indigo-400">{Number(pct).toFixed(1)}%</span>
+                                      <span className="font-mono font-bold text-accent">{Number(pct).toFixed(1)}%</span>
                                     </div>
                                     <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
                                       <div className={`h-full rounded-full ${MODALITY_META[mod]?.color || 'bg-indigo-500'}`} style={{ width: `${Math.min(100, Number(pct) || 0)}%` }} />

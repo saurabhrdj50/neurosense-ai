@@ -146,7 +146,7 @@ export default function LongitudinalTimeline({ history }) {
                 {/* Header Row */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center font-bold">
+                    <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-bold">
                       <Brain size={20} />
                     </div>
                     <div>
@@ -164,7 +164,7 @@ export default function LongitudinalTimeline({ history }) {
                     <div className="text-right pr-2 hidden sm:block">
                       <div className="flex items-center justify-end gap-1.5">
                         <span className="text-sm font-extrabold text-foreground font-mono">{confidence.toFixed(1)}%</span>
-                        <span className="text-[10px] font-mono font-bold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">
+                        <span className="text-[10px] font-mono font-bold text-accent bg-accent/10 px-1.5 py-0.5 rounded border border-accent/20">
                           ±{Math.max(2, Math.round((100 - confidence) * 0.28))}% CI
                         </span>
                       </div>
@@ -215,7 +215,7 @@ export default function LongitudinalTimeline({ history }) {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div className="p-3 rounded-xl bg-surface border border-border space-y-1">
                     <span className="text-foreground-muted font-medium flex items-center gap-1">
-                      <Brain size={13} className="text-indigo-500" /> Brain Scan (MRI)
+                      <Brain size={13} className="text-accent" /> Brain Scan (MRI)
                     </span>
                     <p className="font-extrabold text-foreground text-sm">
                       {mriLabel}
@@ -278,7 +278,7 @@ export default function LongitudinalTimeline({ history }) {
                       </div>
                       <div className="flex justify-between py-1.5 border-b border-border/50">
                         <span>Epistemic Uncertainty Margin:</span>
-                        <strong className="text-indigo-400 font-mono">±{Math.max(2, Math.round((100 - confidence) * 0.28))}%</strong>
+                        <strong className="text-accent font-mono">±{Math.max(2, Math.round((100 - confidence) * 0.28))}%</strong>
                       </div>
                       <div className="flex justify-between py-1.5 border-b border-border/50">
                         <span>Multi-modal Concordance:</span>

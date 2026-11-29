@@ -56,11 +56,11 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
                 transition={{ duration: 0.1 }}
                 className="min-w-0"
               >
-                <div className="font-extrabold text-base text-foreground tracking-tight leading-tight truncate">
+                <div className="font-bold text-base text-foreground tracking-tight leading-tight truncate">
                   NeuroSense AI
                 </div>
-                <div className="text-xs text-foreground-muted font-semibold truncate">
-                  Clinical System
+                <div className="text-[11px] font-mono uppercase tracking-wider text-accent font-semibold truncate">
+                  Clinical Precision
                 </div>
               </motion.div>
             )}
@@ -82,10 +82,10 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
 
       {/* ── System Status Indicator ───────────────────────────────────── */}
       <div className="px-3 my-2">
-        <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface-secondary/70 border border-border-subtle ${open ? '' : 'justify-center'}`}>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
+        <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-accent/10 border border-accent/20 ${open ? '' : 'justify-center'}`}>
+          <span className="w-2 h-2 rounded-full bg-accent shrink-0 animate-pulse" />
           {open && (
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap overflow-hidden">
+            <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-accent whitespace-nowrap overflow-hidden">
               System Active
             </span>
           )}
@@ -107,8 +107,8 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
                   open ? '' : 'justify-center'
                 } ${
                   isActive
-                    ? 'text-primary font-bold'
-                    : 'text-foreground-muted hover:bg-surface-hover hover:text-foreground font-medium'
+                    ? 'text-accent font-semibold'
+                    : 'text-muted hover:bg-hover hover:text-foreground font-medium'
                 }`}
               >
                 {isActive && (
@@ -117,13 +117,13 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
                     <motion.span
                       layoutId="sidebar-active-pill"
                       transition={{ type: 'spring', damping: 30, stiffness: 420 }}
-                      className="absolute inset-0 rounded-xl bg-primary/10"
+                      className="absolute inset-0 rounded-xl bg-accent/10 border border-accent/20"
                       aria-hidden="true"
                     />
-                    <span className="absolute left-0 top-2 bottom-2 w-1.5 rounded-r-full bg-primary" aria-hidden="true" />
+                    <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-accent" aria-hidden="true" />
                   </>
                 )}
-                <Icon size={20} className={`relative z-1 shrink-0 transition-transform duration-150 ${isActive ? 'text-primary scale-105' : 'text-foreground-muted group-hover:scale-105'}`} />
+                <Icon size={19} className={`relative z-1 shrink-0 transition-transform duration-150 ${isActive ? 'text-accent scale-105' : 'text-muted group-hover:scale-105'}`} />
                 {open && (
                   <span className="relative z-1 text-base font-semibold whitespace-nowrap truncate">{label}</span>
                 )}

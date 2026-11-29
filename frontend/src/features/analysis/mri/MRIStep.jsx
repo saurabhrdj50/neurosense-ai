@@ -87,10 +87,10 @@ export function MRIStep({ mriFile, setMriFile }) {
   return (
     <div className="space-y-6">
       {/* ── Top Header Banner with Clinical Artwork ──────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50/80 via-blue-50/50 to-indigo-50/40 dark:from-slate-900/90 dark:via-slate-900 dark:to-slate-800/80 border border-sky-200/60 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-5 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
-            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20 shrink-0">
+            <div className="w-13 h-13 rounded-2xl bg-accent/10 border border-accent/25 text-accent flex items-center justify-center shrink-0">
               <Brain size={28} className="drop-shadow" />
             </div>
             <div>

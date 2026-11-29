@@ -330,7 +330,7 @@ export default function AdminDashboard() {
                 className={`p-4 rounded-2xl bg-surface border transition-all duration-200 text-left cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${
                   selectedDoctor?.id === doc.id
                     ? 'border-primary ring-1 ring-primary/20'
-                    : 'border-border hover:border-indigo-500/40'
+                    : 'border-border hover:border-accent/40'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2.5 mb-3">
@@ -443,7 +443,7 @@ export default function AdminDashboard() {
                 doctorPatients.map(pat => (
                   <div
                     key={pat.patient_id}
-                    className="p-4 rounded-2xl border border-border bg-surface shadow-xs hover:border-indigo-500/40 transition-all flex flex-col space-y-2.5"
+                    className="p-4 rounded-2xl border border-border bg-card shadow-xs hover:border-accent/40 transition-all flex flex-col space-y-2.5"
                   >
                     <div className="flex items-start justify-between gap-1.5">
                       <div>

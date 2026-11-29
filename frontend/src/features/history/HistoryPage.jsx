@@ -56,7 +56,7 @@ function CustomTooltip({ active, payload, label }) {
       </div>
       <div className="flex justify-between items-center gap-3 text-[11px]">
         <span className="text-foreground-muted">Concordance Band:</span>
-        <span className="font-mono font-semibold text-indigo-400">{pData.ciLow} – {pData.ciHigh}</span>
+        <span className="font-mono font-semibold text-accent">{pData.ciLow} – {pData.ciHigh}</span>
       </div>
       <div className="flex justify-between items-center gap-3 text-[11px]">
         <span className="text-foreground-muted">AI Confidence:</span>
@@ -268,11 +268,11 @@ export default function HistoryPage() {
 
                 <div className="flex flex-wrap items-center justify-between text-[11px] text-foreground-muted pt-2 border-t border-border/60">
                   <div className="flex items-center gap-2">
-                    <span className="w-3 h-2 rounded-xs bg-indigo-500/20 border border-indigo-400/40 inline-block" aria-hidden="true" />
+                    <span className="w-3 h-2 rounded-xs bg-accent/20 border border-accent/40 inline-block" aria-hidden="true" />
                     <span className="font-medium">Shaded region: 95% Clinical Concordance Interval (Epistemic Uncertainty)</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="w-3 h-0.5 bg-indigo-500 inline-block" aria-hidden="true" />
+                    <span className="w-3 h-0.5 bg-accent inline-block" aria-hidden="true" />
                     <span className="font-medium">Solid curve: Multimodal Diagnostic Progression Index</span>
                   </div>
                 </div>

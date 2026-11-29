@@ -227,8 +227,8 @@ export default function DashboardPage() {
   const renderSortIcon = (currentSort, key) => {
     if (currentSort.key !== key) return <ArrowUpDown size={11} className="text-foreground-muted opacity-40 shrink-0" />
     return currentSort.dir === 'asc' 
-      ? <ChevronUp size={12} className="text-indigo-400 shrink-0" />
-      : <ChevronDown size={12} className="text-indigo-400 shrink-0" />
+      ? <ChevronUp size={12} className="text-accent shrink-0" />
+      : <ChevronDown size={12} className="text-accent shrink-0" />
   }
 
   const gridColor = isDark ? '#1F2937' : '#E2E8F0';
@@ -250,14 +250,14 @@ export default function DashboardPage() {
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
         <div className="flex items-center gap-3.5">
-          <div className="hidden sm:flex w-11 h-11 rounded-2xl bg-gradient-to-br from-primary to-primary-hover text-primary-foreground items-center justify-center shadow-sm shadow-primary/25 shrink-0">
+          <div className="hidden sm:flex w-11 h-11 rounded-2xl bg-accent/10 border border-accent/25 text-accent items-center justify-center shrink-0">
             <Sparkles size={20} aria-hidden="true" />
           </div>
           <div>
             <h1 className="text-2xl font-extrabold text-foreground tracking-tight">
-              {greeting}, <span className="text-primary">{displayName}</span>
+              {greeting}, <span className="text-accent">{displayName}</span>
             </h1>
-            <p className="text-sm text-muted mt-0.5 font-medium">
+            <p className="text-sm text-muted mt-0.5 font-mono">
               {user?.institution ? `${user.institution} • ` : ''}Last synced at {lastRefreshed}
             </p>
           </div>
@@ -464,7 +464,7 @@ export default function DashboardPage() {
       <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5">
         {[
           { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, tile: 'bg-primary-soft text-primary border-primary/20' },
-          { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full assessments', icon: FileText, tile: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
+          { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full assessments', icon: FileText, tile: 'bg-accent/10 text-accent border-accent/20' },
           { label: 'Priority Alerts', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Review advised' : 'All clear', icon: HeartPulse, tile: stats.highRiskCount > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
           { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, tile: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
         ].map((kpi, idx) => (

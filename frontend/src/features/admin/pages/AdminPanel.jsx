@@ -574,7 +574,7 @@ export default function AdminPanel() {
                     key={doc.id}
                     className="relative group flex flex-col justify-between p-5 transition-all duration-200 rounded-2xl"
                   >
-                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-indigo-600 rounded-t-2xl" />
+                    <div className="absolute top-0 left-0 right-0 h-1 bg-accent rounded-t-2xl" />
                     
                     <div>
                       <div className="flex items-start justify-between gap-3 mt-1.5">
@@ -710,7 +710,7 @@ export default function AdminPanel() {
                         <div
                           key={pat.patient_id}
                           onClick={() => navigate(`/history/${pat.patient_id}`)}
-                          className="group p-5 rounded-2xl bg-surface border border-border shadow-xs hover:shadow hover:border-indigo-500/40 transition-all duration-200 cursor-pointer flex flex-col justify-between"
+                          className="group p-5 rounded-2xl bg-card border border-border shadow-xs hover:shadow hover:border-accent/40 transition-all duration-200 cursor-pointer flex flex-col justify-between"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-3">

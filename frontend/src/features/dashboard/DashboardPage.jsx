@@ -247,38 +247,36 @@ export default function DashboardPage() {
   return (
     <div className="space-y-5 max-w-7xl mx-auto pb-8">
 
-      {/* ── Header ───────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
-        <div className="flex items-center gap-3.5">
-          <div className="hidden sm:flex w-11 h-11 rounded-2xl bg-accent/10 border border-accent/25 text-accent items-center justify-center shrink-0">
-            <Sparkles size={20} aria-hidden="true" />
+      {/* ── Header (Stitch Clinical Overview) ────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border/70">
+        <div>
+          <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-accent mb-1">
+            Clinical Overview
           </div>
-          <div>
-            <h1 className="text-2xl font-extrabold text-foreground tracking-tight">
-              {greeting}, <span className="text-accent">{displayName}</span>
-            </h1>
-            <p className="text-sm text-muted mt-0.5 font-mono">
-              {user?.institution ? `${user.institution} • ` : ''}Last synced at {lastRefreshed}
-            </p>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
+            {greeting}, {displayName}
+          </h1>
+          <p className="text-sm text-muted mt-1">
+            {user?.institution ? `${user.institution} · ` : ''}Multimodal neurocognitive triage &amp; longitudinal telemetry · <span className="font-mono text-xs">Synced {lastRefreshed}</span>
+          </p>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
           <button
             onClick={fetchDashboardData}
             disabled={refreshing}
-            className="p-2.5 rounded-xl border bg-surface border-border text-foreground-muted hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0"
+            className="p-2.5 rounded-lg border bg-card border-border text-muted hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-accent/50 min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0"
             title="Refresh Data"
             aria-label="Refresh Data"
           >
-            <RefreshCw size={18} className={refreshing ? 'animate-spin text-primary' : ''} />
+            <RefreshCw size={17} className={refreshing ? 'animate-spin text-accent' : ''} />
           </button>
 
-          <Button variant="outline" size="md" onClick={() => navigate('/patients')}>
+          <Button variant="outline" size="md" onClick={() => navigate('/patients')} className="rounded-lg">
             Patient List
           </Button>
 
-          <Button variant="primary" size="md" icon={Plus} data-tour="new-assessment" onClick={() => navigate('/analysis')}>
+          <Button variant="primary" size="md" icon={Plus} data-tour="new-assessment" onClick={() => navigate('/analysis')} className="rounded-lg">
             New Assessment
           </Button>
         </div>
@@ -460,26 +458,33 @@ export default function DashboardPage() {
         )}
       </section>
 
-      {/* ── Compact Information-Dense KPI Grid ───────────────────────────── */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5">
+      {/* ── 4-Card KPI Strip (Stitch Clinical Precision) ─────────────────── */}
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, tile: 'bg-primary-soft text-primary border-primary/20' },
-          { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full assessments', icon: FileText, tile: 'bg-accent/10 text-accent border-accent/20' },
-          { label: 'Priority Alerts', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Review advised' : 'All clear', icon: HeartPulse, tile: stats.highRiskCount > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-          { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, tile: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
+          { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, iconClass: 'text-accent', badge: null },
+          { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full multimodal runs', icon: FileText, iconClass: 'text-accent', badge: null },
+          { label: 'Priority Triage', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Requires immediate review' : 'All clear', icon: HeartPulse, iconClass: stats.highRiskCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-accent', badge: stats.highRiskCount > 0 ? 'High Risk' : null },
+          { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, iconClass: 'text-amber-600 dark:text-amber-400', badge: null },
         ].map((kpi, idx) => (
-          <StaggerCell key={idx} className="p-5 rounded-2xl bg-card border border-border/60 shadow-[0_1px_8px_rgba(0,0,0,0.04)] hover:border-border-strong hover:-translate-y-0.5 transition-all duration-200 flex flex-col gap-3">
+          <StaggerCell key={idx} className="p-5 rounded-xl bg-card border border-border/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] hover:border-border-strong transition-all duration-200 flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-muted">{kpi.label}</span>
-              <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${kpi.tile}`} aria-hidden="true">
-                <kpi.icon size={17} />
-              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-muted">{kpi.label}</span>
+              <kpi.icon size={18} className={kpi.iconClass} aria-hidden="true" />
             </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className={`text-3xl sm:text-4xl font-extrabold font-mono tabular-nums tracking-tight ${idx === 2 && stats.highRiskCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
-                {ready ? <CountUp value={kpi.value} /> : <Skeleton width={64} height={34} rounded={8} />}
+            <div>
+              <div className="flex items-center gap-2.5 mb-1">
+                <span className="text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground">
+                  {ready ? <CountUp value={kpi.value} /> : <Skeleton width={64} height={34} rounded={8} />}
+                </span>
+                {kpi.badge && (
+                  <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-mono font-bold">
+                    {kpi.badge}
+                  </span>
+                )}
+              </div>
+              <span className={`text-xs font-medium ${idx === 2 && stats.highRiskCount > 0 ? 'text-muted' : 'text-accent'}`}>
+                {kpi.sub}
               </span>
-              <span className="text-xs font-semibold text-muted shrink-0">{kpi.sub}</span>
             </div>
           </StaggerCell>
         ))}

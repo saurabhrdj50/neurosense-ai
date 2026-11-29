@@ -235,10 +235,10 @@ export default function LandingPage() {
       <header className={`sticky top-0 z-50 backdrop-blur-xl transition-all duration-200 border-b ${
         scrolled ? 'bg-surface/90 border-border shadow-xs' : 'bg-surface/60 border-transparent'
       }`}>
-        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="w-10 h-10 rounded-xl bg-primary text-[#6bd8cb] flex items-center justify-center shadow-xs">
-              <Brain className="w-6 h-6" />
+            <div className="w-9 h-9 rounded-lg bg-primary text-[#6bd8cb] flex items-center justify-center shadow-xs">
+              <Brain className="w-5 h-5" />
             </div>
             <div>
               <span className="text-xl font-bold tracking-tight text-foreground">NeuroSense AI</span>

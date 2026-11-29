@@ -26,7 +26,7 @@ function AuthInput({ label, id, icon: Icon, type = 'text', value, onChange, plac
           {label}
         </label>
       )}
-      <div className={`relative flex items-center h-12 rounded-xl border bg-surface-secondary/60 transition-all duration-200 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/10 focus-within:bg-card focus-within:shadow-sm ${
+      <div className={`relative flex items-center h-11 rounded-xl border bg-surface-secondary/40 transition-all duration-200 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 focus-within:bg-card focus-within:shadow-sm ${
         error ? 'border-danger/80 ring-2 ring-danger/10' : 'border-border hover:border-border-strong'
       }`}>
         {Icon && (
@@ -377,7 +377,7 @@ export default function LoginPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="rounded-2xl border border-border bg-card shadow-md overflow-hidden"
+            className="rounded-2xl border border-border bg-card shadow-xl overflow-hidden"
           >
             {/* Top Accent Bar */}
             <div className="h-1 w-full bg-accent" />
@@ -403,13 +403,13 @@ export default function LoginPage() {
 
                 {/* Mode Tab Switches (Sign In / Create Account) */}
                 {!forgotMode && selectedRole === 'doctor' && (
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-surface-secondary border border-border mb-4">
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-secondary border border-border/60 mb-4">
                     {['login', 'register'].map(m => (
                       <button
                         key={m}
                         type="button"
                         onClick={() => { setMode(m); setErrors({}); }}
-                        className={`relative py-2.5 rounded-xl text-xs font-semibold transition-colors duration-150 ${
+                        className={`relative py-2.5 rounded-lg text-xs font-semibold transition-colors duration-150 ${
                           mode === m
                             ? 'text-primary-foreground'
                             : 'text-muted hover:text-foreground'
@@ -419,7 +419,7 @@ export default function LoginPage() {
                           <motion.span
                             layoutId="auth-mode-pill"
                             transition={{ type: 'spring', damping: 30, stiffness: 400 }}
-                            className="absolute inset-0 rounded-xl bg-primary shadow-sm"
+                            className="absolute inset-0 rounded-lg bg-primary shadow-sm"
                             aria-hidden="true"
                           />
                         )}
@@ -459,15 +459,19 @@ export default function LoginPage() {
 
                 {/* SERVER CONNECTION STATUS PILL */}
                 {!forgotMode && (
-                  <div className="mt-2.5 p-2.5 px-3.5 rounded-xl border border-border bg-surface-secondary/40 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 font-medium">
+                  <div className={`mt-2.5 px-3.5 py-2 rounded-xl border flex items-center justify-between text-xs ${
+                    serverStatus === 'online'
+                      ? 'bg-accent/10 border-accent/30 text-accent'
+                      : 'bg-surface-secondary/40 border-border'
+                  }`}>
+                    <div className="flex items-center gap-2 font-mono font-medium">
                       {serverStatus === 'online' ? (
                         <>
                           <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
                           </span>
-                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-[11px]">Backend Connected</span>
+                          <span className="text-accent font-semibold text-[11px]">Backend Connected</span>
                         </>
                       ) : serverStatus === 'checking' ? (
                         <>

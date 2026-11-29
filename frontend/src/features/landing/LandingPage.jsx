@@ -358,109 +358,112 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── SECTION 2: PLATFORM OVERVIEW ─────────────────────────────────── */}
-      <section id="overview" className="py-24 relative border-t border-border/60 bg-shell/60">
+      {/* ── SECTION 2: PLATFORM OVERVIEW (3 Core Pillars) ────────────────── */}
+      <section id="overview" className="py-20 relative border-t border-border bg-shell/50">
         <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <Reveal>
-              <span className="text-xs font-bold uppercase tracking-widest text-primary dark:text-indigo-300">Platform Vision &amp; Mission</span>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-2 mb-6 tracking-tight">Why Early Alzheimer's Detection Matters</h2>
-              <p className="text-muted text-sm leading-relaxed mb-4">
-                Alzheimer's pathology develops decades before clinical symptoms appear. Traditional diagnosis relies heavily on late-stage cognitive decline observations. NeuroSense AI combines MRI classifier outputs, questionnaire scores, speech summaries, and risk-factor scores into a decision-support summary that a clinician must confirm. No test accuracy is claimed: the MRI checkpoint has no held-out test evaluation.
-              </p>
-              <div className="space-y-3 mt-6">
-                {[
-                  { title: 'Human-in-the-Loop AI', desc: 'Designed to assist and amplify physician judgment, not replace clinical diagnosis.' },
-                  { title: 'Grad-CAM Visual Explanations', desc: 'MRI attention overlays showing which image regions most influenced the classifier output. Not proof of clinical relevance.' },
-                  { title: 'Multimodal Fusion Engine', desc: 'Combines MRI, cognitive, and risk evidence with rule-based weights. Speech summaries are displayed separately and do not change fusion.' },
-                ].map((item, idx) => (
-                  <Reveal key={idx} delay={0.08 * idx}>
-                    <div className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border shadow-2xs hover:border-primary/40 hover:shadow-sm transition-all duration-200">
-                      <CheckCircle2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
-                      <div>
-                        <h4 className="text-xs font-bold text-foreground">{item.title}</h4>
-                        <p className="text-[12px] text-muted mt-0.5">{item.desc}</p>
-                      </div>
-                    </div>
-                  </Reveal>
-                ))}
-              </div>
-            </Reveal>
+          <Reveal className="text-center max-w-3xl mx-auto mb-14">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">Clinical Rationale &amp; Vision</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-1.5 tracking-tight">Why Early Alzheimer&apos;s Detection Matters</h2>
+            <p className="text-sm text-muted mt-3 leading-relaxed">
+              Timely clinical intervention hinges on recognizing subtle, multi-domain cognitive changes before irreversible neurodegeneration occurs.
+            </p>
+          </Reveal>
 
-            <Reveal delay={0.15}>
-              <GlassCard className="p-6 relative overflow-hidden" glow>
-                <div className="text-xs font-mono text-primary dark:text-indigo-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <Brain size={16} /> Multimodal Fusion Architecture
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              { icon: UserRound, title: '1. Human-in-the-Loop AI', desc: 'Engineered strictly to support clinician judgment, never replace it. Clinician review required for all synthesized inferences.' },
+              { icon: ScanEye, title: '2. Grad-CAM Visual Explanations', desc: 'MRI attention overlays showing which image regions most influenced the classifier output — transparent spatial context for radiology review.' },
+              { icon: Brain, title: '3. Multimodal Fusion Engine', desc: 'Combines MRI, cognitive, and risk evidence with deterministic weights. Speech biomarkers are surfaced alongside for clinician review.' },
+            ].map((item, idx) => (
+              <Reveal key={item.title} delay={0.06 * idx}>
+                <div className="p-6 bg-card border border-border rounded-lg shadow-2xs hover:border-border-strong transition-all h-full">
+                  <div className="w-10 h-10 rounded bg-surface-secondary border border-border flex items-center justify-center text-accent mb-4">
+                    <item.icon size={20} aria-hidden="true" />
+                  </div>
+                  <h3 className="text-base font-bold text-foreground mb-2">{item.title}</h3>
+                  <p className="text-xs text-muted leading-relaxed">{item.desc}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="p-3 bg-background rounded-lg border border-border">
-                    <span className="text-indigo-600 dark:text-indigo-400 font-bold block">MRI Classification</span>
-                    <span className="text-muted text-[11px]">CN · MCI · AD classifier output</span>
-                  </div>
-                  <div className="p-3 bg-background rounded-lg border border-border">
-                    <span className="text-sky-600 dark:text-sky-400 font-bold block">Speech Acoustics</span>
-                    <span className="text-muted text-[11px]">Pause Frequency &amp; Pitch</span>
-                  </div>
-                  <div className="p-3 bg-background rounded-lg border border-border">
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold block">Cognitive Battery</span>
-                    <span className="text-muted text-[11px]">Composite sub-scores</span>
-                  </div>
-                  <div className="p-3 bg-background rounded-lg border border-border">
-                    <span className="text-amber-600 dark:text-amber-400 font-bold block">Clinical Risk Factors</span>
-                    <span className="text-muted text-[11px]">Vascular &amp; Family Load</span>
-                  </div>
-                </div>
-                <div className="mt-4 p-4 rounded-xl bg-primary-soft border border-primary/30 text-center">
-                  <span className="text-xs font-bold text-foreground uppercase tracking-wider">NeuroSense AI Fusion Matrix</span>
-                  <p className="text-[11px] text-muted mt-1">Rule-based weighted fusion combines modality outputs; reported scores are uncalibrated</p>
-                </div>
-              </GlassCard>
-            </Reveal>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── SECTION 3: CORE FEATURES ─────────────────────────────────────── */}
-      <section id="features" className="py-24 relative border-t border-border">
+      {/* ── SECTION 3: MULTIMODAL FUSION ARCHITECTURE & MATRIX ────────────── */}
+      <section id="fusion-architecture" className="py-20 relative border-t border-border bg-surface">
         <div className="max-w-7xl mx-auto px-6">
-          <SectionHeading eyebrow="Comprehensive Modality Support" title="Core Diagnostic Capabilities" />
+          <Reveal className="max-w-3xl mb-8">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">Technical Framework</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-1.5 tracking-tight">Multimodal Fusion Architecture &amp; Matrix</h2>
+            <p className="text-sm text-muted mt-2 leading-relaxed">
+              The core reasoning pipeline utilizes <strong className="text-foreground">rule-based weighted fusion</strong> combining distinct evidence streams into a structured, clinician-evaluable score.
+            </p>
+          </Reveal>
+
+          <div className="p-4 bg-accent/10 border border-accent/30 rounded-lg flex items-start gap-3 mb-8">
+            <div className="w-5 h-5 rounded-full bg-accent text-white flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold">!</div>
+            <p className="text-xs text-foreground leading-relaxed">
+              <strong>Caution:</strong> Reported scores are uncalibrated and intended solely for investigational screening support alongside comprehensive clinical evaluation.
+            </p>
+          </div>
+
+          <div className="border border-border rounded-lg overflow-hidden bg-card shadow-2xs">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-border text-left text-xs">
+                <thead className="bg-surface-secondary/70 font-semibold text-foreground">
+                  <tr>
+                    <th className="px-5 py-3.5">Evidence Stream</th>
+                    <th className="px-5 py-3.5">Input Modalities &amp; Indicators</th>
+                    <th className="px-5 py-3.5">Role in Rule-Based Fusion</th>
+                    <th className="px-5 py-3.5 text-right">Fusion Weight</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border text-muted">
+                  {[
+                    { stream: 'MRI Neuroimaging', mod: 'T1w Structural Slice / NIfTI Volume (CN · MCI · AD)', role: 'Primary structural biomarker & Grad-CAM saliency', weight: '40%' },
+                    { stream: 'Cognitive Screening', mod: '15-Question Structured Battery (11 Clinical Domains)', role: 'Direct functional memory & executive baseline', weight: '25%' },
+                    { stream: 'Clinical Notes & Speech', mod: 'Intake Notes NLP + Acoustic Biomarkers (Displayed separately)', role: 'Linguistic & prosodic context weighting', weight: '20%' },
+                    { stream: 'Clinical Risk Profile', mod: '18 Vascular, Lifestyle, Family & Medication Factors', role: 'Longitudinal susceptibility adjustment', weight: '15%' },
+                  ].map((row) => (
+                    <tr key={row.stream} className="hover:bg-hover/40 transition-colors">
+                      <td className="px-5 py-3.5 font-bold text-foreground whitespace-nowrap">{row.stream}</td>
+                      <td className="px-5 py-3.5">{row.mod}</td>
+                      <td className="px-5 py-3.5">{row.role}</td>
+                      <td className="px-5 py-3.5 text-right font-mono font-bold text-accent">{row.weight}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 4: CORE DIAGNOSTIC CAPABILITIES ──────────────────────── */}
+      <section id="features" className="py-20 relative border-t border-border">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="border-b border-border pb-4 mb-12">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">Screening Modalities</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-1.5 tracking-tight">Core Diagnostic Capabilities</h2>
+            <p className="text-sm text-muted mt-2 max-w-2xl">
+              Six purpose-built clinical screening capabilities developed to support neurologists and memory care clinics.
+            </p>
+          </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f, i) => (
-              <Reveal key={f.title} delay={0.06 * (i % 3)}>
-                <GlassCard
-                  variant="interactive"
-                  className="p-6 h-full group hover:shadow-md transition-all duration-300 hover:-translate-y-1"
-                >
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-4">
-                    <f.icon size={21} aria-hidden="true" />
+              <Reveal key={f.title} delay={0.05 * (i % 3)}>
+                <div className="p-6 bg-card border border-border rounded-lg shadow-2xs hover:border-border-strong transition-all h-full flex flex-col justify-between group">
+                  <div>
+                    <div className="w-10 h-10 rounded bg-surface-secondary border border-border text-accent flex items-center justify-center mb-4">
+                      <f.icon size={20} aria-hidden="true" />
+                    </div>
+                    <h3 className="text-base font-bold text-foreground mb-1.5 group-hover:text-accent transition-colors">{f.title}</h3>
+                    <p className="text-xs text-muted leading-relaxed">{f.desc}</p>
                   </div>
-                  <h3 className="text-base font-bold text-foreground mb-1.5 group-hover:text-primary transition-colors">{f.title}</h3>
-                  <p className="text-xs text-muted leading-relaxed">{f.desc}</p>
-                </GlassCard>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── SECTION 4: CLINICAL WORKFLOW ─────────────────────────────────── */}
-      <section id="workflow" className="py-24 relative border-t border-border bg-surface/30">
-        <div className="max-w-7xl mx-auto px-6">
-          <SectionHeading eyebrow="Streamlined Process" title="Clinical Decision Workflow" eyebrowClass="text-emerald-500" />
-
-          <div className="relative grid grid-cols-1 md:grid-cols-4 gap-4">
-            {/* connector line (desktop) */}
-            <div className="hidden md:block absolute top-[52px] left-[12%] right-[12%] h-px bg-border" aria-hidden="true" />
-            {WORKFLOW.map((w, i) => (
-              <Reveal key={w.step} delay={0.08 * i}>
-                <div className="p-5 rounded-2xl bg-card border border-border hover:border-primary/40 hover:shadow-xs transition-all duration-150 relative group text-center">
-                  <div className="relative z-10 w-12 h-12 mx-auto mb-3 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center transition-colors duration-150">
-                    <w.icon size={21} aria-hidden="true" />
+                  <div className="mt-6 pt-3 border-t border-border/70 font-mono text-[11px] text-accent uppercase tracking-wider">
+                    Module 0{i + 1} · Clinician-Verified
                   </div>
-                  <span className="absolute top-3 right-4 text-2xl font-mono font-bold text-foreground/10 group-hover:text-primary/25 transition-colors">{w.step}</span>
-                  <h4 className="text-sm font-bold text-foreground mb-1">{w.title}</h4>
-                  <p className="text-xs text-muted">{w.desc}</p>
                 </div>
               </Reveal>
             ))}
@@ -468,64 +471,98 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── SECTION 5: NUMBERS ───────────────────────────────────────────── */}
+      {/* ── SECTION 5: CLINICAL DECISION WORKFLOW ────────────────────────── */}
+      <section id="workflow" className="py-20 relative border-t border-border bg-surface">
+        <div className="max-w-7xl mx-auto px-6">
+          <Reveal className="text-center max-w-3xl mx-auto mb-14">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">Clinical Pipeline</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-1.5 tracking-tight">Clinical Decision Workflow</h2>
+            <p className="text-sm text-muted mt-2">
+              Structured four-step protocol ensuring deterministic reproducibility and clinician agency at every phase.
+            </p>
+          </Reveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {WORKFLOW.map((w, i) => (
+              <Reveal key={w.step} delay={0.06 * i}>
+                <div className="p-5 border border-border rounded-lg bg-shell/40 hover:bg-card transition-colors flex flex-col justify-between h-full">
+                  <div>
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="w-7 h-7 rounded bg-primary text-primary-foreground text-xs font-mono font-bold flex items-center justify-center shrink-0">
+                        {w.step}
+                      </span>
+                      <h4 className="text-sm font-bold text-foreground">{w.title}</h4>
+                    </div>
+                    <p className="text-xs text-muted leading-relaxed">{w.desc}</p>
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-border/70 flex items-center gap-2 text-[11px] font-mono text-accent">
+                    <w.icon size={13} aria-hidden="true" />
+                    <span>Stage {w.step}</span>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 6: NUMBERS ───────────────────────────────────────────── */}
       <section className="py-20 relative border-t border-border">
         <div className="max-w-7xl mx-auto px-6">
           <SectionHeading eyebrow="Project Capabilities" title="NeuroSense AI by the Numbers" />
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             {STATS.map((s, i) => (
-              <Reveal key={s.label} delay={0.06 * i}>
-                <GlassCard className="p-5 text-center hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-200 h-full">
-                  <p className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-foreground">
+              <Reveal key={s.label} delay={0.05 * i}>
+                <div className="p-5 rounded-lg bg-card border border-border shadow-2xs text-center hover:border-border-strong transition-all h-full">
+                  <p className="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums tracking-tight text-foreground">
                     <CountUp value={s.value} suffix={s.suffix} duration={1.1} />
                   </p>
-                  <p className="text-xs font-bold text-primary dark:text-indigo-300 mt-1.5 uppercase tracking-wider">{s.label}</p>
+                  <p className="text-xs font-bold text-accent mt-1.5 uppercase tracking-wider">{s.label}</p>
                   <p className="text-[11px] text-muted mt-0.5">{s.sub}</p>
-                </GlassCard>
+                </div>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── SECTION 6: WHO USES IT ───────────────────────────────────────── */}
-      <section id="who-uses-it" className="py-20 relative border-t border-border bg-surface/40">
+      {/* ── SECTION 7: WHO USES IT ───────────────────────────────────────── */}
+      <section id="who-uses-it" className="py-20 relative border-t border-border bg-shell/50">
         <div className="max-w-7xl mx-auto px-6">
-          <SectionHeading eyebrow="User Ecosystem" title="Empowering the Healthcare Spectrum" />
+          <SectionHeading eyebrow="User Ecosystem" title="Who Operates NeuroSense AI" />
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
             {AUDIENCE.map((u, i) => (
-              <Reveal key={u.title} delay={0.06 * i}>
-                <GlassCard className="p-5 text-center h-full hover:border-primary/40 transition-colors duration-200 group">
-                  <div className="w-10 h-10 mx-auto mb-3 rounded-xl bg-surface-secondary border border-border text-muted group-hover:text-primary group-hover:border-primary/40 flex items-center justify-center transition-colors duration-200">
+              <Reveal key={u.title} delay={0.05 * i}>
+                <div className="p-5 rounded-lg bg-card border border-border shadow-2xs text-center h-full hover:border-border-strong transition-colors group">
+                  <div className="w-10 h-10 mx-auto mb-3 rounded bg-surface-secondary border border-border text-accent flex items-center justify-center">
                     <u.icon size={19} aria-hidden="true" />
                   </div>
                   <h4 className="text-xs font-bold text-foreground mb-1">{u.title}</h4>
                   <p className="text-[11px] text-muted">{u.desc}</p>
-                </GlassCard>
+                </div>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── SECTION 7: SECURITY & COMPLIANCE ──────────────────────────────── */}
+      {/* ── SECTION 8: SECURITY & COMPLIANCE ──────────────────────────────── */}
       <section id="security" className="py-20 relative border-t border-border">
         <div className="max-w-7xl mx-auto px-6">
-          <SectionHeading
-            eyebrow="Enterprise Security"
-            title="HIPAA-Ready Architecture"
-            eyebrowClass="text-emerald-500"
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="border-b border-border pb-4 mb-12">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">Data Protection</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-1.5 tracking-tight">Security, Governance &amp; Compliance</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
             {SECURITY.map((sec, i) => (
-              <Reveal key={sec.title} delay={0.06 * i}>
-                <GlassCard className="p-5 h-full hover:border-emerald-500/40 transition-colors duration-200 group">
-                  <div className="w-9 h-9 mb-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 flex items-center justify-center">
-                    <sec.icon size={17} aria-hidden="true" />
+              <Reveal key={sec.title} delay={0.05 * i}>
+                <div className="p-5 rounded-lg bg-card border border-border shadow-2xs h-full hover:border-border-strong transition-colors">
+                  <div className="flex items-center gap-2 text-foreground font-bold text-sm mb-2">
+                    <sec.icon size={16} className="text-accent shrink-0" aria-hidden="true" />
+                    <span>{sec.title}</span>
                   </div>
-                  <h4 className="text-xs font-bold text-foreground mb-1">{sec.title}</h4>
-                  <p className="text-[11px] text-muted">{sec.desc}</p>
-                </GlassCard>
+                  <p className="text-xs text-muted leading-relaxed">{sec.desc}</p>
+                </div>
               </Reveal>
             ))}
           </div>

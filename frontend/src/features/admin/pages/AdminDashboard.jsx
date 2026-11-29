@@ -182,18 +182,18 @@ export default function AdminDashboard() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-5 font-sans">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-border">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary-subtle border border-primary/20 text-primary flex items-center justify-center font-bold">
+      {/* Header (Stitch Workstation Banner) */}
+      <div className="bg-card rounded-xl border border-border/80 p-4 flex items-center justify-between flex-wrap gap-3 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-lg bg-accent/10 border border-accent/25 text-accent flex items-center justify-center font-bold">
             <Activity size={20} aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-foreground tracking-tight font-heading">Admin Workstation</h1>
-            <p className="text-xs font-medium text-foreground-muted mt-0.5 animate-fade-in font-sans">
+            <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight font-heading">Admin Workstation</h1>
+            <p className="text-xs font-medium text-muted mt-0.5 animate-fade-in font-sans">
               {user?.full_name || user?.username}
               {lastUpdated && (
-                <span className="ml-2 text-foreground-subtle">
+                <span className="ml-2 text-subtle font-mono">
                   · Updated {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                 </span>
               )}
@@ -204,13 +204,13 @@ export default function AdminDashboard() {
           <button
             onClick={loadData}
             aria-label="Refresh dashboard data"
-            className="p-2.5 rounded-xl bg-surface border border-border text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+            className="p-2 rounded-lg bg-card border border-border text-muted hover:text-foreground hover:bg-hover transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
           >
             <RefreshCw size={16} aria-hidden="true" />
           </button>
           <button
             onClick={() => navigate('/admin/panel')}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-surface border border-border text-foreground hover:bg-surface-hover transition-colors min-h-[40px]"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors min-h-[38px]"
           >
             <Shield size={14} aria-hidden="true" /> Admin Panel <ArrowRight size={14} aria-hidden="true" />
           </button>
@@ -233,8 +233,8 @@ export default function AdminDashboard() {
           aria-selected={activeTab === 'doctors'}
           className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
             activeTab === 'doctors'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-foreground-muted hover:text-foreground'
+              ? 'border-accent text-accent'
+              : 'border-transparent text-muted hover:text-foreground'
           }`}
         >
           Clinician Roster & Assignments
@@ -251,8 +251,8 @@ export default function AdminDashboard() {
           aria-selected={activeTab === 'summary'}
           className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer ${
             activeTab === 'summary'
-              ? 'border-primary text-primary'
-              : 'border-transparent text-foreground-muted hover:text-foreground'
+              ? 'border-accent text-accent'
+              : 'border-transparent text-muted hover:text-foreground'
           }`}
         >
           System Overview

@@ -2,9 +2,9 @@ name: CI/CD Pipeline - Test, Build & Deploy
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "new-stitch-ui" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "new-stitch-ui" ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -62,7 +62,7 @@ jobs:
 
   build-backend:
     name: Build & Push Backend Image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/new-stitch-ui'
     needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
     permissions:
@@ -88,13 +88,13 @@ jobs:
           context: ./backend
           file: ./backend/Dockerfile
           push: true
-          tags: ghcr.io/saurabhrdj50/neurosense-ai-api:latest
+          tags: ghcr.io/saurabhrdj50/neurosense-ai-api:preview
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
   build-frontend:
     name: Build & Push Frontend Image
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/new-stitch-ui'
     needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
     permissions:
@@ -120,13 +120,13 @@ jobs:
           context: ./frontend
           file: ./frontend/Dockerfile
           push: true
-          tags: ghcr.io/saurabhrdj50/neurosense-ai-web:latest
+          tags: ghcr.io/saurabhrdj50/neurosense-ai-web:preview
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
 
   deploy:
     name: Deploy to AWS EC2
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/new-stitch-ui'
     needs: [build-backend, build-frontend]
     runs-on: ubuntu-latest
     permissions:
@@ -135,16 +135,16 @@ jobs:
       - name: Deploy to EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: ${{ secrets.EC2_HOST }}
+          host: ${{ secrets.EC2_PREVIEW_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             if [ ! -d "/home/ubuntu/neurosense-ai" ]; then
-              git clone https://github.com/saurabhrdj50/neurosense-ai.git /home/ubuntu/neurosense-ai
+              git clone -b new-stitch-ui https://github.com/saurabhrdj50/neurosense-ai.git /home/ubuntu/neurosense-ai
             fi
 
             cd /home/ubuntu/neurosense-ai
-            git pull origin main
+            git pull origin new-stitch-ui
 
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
             docker compose --profile prod pull

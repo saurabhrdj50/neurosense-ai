@@ -44,7 +44,7 @@ services:
       retries: 5
 
   api:
-    image: ghcr.io/saurabhrdj50/neurosense-ai-api:latest
+    image: ghcr.io/saurabhrdj50/neurosense-ai-api:preview
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -72,7 +72,7 @@ services:
       USE_CELERY: ${USE_CELERY:-false}
       STORAGE_BACKEND: local
       TRUST_PROXY: "true"
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,https://neurosense.duckdns.org,https://neurosense-ai.duckdns.org}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,https://neurosense-ai.duckdns.org}
     volumes:
       - ./backend/app/models:/app/app/models:ro
       - neuro_uploads:/app/app/uploads
@@ -92,7 +92,7 @@ services:
       start_period: 45s
 
   web:
-    image: ghcr.io/saurabhrdj50/neurosense-ai-web:latest
+    image: ghcr.io/saurabhrdj50/neurosense-ai-web:preview
     build:
       context: ./frontend
       dockerfile: Dockerfile

@@ -12,7 +12,7 @@ import Button from '../../shared/components/ui/Button';
 import API_URL from '../../config/api';
 
 /** Floating-label style tokenized input with icon, error state, and password reveal. */
-function AuthInput({ label, id, icon: Icon, type = 'text', value, onChange, placeholder, error, required, ...props }) {
+function AuthInput({ label, labelHint, id, icon: Icon, type = 'text', value, onChange, placeholder, error, required, ...props }) {
   const generatedId = React.useId();
   const inputId = id || (label ? `auth-${label.toLowerCase().replace(/[^a-z0-9]/g, '-')}` : generatedId);
   const [showPassword, setShowPassword] = useState(false);
@@ -22,9 +22,14 @@ function AuthInput({ label, id, icon: Icon, type = 'text', value, onChange, plac
   return (
     <div className="space-y-1.5">
       {label && (
-        <label htmlFor={inputId} className="block text-xs font-bold uppercase tracking-wider text-muted cursor-pointer">
-          {label}
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label htmlFor={inputId} className="block text-xs font-bold uppercase tracking-wider text-muted cursor-pointer">
+            {label}
+          </label>
+          {labelHint && (
+            <span className="text-[11px] font-medium text-subtle">{labelHint}</span>
+          )}
+        </div>
       )}
       <div className={`relative flex items-center h-11 rounded-xl border bg-surface-secondary/40 transition-all duration-200 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 focus-within:bg-card focus-within:shadow-sm ${
         error ? 'border-danger/80 ring-2 ring-danger/10' : 'border-border hover:border-border-strong'
@@ -521,6 +526,30 @@ export default function LoginPage() {
               {/* FORGOT PASSWORD FORM */}
               {forgotMode ? (
                 <form onSubmit={handleForgotSubmit} className="space-y-4">
+                  {/* 2-step Stepper Header Bar */}
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-secondary border border-border/60">
+                    <div className={`flex items-center justify-center gap-2 py-2 px-2 rounded-lg text-xs font-semibold transition-all ${
+                      forgotStep === 1 ? 'bg-card text-foreground shadow-sm' : 'text-accent'
+                    }`}>
+                      <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ${
+                        forgotStep === 1 ? 'bg-accent text-white' : 'bg-accent/15 text-accent'
+                      }`}>
+                        {forgotStep > 1 ? '✓' : '1'}
+                      </span>
+                      <span>Verify Identity</span>
+                    </div>
+                    <div className={`flex items-center justify-center gap-2 py-2 px-2 rounded-lg text-xs font-semibold transition-all ${
+                      forgotStep === 2 ? 'bg-card text-foreground shadow-sm' : 'text-muted'
+                    }`}>
+                      <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ${
+                        forgotStep === 2 ? 'bg-accent text-white' : 'bg-surface-hover text-muted'
+                      }`}>
+                        2
+                      </span>
+                      <span>Reset Password</span>
+                    </div>
+                  </div>
+
                   {errors.forgot && (
                     <p className="text-xs text-danger p-2.5 bg-danger/10 rounded-xl border border-danger/20">{errors.forgot}</p>
                   )}
@@ -554,7 +583,7 @@ export default function LoginPage() {
                           required
                         />
                         <Button type="submit" loading={loading} className="w-full">
-                          Continue
+                          Verify &amp; Continue
                         </Button>
                       </motion.div>
                     ) : (
@@ -566,8 +595,18 @@ export default function LoginPage() {
                         transition={{ duration: 0.2 }}
                         className="space-y-4"
                       >
+                        {/* Verified status banner */}
+                        <div className="rounded-xl bg-accent/10 px-3 py-2 flex items-center justify-between border border-accent/25">
+                          <div className="flex items-center gap-1.5 text-accent text-xs font-semibold">
+                            <CheckCircle2 size={15} />
+                            <span>Identity Verified</span>
+                          </div>
+                          <span className="text-[11px] text-muted font-mono truncate max-w-[160px]">{forgotEmail}</span>
+                        </div>
+
                         <AuthInput
                           label="New Password"
+                          labelHint="8+ chars, upper, num, symbol"
                           icon={Lock}
                           type="password"
                           placeholder="Enter new password"
@@ -594,9 +633,10 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setForgotMode(false)}
-                    className="w-full text-center text-xs font-semibold text-primary hover:underline pt-1"
+                    className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-accent hover:underline pt-1"
                   >
-                    Back to Sign In
+                    <ArrowLeft size={14} />
+                    <span>Back to Sign In</span>
                   </button>
                 </form>
               ) : (
@@ -619,6 +659,7 @@ export default function LoginPage() {
 
                       <AuthInput
                         label="Username"
+                        labelHint="3–30 chars"
                         icon={AtSign}
                         placeholder="dr_sarah"
                         value={form.username}
@@ -675,6 +716,7 @@ export default function LoginPage() {
                   {/* PASSWORD FIELD */}
                   <AuthInput
                     label="Password"
+                    labelHint={mode === 'register' && selectedRole === 'doctor' ? '8+ chars, upper, num, symbol' : undefined}
                     icon={Lock}
                     type="password"
                     placeholder="••••••••"
@@ -709,7 +751,7 @@ export default function LoginPage() {
                   )}
 
                   {/* PRIMARY ACTION BUTTON */}
-                  <div className="pt-2">
+                  <div className="pt-2 space-y-3">
                     <Button
                       type="submit"
                       loading={loading}
@@ -717,9 +759,27 @@ export default function LoginPage() {
                     >
                       {mode === 'login' ? 'Sign In' : 'Create Account'}
                     </Button>
+
+                    {mode === 'register' && selectedRole === 'doctor' && (
+                      <div className="text-center">
+                        <button
+                          type="button"
+                          onClick={() => { setMode('login'); setErrors({}); }}
+                          className="text-xs font-medium text-accent hover:underline"
+                        >
+                          Already have an account? Sign In
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </form>
               )}
+
+              <div className="pt-2 border-t border-border/60 text-center">
+                <p className="text-[11px] text-subtle leading-tight">
+                  Research use only. Not certified as a primary diagnostic device.
+                </p>
+              </div>
 
             </div>
           </motion.div>

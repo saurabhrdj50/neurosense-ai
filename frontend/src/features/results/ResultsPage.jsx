@@ -991,20 +991,20 @@ export default function ResultsPage() {
             </AnimatePresence>
           </div>
 
-          <Button variant="primary" size="md" icon={Plus} onClick={() => navigate('/analysis')} className="min-h-[40px] text-sm font-semibold">
+          <Button variant="teal" size="md" icon={Plus} onClick={() => navigate('/analysis')} className="min-h-[40px] text-sm font-semibold rounded-lg">
             New Assessment
           </Button>
         </div>
       </div>
 
       {/* ── Perspective Lens Switcher ────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface border border-border shadow-xs no-print">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-card border border-border/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] no-print">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+          <div className="w-9 h-9 rounded-lg bg-accent/10 border border-accent/20 text-accent flex items-center justify-center font-bold">
             {lens === 'patient' ? <HeartHandshake size={18} /> : <Stethoscope size={18} />}
           </div>
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted block">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-muted block">
               Perspective View
             </span>
             <p className="text-xs font-semibold text-foreground">
@@ -1015,15 +1015,15 @@ export default function ResultsPage() {
           </div>
         </div>
 
-        <div className="inline-flex items-center p-1 rounded-xl bg-surface-secondary border border-border shrink-0 self-start sm:self-auto" role="group" aria-label="Perspective View Switcher">
+        <div className="inline-flex items-center p-1 rounded-xl bg-surface-secondary border border-border/70 shrink-0 self-start sm:self-auto" role="group" aria-label="Perspective View Switcher">
           <button
             type="button"
             aria-pressed={lens === 'patient'}
             onClick={() => setLens('patient')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               lens === 'patient'
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'text-foreground-muted hover:text-foreground hover:bg-surface'
+                ? 'bg-accent text-white shadow-xs'
+                : 'text-muted hover:text-foreground hover:bg-card'
             }`}
           >
             <HeartHandshake size={14} />
@@ -1033,10 +1033,10 @@ export default function ResultsPage() {
             type="button"
             aria-pressed={lens === 'clinician'}
             onClick={() => setLens('clinician')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               lens === 'clinician'
                 ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'text-foreground-muted hover:text-foreground hover:bg-surface'
+                : 'text-muted hover:text-foreground hover:bg-card'
             }`}
           >
             <Stethoscope size={14} />

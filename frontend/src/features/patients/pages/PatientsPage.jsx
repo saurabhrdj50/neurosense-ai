@@ -471,16 +471,16 @@ export default function PatientsPage() {
   return (
     <div className="max-w-[1600px] mx-auto space-y-5 pb-10 font-sans">
 
-      {/* ── Top Bar Header ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border">
+      {/* ── Top Bar Header (Stitch Patient Workspace) ────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border/70">
         <div>
-          <h1 className="text-2xl font-extrabold text-foreground tracking-tight flex items-center gap-2.5">
+          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2.5 flex-wrap">
             Patient Workspace
-            <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
+            <span className="text-xs font-mono font-bold text-accent bg-accent/10 px-3 py-1 rounded-full border border-accent/25">
               {patientsQuery.data?.total ?? enrichedPatients.length} Active Patients
             </span>
           </h1>
-          <p className="text-xs text-foreground-muted font-medium mt-0.5">
+          <p className="text-xs text-muted font-medium mt-1">
             All patient records, test history, and health reports in one simple view
           </p>
         </div>
@@ -491,7 +491,7 @@ export default function PatientsPage() {
             variant="outline"
             icon={Download}
             onClick={() => patientsApi.exportAll()}
-            className="min-h-[38px] text-xs font-bold px-3"
+            className="min-h-[38px] text-xs font-bold px-3.5 rounded-lg"
           >
             Export All CSV
           </Button>
@@ -501,7 +501,7 @@ export default function PatientsPage() {
             variant="primary"
             icon={Plus}
             onClick={() => { setFormErrors({}); setAddOpen(true) }}
-            className="min-h-[38px] text-xs font-bold px-3.5"
+            className="min-h-[38px] text-xs font-bold px-4 rounded-lg"
           >
             New Patient
           </Button>
@@ -511,11 +511,11 @@ export default function PatientsPage() {
       {/* ── Split-Pane Grid Layout (Left Registry 4-Cols, Right Dossier 8-Cols) ─ */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-        {/* ── LEFT SIDEBAR: Master Patient Registry (4 Cols with vertical divider border) ────────── */}
-        <div className="lg:col-span-4 space-y-3 lg:pr-5 lg:border-r lg:border-border">
+        {/* ── LEFT SIDEBAR: Master Patient Registry ────────── */}
+        <div className="lg:col-span-4 space-y-3">
           
           {/* Search Box & Quick Filter Chips */}
-          <div className="bg-card border border-border rounded-2xl p-3 shadow-2xs space-y-2.5">
+          <div className="bg-card border border-border/80 rounded-xl p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] space-y-3">
             <div className="relative">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
               <input

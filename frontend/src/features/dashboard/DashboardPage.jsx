@@ -494,7 +494,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         
         {/* Longitudinal Progression Area Chart */}
-        <div className="lg:col-span-2 bg-card p-5 rounded-2xl border border-border shadow-2xs flex flex-col justify-between">
+        <div className="lg:col-span-2 bg-card p-5 rounded-xl border border-border/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -556,7 +556,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Stage Spectrum Pie Chart */}
-        <div className="bg-card p-5 rounded-2xl border border-border shadow-2xs flex flex-col justify-between">
+        <div className="bg-card p-5 rounded-xl border border-border/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between">
           <h3 className="text-[15px] font-extrabold text-foreground mb-3 uppercase tracking-wider">Cohort Risk Spectrum</h3>
 
           {riskDistribution.length > 0 ? (

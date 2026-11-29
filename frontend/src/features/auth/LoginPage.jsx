@@ -310,6 +310,8 @@ export default function LoginPage() {
 
       {/* ── LEFT HERO PANEL (Obsidian Clinical Showcase) ────────────────── */}
       <div className="hidden lg:flex lg:w-[50%] relative p-12 lg:p-16 flex-col justify-between overflow-hidden border-r border-slate-800/80 bg-[#050a14] text-slate-100">
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#006a61]/15 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
+        <div className="absolute bottom-0 right-0 w-80 h-80 bg-blue-950/25 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
         <BrainCanvas isDark={true} />
 
         {/* Clean Brand Header */}
@@ -330,6 +332,10 @@ export default function LoginPage() {
         {/* Clean Hero Text — scrim keeps the headline legible over the brain art */}
         <div className="relative z-10 max-w-md my-auto space-y-5">
           <div className="absolute -inset-x-10 -inset-y-8 -z-10 bg-gradient-to-r from-[#050a14]/90 via-[#050a14]/65 to-transparent blur-md rounded-3xl" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#006a61]/15 border border-[#006a61]/40 text-[#6bd8cb] text-xs font-mono font-medium">
+            <span className="w-2 h-2 rounded-full bg-[#6bd8cb] animate-pulse" />
+            <span>Clinical Diagnostic Precision</span>
+          </div>
           <h2 className="text-4xl font-extrabold tracking-tight text-white leading-tight font-heading">
             Clinical Brain Imaging &amp; Cognitive Screening
           </h2>

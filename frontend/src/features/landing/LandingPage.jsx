@@ -237,7 +237,7 @@ export default function LandingPage() {
       }`}>
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
+            <div className="w-10 h-10 rounded-xl bg-primary text-[#6bd8cb] flex items-center justify-center shadow-xs">
               <Brain className="w-6 h-6" />
             </div>
             <div>
@@ -359,7 +359,7 @@ export default function LandingPage() {
       </section>
 
       {/* ── SECTION 2: PLATFORM OVERVIEW ─────────────────────────────────── */}
-      <section id="overview" className="py-24 relative border-t border-border bg-surface/40">
+      <section id="overview" className="py-24 relative border-t border-border/60 bg-shell/60">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <Reveal>

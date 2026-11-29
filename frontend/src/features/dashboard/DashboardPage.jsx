@@ -468,7 +468,7 @@ export default function DashboardPage() {
           { label: 'Priority Alerts', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Review advised' : 'All clear', icon: HeartPulse, tile: stats.highRiskCount > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
           { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, tile: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
         ].map((kpi, idx) => (
-          <StaggerCell key={idx} className="p-5 rounded-2xl bg-card border border-border shadow-xs hover:border-border-strong hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex flex-col gap-3">
+          <StaggerCell key={idx} className="p-5 rounded-2xl bg-card border border-border/60 shadow-[0_1px_8px_rgba(0,0,0,0.04)] hover:border-border-strong hover:-translate-y-0.5 transition-all duration-200 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm font-bold text-muted">{kpi.label}</span>
               <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${kpi.tile}`} aria-hidden="true">
@@ -506,8 +506,8 @@ export default function DashboardPage() {
                 <AreaChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gradNormal" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#10B981" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#10B981" stopOpacity={0.02} />
+                      <stop offset="0%" stopColor="#006a61" stopOpacity={0.32} />
+                      <stop offset="100%" stopColor="#006a61" stopOpacity={0.02} />
                     </linearGradient>
                     <linearGradient id="gradMild" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#F59E0B" stopOpacity={0.35} />
@@ -522,7 +522,7 @@ export default function DashboardPage() {
                   <XAxis dataKey="month" tick={{ fill: textColor, fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: textColor, fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} allowDecimals={false} />
                   <Tooltip content={<ChartTooltip />} />
-                  <Area type="monotone" dataKey="normal" name="Normal" stroke="#10B981" strokeWidth={2.5} fill="url(#gradNormal)" animationDuration={900} animationEasing="ease-out" />
+                  <Area type="monotone" dataKey="normal" name="Normal" stroke="#006a61" strokeWidth={2.5} fill="url(#gradNormal)" animationDuration={900} animationEasing="ease-out" />
                   <Area type="monotone" dataKey="mild" name="Mild (MCI)" stroke="#F59E0B" strokeWidth={2.5} fill="url(#gradMild)" animationDuration={900} animationEasing="ease-out" animationBegin={120} />
                   <Area type="monotone" dataKey="ad" name="Alzheimer's (AD)" stroke="#EF4444" strokeWidth={2.5} fill="url(#gradModerate)" animationDuration={900} animationEasing="ease-out" animationBegin={240} />
                 </AreaChart>

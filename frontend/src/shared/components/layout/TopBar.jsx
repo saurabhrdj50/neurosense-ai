@@ -70,7 +70,7 @@ export default function TopBar({ onMenuClick }) {
   return (
     <>
       <header
-        className="flex items-center justify-between px-4 sm:px-6 flex-shrink-0 bg-surface/80 backdrop-blur-xl border-b border-border z-20 sticky top-0"
+        className="flex items-center justify-between px-4 sm:px-6 flex-shrink-0 bg-surface/85 backdrop-blur-xl border-b border-border/50 shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-20 sticky top-0"
         style={{ height: 64 }}
       >
         {/* Left Title / Breadcrumb Area */}

@@ -36,7 +36,7 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
     <motion.aside
       animate={{ width: open ? 250 : 64 }}
       transition={{ duration: 0.15, ease: 'easeOut' }}
-      className={`relative flex flex-col h-full flex-shrink-0 overflow-hidden select-none bg-shell border-r border-border text-foreground z-30 ${
+      className={`relative flex flex-col h-full flex-shrink-0 overflow-hidden select-none bg-shell border-r border-border/50 text-foreground z-30 ${
         isMobile ? 'w-[250px]' : ''
       }`}
     >
@@ -107,23 +107,19 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
                   open ? '' : 'justify-center'
                 } ${
                   isActive
-                    ? 'text-accent font-semibold'
+                    ? 'text-primary-foreground font-bold'
                     : 'text-muted hover:bg-hover hover:text-foreground font-medium'
                 }`}
               >
                 {isActive && (
-                  <>
-                    {/* Sliding active pill — glides between nav items */}
-                    <motion.span
-                      layoutId="sidebar-active-pill"
-                      transition={{ type: 'spring', damping: 30, stiffness: 420 }}
-                      className="absolute inset-0 rounded-xl bg-accent/10 border border-accent/20"
-                      aria-hidden="true"
-                    />
-                    <span className="absolute left-0 top-2.5 bottom-2.5 w-1 rounded-r-full bg-accent" aria-hidden="true" />
-                  </>
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    transition={{ type: 'spring', damping: 30, stiffness: 420 }}
+                    className="absolute inset-0 rounded-xl bg-primary shadow-xs"
+                    aria-hidden="true"
+                  />
                 )}
-                <Icon size={19} className={`relative z-1 shrink-0 transition-transform duration-150 ${isActive ? 'text-accent scale-105' : 'text-muted group-hover:scale-105'}`} />
+                <Icon size={19} className={`relative z-1 shrink-0 transition-transform duration-150 ${isActive ? 'text-primary-foreground scale-105' : 'text-muted group-hover:scale-105'}`} />
                 {open && (
                   <span className="relative z-1 text-base font-semibold whitespace-nowrap truncate">{label}</span>
                 )}

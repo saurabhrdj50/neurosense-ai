@@ -18,13 +18,13 @@
 :root, [data-theme="light"], .light {
   --background:           248 249 255; /* #f8f9ff Clinical Canvas */
   --bg-canvas:            248 249 255;
-  --bg-shell:             255 255 255; /* Pure White Shell */
+  --bg-shell:             239 244 255; /* #eff4ff Stitch surface-container-low Sidebar */
   --surface:              255 255 255;
-  --surface-card:         255 255 255; /* Pure White Elevated Surface */
-  --surface-secondary:    241 245 249;
+  --surface-card:         255 255 255; /* #ffffff Pure White Elevated Surface */
+  --surface-secondary:    229 238 255; /* #e5eeff Stitch surface-container */
   --surface-elevated:     255 255 255;
-  --surface-hover:        241 245 249;
-  --surface-active:       226 232 240;
+  --surface-hover:        220 233 255; /* #dce9ff Stitch surface-container-high */
+  --surface-active:       210 224 248;
 
   --foreground:           0 6 22;      /* #000616 Deep Clinical Navy */
   --foreground-muted:     51 65 85;    /* #334155 Slate-700 Secondary */

@@ -2,12 +2,17 @@ import React, { useEffect, useState } from 'react'
 import { motion, useScroll, useSpring, useTransform, useMotionValue } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import {
-  Brain, ShieldCheck, Activity, LogIn, ArrowRight, Mic, ClipboardList,
-  Stethoscope, ScanLine, ScanEye, UserRound, Building2, FlaskConical, Cpu, KeyRound,
+  Brain, ShieldCheck, Shield, Activity, LogIn, ArrowRight, Mic, ClipboardList,
+  Stethoscope, ScanLine, ScanEye, UserRound, Users, Building2, FlaskConical, Cpu, KeyRound,
   DatabaseZap, UserCog, ScrollText, CheckCircle2, Menu, X,
   FileCheck, UserPlus, Gauge
 } from 'lucide-react'
 import { Button as AstryxButton } from '@astryxdesign/core/Button'
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
+import { Table as AstryxTable } from '@astryxdesign/core/Table'
+import { Card as AstryxCard } from '@astryxdesign/core/Card'
+import { TabList as AstryxTabList, Tab as AstryxTab } from '@astryxdesign/core/TabList'
 import Button from '../../shared/components/ui/Button'
 import GlassCard from '../../shared/components/ui/GlassCard'
 import ThemeToggle from '../../shared/components/ThemeToggle'
@@ -178,6 +183,13 @@ const WORKFLOW = [
   { icon: FileCheck, step: '04', title: 'Decision Support', desc: 'Review AI output, Grad-CAM overlays, and PDF report.' },
 ]
 
+const ADMIN_WORKFLOW = [
+  { icon: UserCog, step: '01', title: 'Clinician Onboarding', desc: 'Verify clinician credentials and provision role-scoped access.' },
+  { icon: Users, step: '02', title: 'Roster Governance', desc: 'Monitor active patient registries and clinician assignments.' },
+  { icon: ScrollText, step: '03', title: 'Cryptographic Audit', desc: 'Inspect immutable access logs and clinical export trails.' },
+  { icon: Shield, step: '04', title: 'Model & System Health', desc: 'Track MRI inference uptime, latency, and database status.' },
+]
+
 const AUDIENCE = [
   { icon: Stethoscope, title: 'Neurologists', desc: 'Cross-verify subtle cognitive decline.' },
   { icon: ScanLine, title: 'Radiologists', desc: 'Accelerate MRI slice review workflows.' },
@@ -209,11 +221,55 @@ const NAV_LINKS = [
   { href: '#security', label: 'Security & Compliance' },
 ]
 
+const FUSION_ROWS = [
+  {
+    stream: 'MRI Neuroimaging',
+    mod: 'T1w Structural Slice / NIfTI Volume (CN · MCI · AD)',
+    role: 'Primary structural biomarker & Grad-CAM saliency',
+    weight: '40%',
+  },
+  {
+    stream: 'Cognitive Screening',
+    mod: '15-Question Structured Battery (11 Clinical Domains)',
+    role: 'Direct functional memory & executive baseline',
+    weight: '25%',
+  },
+  {
+    stream: 'Clinical Notes & Speech',
+    mod: 'Intake Notes NLP + Acoustic Biomarkers (Displayed separately)',
+    role: 'Linguistic & prosodic context weighting',
+    weight: '20%',
+  },
+  {
+    stream: 'Clinical Risk Profile',
+    mod: '18 Vascular, Lifestyle, Family & Medication Factors',
+    role: 'Longitudinal susceptibility adjustment',
+    weight: '15%',
+  },
+]
+
+const FUSION_COLUMNS = [
+  {
+    key: 'stream',
+    header: 'Evidence Stream',
+    renderCell: (row) => <span className="font-bold text-foreground whitespace-nowrap">{row.stream}</span>,
+  },
+  { key: 'mod', header: 'Input Modalities & Indicators' },
+  { key: 'role', header: 'Role in Rule-Based Fusion' },
+  {
+    key: 'weight',
+    header: 'Fusion Weight',
+    align: 'end',
+    renderCell: (row) => <AstryxBadge variant="info" label={row.weight} />,
+  },
+]
+
 export default function LandingPage() {
   const navigate = useNavigate()
   const { user, isAdmin } = useAuth()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [workflowTab, setWorkflowTab] = useState('clinician')
 
   const workspacePath = isAdmin ? '/admin/dashboard' : '/dashboard'
   const primaryCtaPath = user ? workspacePath : '/login'
@@ -330,9 +386,13 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.25 }}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 border border-accent/25 text-accent text-xs font-mono font-semibold uppercase tracking-wider mb-6"
+              className="mb-6 inline-flex"
             >
-              <ShieldCheck size={14} className="text-accent" /> Clinical Decision Support Platform
+              <AstryxBadge
+                variant="info"
+                icon={<ShieldCheck size={13} />}
+                label="Clinical Decision Support · Human-in-the-Loop"
+              />
             </motion.div>
 
             <motion.h1
@@ -362,13 +422,13 @@ export default function LandingPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.3 }}
-              className="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
+              className="mt-9 flex flex-wrap items-center justify-center lg:justify-start gap-3"
             >
               <Magnetic className="w-full sm:w-auto">
                 <AstryxButton
                   size="lg"
                   variant="primary"
-                  label={user ? primaryCtaLabel : 'Login to Workspace'}
+                  label={primaryCtaLabel}
                   icon={<LogIn size={16} />}
                   onClick={() => navigate(primaryCtaPath)}
                 />
@@ -377,11 +437,18 @@ export default function LandingPage() {
                 <AstryxButton
                   size="lg"
                   variant="secondary"
-                  label="Explore Features"
-                  icon={<ArrowRight size={16} />}
-                  onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
+                  label={user ? (isAdmin ? 'Admin Panel' : 'New Assessment') : 'Create Account'}
+                  icon={user ? <Activity size={16} /> : <UserPlus size={16} />}
+                  onClick={() => navigate(user ? (isAdmin ? '/admin/panel' : '/analysis') : '/login?mode=register')}
                 />
               </Magnetic>
+              <AstryxButton
+                size="lg"
+                variant="ghost"
+                label="Explore Features"
+                endContent={<ArrowRight size={15} />}
+                onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
+              />
             </motion.div>
           </div>
 
@@ -433,41 +500,23 @@ export default function LandingPage() {
             </p>
           </Reveal>
 
-          <div className="p-4 bg-accent/10 border border-accent/30 rounded-lg flex items-start gap-3 mb-8">
-            <div className="w-5 h-5 rounded-full bg-accent text-white flex items-center justify-center shrink-0 mt-0.5 text-xs font-mono font-bold">!</div>
-            <p className="text-xs text-foreground leading-relaxed">
-              <strong>Caution:</strong> Reported scores are uncalibrated and intended solely for investigational screening support alongside comprehensive clinical evaluation.
-            </p>
+          <div className="mb-8">
+            <AstryxBanner
+              status="warning"
+              title="Investigational Screening Support"
+              description="Reported scores are uncalibrated and intended solely for investigational screening support alongside comprehensive clinical evaluation."
+            />
           </div>
 
           <div className="border border-border rounded-lg overflow-hidden bg-card shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-border text-left text-xs">
-                <thead className="bg-surface-secondary/70 font-semibold text-foreground">
-                  <tr>
-                    <th className="px-5 py-3.5">Evidence Stream</th>
-                    <th className="px-5 py-3.5">Input Modalities &amp; Indicators</th>
-                    <th className="px-5 py-3.5">Role in Rule-Based Fusion</th>
-                    <th className="px-5 py-3.5 text-right">Fusion Weight</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border text-muted">
-                  {[
-                    { stream: 'MRI Neuroimaging', mod: 'T1w Structural Slice / NIfTI Volume (CN · MCI · AD)', role: 'Primary structural biomarker & Grad-CAM saliency', weight: '40%' },
-                    { stream: 'Cognitive Screening', mod: '15-Question Structured Battery (11 Clinical Domains)', role: 'Direct functional memory & executive baseline', weight: '25%' },
-                    { stream: 'Clinical Notes & Speech', mod: 'Intake Notes NLP + Acoustic Biomarkers (Displayed separately)', role: 'Linguistic & prosodic context weighting', weight: '20%' },
-                    { stream: 'Clinical Risk Profile', mod: '18 Vascular, Lifestyle, Family & Medication Factors', role: 'Longitudinal susceptibility adjustment', weight: '15%' },
-                  ].map((row) => (
-                    <tr key={row.stream} className="hover:bg-hover/40 transition-colors">
-                      <td className="px-5 py-3.5 font-bold text-foreground whitespace-nowrap">{row.stream}</td>
-                      <td className="px-5 py-3.5">{row.mod}</td>
-                      <td className="px-5 py-3.5">{row.role}</td>
-                      <td className="px-5 py-3.5 text-right font-mono font-bold text-accent">{row.weight}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <AstryxTable
+              data={FUSION_ROWS}
+              columns={FUSION_COLUMNS}
+              idKey="stream"
+              hasHover
+              dividers="rows"
+              density="balanced"
+            />
           </div>
         </div>
       </section>
@@ -486,18 +535,23 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {FEATURES.map((f, i) => (
               <Reveal key={f.title} delay={0.05 * (i % 3)}>
-                <div className="p-6 bg-card border border-border rounded-lg shadow-2xs hover:border-border-strong transition-all h-full flex flex-col justify-between group">
-                  <div>
-                    <div className="w-10 h-10 rounded bg-surface-secondary border border-border text-accent flex items-center justify-center mb-4">
-                      <f.icon size={20} aria-hidden="true" />
+                <AstryxCard padding={5} elevation="low" height="100%">
+                  <div className="flex flex-col justify-between h-full group">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-4">
+                        <div className="w-10 h-10 rounded bg-surface-secondary border border-border text-accent flex items-center justify-center">
+                          <f.icon size={20} aria-hidden="true" />
+                        </div>
+                        <AstryxBadge variant="neutral" label={`Module 0${i + 1}`} />
+                      </div>
+                      <h3 className="text-base font-bold text-foreground mb-1.5 group-hover:text-accent transition-colors">{f.title}</h3>
+                      <p className="text-xs text-muted leading-relaxed">{f.desc}</p>
                     </div>
-                    <h3 className="text-base font-bold text-foreground mb-1.5 group-hover:text-accent transition-colors">{f.title}</h3>
-                    <p className="text-xs text-muted leading-relaxed">{f.desc}</p>
+                    <div className="mt-6 pt-3 border-t border-border/70 font-mono text-[11px] text-accent uppercase tracking-wider">
+                      Clinician-Verified
+                    </div>
                   </div>
-                  <div className="mt-6 pt-3 border-t border-border/70 font-mono text-[11px] text-accent uppercase tracking-wider">
-                    Module 0{i + 1} · Clinician-Verified
-                  </div>
-                </div>
+                </AstryxCard>
               </Reveal>
             ))}
           </div>
@@ -507,34 +561,62 @@ export default function LandingPage() {
       {/* ── SECTION 5: CLINICAL DECISION WORKFLOW ────────────────────────── */}
       <section id="workflow" className="py-20 relative border-t border-border bg-surface">
         <div className="max-w-7xl mx-auto px-6">
-          <Reveal className="text-center max-w-3xl mx-auto mb-14">
-            <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">Clinical Pipeline</span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-1.5 tracking-tight">Clinical Decision Workflow</h2>
+          <Reveal className="text-center max-w-3xl mx-auto mb-10">
+            <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">Role-Based Flow</span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-1.5 tracking-tight">Clinical &amp; Governance Workflows</h2>
             <p className="text-sm text-muted mt-2">
-              Structured four-step protocol ensuring deterministic reproducibility and clinician agency at every phase.
+              Switch views to see how NeuroSense AI connects clinician assessments with institutional oversight.
             </p>
+            <div className="mt-6 inline-flex justify-center">
+              <AstryxTabList value={workflowTab} onChange={setWorkflowTab} hasDivider>
+                <AstryxTab value="clinician" label="For Clinicians" icon={<Stethoscope size={15} />} />
+                <AstryxTab value="admin" label="For Hospital Admins" icon={<Shield size={15} />} />
+              </AstryxTabList>
+            </div>
           </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {WORKFLOW.map((w, i) => (
-              <Reveal key={w.step} delay={0.06 * i}>
-                <div className="p-5 border border-border rounded-lg bg-shell/40 hover:bg-card transition-colors flex flex-col justify-between h-full">
-                  <div>
-                    <div className="flex items-center gap-3 mb-3">
-                      <span className="w-7 h-7 rounded bg-primary text-primary-foreground text-xs font-mono font-bold flex items-center justify-center shrink-0">
-                        {w.step}
-                      </span>
-                      <h4 className="text-sm font-bold text-foreground">{w.title}</h4>
+            {(workflowTab === 'clinician' ? WORKFLOW : ADMIN_WORKFLOW).map((w, i) => (
+              <Reveal key={`${workflowTab}-${w.step}`} delay={0.06 * i}>
+                <AstryxCard padding={5} elevation="low" height="100%">
+                  <div className="flex flex-col justify-between h-full">
+                    <div>
+                      <div className="flex items-center gap-3 mb-3">
+                        <span className="w-7 h-7 rounded bg-primary text-primary-foreground text-xs font-mono font-bold flex items-center justify-center shrink-0">
+                          {w.step}
+                        </span>
+                        <h4 className="text-sm font-bold text-foreground">{w.title}</h4>
+                      </div>
+                      <p className="text-xs text-muted leading-relaxed">{w.desc}</p>
                     </div>
-                    <p className="text-xs text-muted leading-relaxed">{w.desc}</p>
+                    <div className="mt-4 pt-3 border-t border-border/70 flex items-center gap-2 text-[11px] font-mono text-accent">
+                      <w.icon size={13} aria-hidden="true" />
+                      <span>Stage {w.step}</span>
+                    </div>
                   </div>
-                  <div className="mt-4 pt-3 border-t border-border/70 flex items-center gap-2 text-[11px] font-mono text-accent">
-                    <w.icon size={13} aria-hidden="true" />
-                    <span>Stage {w.step}</span>
-                  </div>
-                </div>
+                </AstryxCard>
               </Reveal>
             ))}
+          </div>
+
+          <div className="mt-8 flex justify-center">
+            <AstryxButton
+              variant="primary"
+              size="md"
+              label={
+                workflowTab === 'clinician'
+                  ? (user ? 'Start New Assessment' : 'Sign In as Clinician')
+                  : (isAdmin ? 'Open Admin Console' : 'Sign In as Admin')
+              }
+              endContent={<ArrowRight size={15} />}
+              onClick={() =>
+                navigate(
+                  workflowTab === 'clinician'
+                    ? (user ? '/analysis' : '/login')
+                    : (isAdmin ? '/admin/dashboard' : '/login')
+                )
+              }
+            />
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Brain, Mail, Lock, User, Shield, Stethoscope, ArrowLeft,
   AlertCircle, LockKeyhole, Eye, EyeOff, CalendarDays, CheckCircle2,
@@ -107,9 +107,12 @@ function TermsCheckbox({ checked, onChange, error }) {
 export default function LoginPage() {
   const { user, isAdmin, login, register, verifyIdentity, resetPassword } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [selectedRole, setSelectedRole] = useState('doctor'); // 'doctor' | 'admin'
-  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [mode, setMode] = useState(() => (
+    searchParams.get('mode') === 'register' ? 'register' : 'login'
+  )); // 'login' | 'register'
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotStep, setForgotStep] = useState(1);
   const [errors, setErrors] = useState({});

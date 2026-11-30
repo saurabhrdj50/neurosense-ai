@@ -34,12 +34,12 @@ import {
 } from './sampleData';
 
 const STEPS = [
-  { id: 'patient',   label: 'Patient Details',  icon: User,          required: true },
-  { id: 'mri',       label: 'MRI Scan',         icon: Brain,         required: false },
-  { id: 'cognitive', label: 'Cognitive Test',    icon: MessageSquare, required: false },
-  { id: 'speech',    label: 'Speech Test',       icon: Mic,           required: false },
-  { id: 'risk',      label: 'Risk Factors',      icon: HeartPulse,    required: false },
-  { id: 'review',    label: 'Ready for Analysis',icon: ShieldCheck,   required: true },
+  { id: 'patient',   label: 'Patient',           icon: User,          required: true },
+  { id: 'mri',       label: 'Brain scan',        icon: Brain,         required: false },
+  { id: 'cognitive', label: 'Memory & thinking', icon: MessageSquare, required: false },
+  { id: 'speech',    label: 'Speech sample',     icon: Mic,           required: false },
+  { id: 'risk',      label: 'Health risks',      icon: HeartPulse,    required: false },
+  { id: 'review',    label: 'Review & run',      icon: ShieldCheck,   required: true },
 ];
 
 const DRAFT_STORAGE_KEY = 'neurosense_analysis_draft';

@@ -568,7 +568,7 @@ export default function ResultsPage() {
               <VStack gap={1} className="min-w-0">
                 <HStack gap={2} vAlign="center" wrap="wrap">
                   <Heading level={1} className="font-editorial text-2xl tracking-tight text-foreground">
-                    Diagnostic Results & History
+                    Assessment reports
                   </Heading>
                   <AstryxBadge
                     variant="neutral"
@@ -578,7 +578,7 @@ export default function ResultsPage() {
                   />
                 </HStack>
                 <Text type="body" color="secondary">
-                  Select any past clinical assessment report below to view full findings, or launch a new patient evaluation.
+                  Open an existing assessment report or start a new patient evaluation.
                 </Text>
               </VStack>
             </HStack>

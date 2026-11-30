@@ -453,14 +453,14 @@ export default function DashboardPage() {
             <HStack gap={2} vAlign="center">
               <AlertTriangle size={20} className="shrink-0 text-risk-high" aria-hidden="true" />
               <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">
-                Priority Clinical Attention — Follow-up Advised ({stats.highRiskCount})
+                Patients needing review ({stats.highRiskCount})
               </Heading>
             </HStack>
             {stats.highRiskCount > 0 && (
               <AstryxButton
                 variant="ghost"
                 size="sm"
-                label="Review Priority Cohort"
+                label="View patients"
                 endContent={<ArrowRight size={15} />}
                 onClick={() => navigate('/patients')}
                 className="text-risk-high"
@@ -753,7 +753,7 @@ export default function DashboardPage() {
         >
           <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="border-b border-border px-5 py-3.5">
             <Heading level={3} className="font-editorial text-xl leading-tight text-foreground">
-              Recent Patient Assessments ({recentAnalyses.length})
+              Recent assessment activity ({recentAnalyses.length})
             </Heading>
             <HStack gap={3} vAlign="center" wrap="wrap">
               {truncatedFeed && (
@@ -762,7 +762,7 @@ export default function DashboardPage() {
               <AstryxButton
                 variant="ghost"
                 size="sm"
-                label="All Patient Dossiers"
+                label="View all patients"
                 endContent={<ArrowRight size={15} />}
                 onClick={() => navigate('/patients')}
               />

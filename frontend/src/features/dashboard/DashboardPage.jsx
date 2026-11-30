@@ -578,7 +578,7 @@ export default function DashboardPage() {
           { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, iconClass: 'text-warning', badge: null },
         ].map((kpi, idx) => (
           <StaggerCell key={idx}>
-            <AstryxCard padding={4} elevation="none" className="h-full border border-border bg-card transition-colors duration-200 hover:border-border-strong">
+            <AstryxCard padding={4} elevation="none" className="surface-luminous tactile-lift h-full border border-border bg-card hover:border-accent/30">
               <VStack gap={4} className="h-full justify-between">
                 <HStack gap={2} justify="between" vAlign="center">
                   <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-muted">{kpi.label}</Text>

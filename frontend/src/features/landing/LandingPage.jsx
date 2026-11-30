@@ -23,7 +23,7 @@ import { Link as AstryxLink } from '@astryxdesign/core/Link'
 import { AspectRatio } from '@astryxdesign/core/AspectRatio'
 import ThemeToggle from '../../shared/components/ThemeToggle'
 import { useAuth } from '../../providers/AuthProvider'
-import { CountUp, useReducedMotionPref } from '../../shared/motion'
+import { CountUp, Magnetic, useReducedMotionPref } from '../../shared/motion'
 
 /* Motion wrappers around Astryx layout primitives: layout stays token-driven,
    motion only supplies entrance choreography. */
@@ -106,7 +106,7 @@ function CaseSheet() {
 
   return (
     <Enter delay={0.3} y={24} className="w-full">
-      <AstryxCard padding={5} elevation="low" className="border border-border bg-card">
+      <AstryxCard padding={5} elevation="low" className="relative border border-border bg-card surface-luminous hairline-highlight">
         <VStack gap={5}>
           <HStack gap={3} vAlign="center" justify="between">
             <VStack gap={0.5}>
@@ -376,14 +376,16 @@ export default function LandingPage() {
 
           <HStack gap={2} vAlign="center">
             <ThemeToggle />
-            <AstryxButton
-              variant="primary"
-              size="sm"
-              label={primaryCtaLabel}
-              icon={<LogIn size={15} />}
-              onClick={() => navigate(primaryCtaPath)}
-              className="hidden sm:inline-flex"
-            />
+            <Magnetic>
+              <AstryxButton
+                variant="primary"
+                size="sm"
+                label={primaryCtaLabel}
+                icon={<LogIn size={15} />}
+                onClick={() => navigate(primaryCtaPath)}
+                className="hidden sm:inline-flex"
+              />
+            </Magnetic>
             <AstryxButton
               variant="ghost"
               size="sm"
@@ -482,13 +484,15 @@ export default function LandingPage() {
 
             <Enter delay={0.3} className="mt-9">
               <HStack gap={3} wrap="wrap">
-                <AstryxButton
-                  size="lg"
-                  variant="primary"
-                  label={primaryCtaLabel}
-                  icon={<LogIn size={16} />}
-                  onClick={() => navigate(primaryCtaPath)}
-                />
+                <Magnetic>
+                  <AstryxButton
+                    size="lg"
+                    variant="primary"
+                    label={primaryCtaLabel}
+                    icon={<LogIn size={16} />}
+                    onClick={() => navigate(primaryCtaPath)}
+                  />
+                </Magnetic>
                 <AstryxButton
                   size="lg"
                   variant="secondary"

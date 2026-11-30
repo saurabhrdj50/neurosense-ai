@@ -14,6 +14,8 @@ export default function AnimatedBg() {
       aria-hidden="true"
     >
       <VStack as="div" gap={0} className="ambient-wash absolute inset-0" />
+      <VStack as="div" gap={0} className="ambient-orb ambient-orb--one" />
+      <VStack as="div" gap={0} className="ambient-orb ambient-orb--two" />
       <VStack as="div" gap={0} className="grid-pattern absolute inset-0 opacity-50" />
     </VStack>
   )

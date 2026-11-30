@@ -304,7 +304,7 @@ export default function AdminDashboard() {
             <AstryxCard
               padding={4}
               elevation="none"
-              className="h-full border border-border bg-card transition-colors duration-200 hover:border-border-strong"
+              className="surface-luminous tactile-lift h-full border border-border bg-card hover:border-accent/30"
             >
               <VStack gap={4} className="h-full justify-between">
                 <HStack gap={2} justify="between" vAlign="center">

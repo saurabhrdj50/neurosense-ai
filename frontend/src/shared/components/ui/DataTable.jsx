@@ -316,14 +316,14 @@ export default function DataTable({
             <button
               type="button"
               onClick={() => setDensity('comfortable')}
-              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${density === 'comfortable' ? 'bg-card text-accent shadow-2xs' : 'text-muted hover:text-foreground'}`}
+              className={`tactile-control rounded-md px-2.5 py-1 text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${density === 'comfortable' ? 'bg-card text-accent shadow-2xs' : 'text-muted hover:text-foreground'}`}
             >
               <Text as="span" color="inherit" className="text-xs font-bold">Comfortable</Text>
             </button>
             <button
               type="button"
               onClick={() => setDensity('compact')}
-              className={`rounded-md px-2.5 py-1 text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${density === 'compact' ? 'bg-card text-accent shadow-2xs' : 'text-muted hover:text-foreground'}`}
+              className={`tactile-control rounded-md px-2.5 py-1 text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${density === 'compact' ? 'bg-card text-accent shadow-2xs' : 'text-muted hover:text-foreground'}`}
             >
               <Text as="span" color="inherit" className="text-xs font-bold">Compact</Text>
             </button>
@@ -359,7 +359,7 @@ export default function DataTable({
                         hAlign="between"
                         vAlign="center"
                         onClick={() => toggleColumnVisibility(col.id)}
-                        className="w-full rounded-lg px-2 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className="tactile-control w-full rounded-lg px-2 py-1.5 text-xs font-medium text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         <Text as="span" color="inherit" className="text-xs font-medium">{col.label}</Text>
                         {isVisible ? (
@@ -398,7 +398,7 @@ export default function DataTable({
                   type="button"
                   vAlign="center"
                   onClick={() => { setShowExportMenu(false); exportToCSV(); }}
-                  className="w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="tactile-control w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Download size={14} className="shrink-0 text-success" aria-hidden="true" />
                   <Text as="span" color="inherit" className="text-xs font-medium">Export CSV Data (.csv)</Text>
@@ -408,7 +408,7 @@ export default function DataTable({
                   type="button"
                   vAlign="center"
                   onClick={() => { setShowExportMenu(false); exportToExcel(); }}
-                  className="w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="tactile-control w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <FileSpreadsheet size={14} className="shrink-0 text-info" aria-hidden="true" />
                   <Text as="span" color="inherit" className="text-xs font-medium">Export Excel (.xls)</Text>
@@ -420,7 +420,7 @@ export default function DataTable({
                   type="button"
                   vAlign="center"
                   onClick={() => { setShowExportMenu(false); handlePrint(); }}
-                  className="w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="tactile-control w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <Printer size={14} className="shrink-0 text-foreground-muted" aria-hidden="true" />
                   <Text as="span" color="inherit" className="text-xs font-medium">Print View</Text>
@@ -512,7 +512,9 @@ export default function DataTable({
                     <tr
                       key={row.patient_id || row.id || row.key}
                       onClick={() => onRowClick?.(row)}
-                      className={`transition-colors duration-150 ${isSelected ? 'bg-primary-soft' : 'hover:bg-hover'} ${onRowClick ? 'cursor-pointer' : ''}`}
+                      data-interactive={onRowClick ? 'true' : undefined}
+                      data-selected={isSelected ? 'true' : undefined}
+                      className={`data-table-row ${isSelected ? 'bg-primary-soft' : 'hover:bg-hover'} ${onRowClick ? 'cursor-pointer' : ''}`}
                     >
                       {selectable && (
                         <td
@@ -585,7 +587,7 @@ export default function DataTable({
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="h-9 cursor-pointer rounded-lg border border-border bg-card px-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+                  className="tactile-control h-9 cursor-pointer rounded-lg border border-border bg-card px-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
@@ -599,7 +601,7 @@ export default function DataTable({
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(1)}
-                  className="min-h-9 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold text-foreground transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="tactile-control min-h-9 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Go to first page"
                 >
                   <Text as="span" color="inherit" className="text-sm font-bold">First</Text>
@@ -608,7 +610,7 @@ export default function DataTable({
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  className="flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Go to previous page"
                 >
                   <ChevronLeft size={16} aria-hidden="true" />
@@ -618,7 +620,7 @@ export default function DataTable({
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                  className="flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Go to next page"
                 >
                   <ChevronRight size={16} aria-hidden="true" />
@@ -627,7 +629,7 @@ export default function DataTable({
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(totalPages)}
-                  className="min-h-9 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold text-foreground transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="tactile-control min-h-9 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="Go to last page"
                 >
                   <Text as="span" color="inherit" className="text-sm font-bold">Last</Text>

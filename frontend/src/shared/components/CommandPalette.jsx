@@ -12,7 +12,7 @@ import { List, ListItem } from '@astryxdesign/core/List'
 import { Button as AstryxButton } from '@astryxdesign/core/Button'
 import { useAuth } from '../../providers/AuthProvider'
 import { patientsApi } from '../../features/patients/api/patientsApi'
-import { useReducedMotionPref } from '../motion'
+import { softSpring, useReducedMotionPref } from '../motion'
 
 const MotionVStack = motion.create(VStack)
 
@@ -127,7 +127,9 @@ export default function CommandPalette({ isOpen, onClose }) {
       }
     })
 
-    const allItems = [...matchedCommands, ...patientItems]
+    // Patient records can share an id across demo/synced sources; React keys
+    // must still be unique, so collapse on id before sorting/filtering.
+    const allItems = [...new Map([...matchedCommands, ...patientItems].map(item => [item.id, item])).values()]
 
     if (!query.trim()) {
       return allItems.sort((a, b) => {
@@ -196,6 +198,7 @@ export default function CommandPalette({ isOpen, onClose }) {
   return (
     <AnimatePresence>
       <motion.button
+        key="command-palette-backdrop"
         type="button"
         aria-label="Close command palette"
         initial={reduced ? false : { opacity: 0 }}
@@ -203,10 +206,11 @@ export default function CommandPalette({ isOpen, onClose }) {
         exit={{ opacity: 0 }}
         transition={{ duration: reduced ? 0 : 0.16, ease: 'easeOut' }}
         onClick={onClose}
-        className="fixed inset-0 z-60 bg-foreground/40"
+        className="fixed inset-0 z-60 bg-foreground/40 backdrop-blur-sm"
       />
 
       <HStack
+        key="command-palette-panel"
         gap={0}
         hAlign="center"
         className="pointer-events-none fixed inset-0 z-60 items-start justify-center p-4 pt-20"
@@ -216,8 +220,8 @@ export default function CommandPalette({ isOpen, onClose }) {
           initial={reduced ? false : { opacity: 0, y: -10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.99 }}
-          transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
-          className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lg"
+          transition={reduced ? { duration: 0 } : softSpring}
+          className="surface-glass hairline-highlight pointer-events-auto w-full max-w-xl overflow-hidden rounded-lg border border-border text-foreground"
           role="dialog"
           aria-modal="true"
           aria-label="Command palette"

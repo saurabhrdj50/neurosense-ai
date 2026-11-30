@@ -1024,7 +1024,7 @@ export default function ResultsPage() {
       {/* ── HERO SECTION: DUAL-LENS PRESENTATION ──────────────────────────── */}
       {lens === 'patient' ? (
         <VStack as="section" gap={0} aria-label="Patient Cognitive Health Summary">
-          <AstryxCard padding={6} elevation="none" className="border border-border bg-card">
+          <AstryxCard padding={6} elevation="none" className="surface-luminous border border-border bg-card">
           <VStack gap={6}>
             <HStack gap={6} justify="between" vAlign="start" wrap="wrap" className="border-b border-border pb-6">
               <VStack gap={3} className="flex-1">
@@ -1125,7 +1125,7 @@ export default function ResultsPage() {
       ) : (
         /* ── HERO: CLINICIAN DETAILED LENS ── */
         <VStack as="section" gap={0} aria-label="Clinician Diagnostic Telemetry">
-          <AstryxCard padding={6} elevation="none" className="border border-border bg-card">
+          <AstryxCard padding={6} elevation="none" className="surface-luminous border border-border bg-card">
           <VStack gap={5}>
             <HStack gap={5} justify="between" vAlign="center" wrap="wrap" className="border-b border-border pb-5">
               <VStack gap={2}>
@@ -1214,7 +1214,7 @@ export default function ResultsPage() {
       )}
 
       {/* ── Main Tabbed Diagnostic Workstation ────────────────────────────── */}
-      <AstryxCard padding={0} elevation="none" className="overflow-hidden border border-border bg-card">
+      <AstryxCard padding={0} elevation="none" className="surface-luminous overflow-hidden border border-border bg-card">
         <VStack gap={0}>
           <VStack gap={0} className="border-b border-border bg-canvas px-5 pt-3 no-print">
             <AstryxTabList

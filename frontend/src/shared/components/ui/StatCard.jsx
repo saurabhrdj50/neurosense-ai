@@ -44,7 +44,7 @@ export default function StatCard({
       gap={4}
       padding={5}
       hAlign="between"
-      className={`rounded-lg border border-border bg-card transition-colors hover:border-border-strong ${className}`}
+      className={`surface-luminous tactile-lift rounded-lg border border-border bg-card hover:border-accent/30 ${className}`}
     >
       <HStack gap={3} className="min-w-0 items-start">
         {Icon && (

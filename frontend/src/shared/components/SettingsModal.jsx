@@ -10,7 +10,7 @@ import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { useTheme } from '../../providers/ThemeProvider'
 import { useAuth } from '../../providers/AuthProvider'
-import { useReducedMotionPref } from '../motion'
+import { softSpring, useReducedMotionPref } from '../motion'
 
 const MotionVStack = motion.create(VStack)
 
@@ -107,6 +107,7 @@ export default function SettingsModal({ isOpen, onClose }) {
   return (
     <AnimatePresence>
       <motion.button
+        key="settings-backdrop"
         type="button"
         aria-label="Close settings dialog"
         initial={reduced ? false : { opacity: 0 }}
@@ -114,10 +115,11 @@ export default function SettingsModal({ isOpen, onClose }) {
         exit={{ opacity: 0 }}
         transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
         onClick={onClose}
-        className="fixed inset-0 z-60 bg-foreground/40"
+        className="fixed inset-0 z-60 bg-foreground/40 backdrop-blur-sm"
       />
 
       <HStack
+        key="settings-panel"
         gap={0}
         hAlign="center"
         vAlign="center"
@@ -128,8 +130,8 @@ export default function SettingsModal({ isOpen, onClose }) {
           initial={reduced ? false : { opacity: 0, y: 12, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.99 }}
-          transition={{ duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
-          className="pointer-events-auto flex max-h-full w-full max-w-4xl overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lg sm:flex-row"
+          transition={reduced ? { duration: 0 } : softSpring}
+          className="surface-glass hairline-highlight pointer-events-auto flex max-h-full w-full max-w-4xl overflow-hidden rounded-lg border border-border text-foreground sm:flex-row"
           role="dialog"
           aria-modal="true"
           aria-label="Settings"

@@ -9,7 +9,7 @@ import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Text } from '@astryxdesign/core/Text'
 import { useAuth } from '../../../providers/AuthProvider'
-import { useReducedMotionPref } from '../../../shared/motion'
+import { softSpring, useReducedMotionPref } from '../../../shared/motion'
 import ThemeToggle from '../ThemeToggle'
 import SettingsModal from '../SettingsModal'
 import CommandPalette from '../CommandPalette'
@@ -28,7 +28,7 @@ const PAGE_TITLES = {
 }
 
 /** Top bar rendered inside the authenticated layout shell. */
-export default function TopBar({ onMenuClick }) {
+export default function TopBar({ onMenuClick, headerRef }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { user, isAdmin, logout } = useAuth()
@@ -71,10 +71,12 @@ export default function TopBar({ onMenuClick }) {
   return (
     <>
       <HStack
+        ref={headerRef}
         as="header"
         hAlign="between"
         padding={4}
-        className="sticky top-0 z-20 h-16 flex-shrink-0 border-b border-border bg-surface/90 px-4 sm:px-6"
+        data-scrolled="false"
+        className="surface-glass hairline-highlight sticky top-0 z-20 h-16 flex-shrink-0 border-b border-border px-4 sm:px-6"
       >
         {/* Breadcrumb */}
         <HStack gap={3} className="min-w-0">
@@ -82,7 +84,7 @@ export default function TopBar({ onMenuClick }) {
             type="button"
             onClick={onMenuClick}
             aria-label="Open mobile navigation menu"
-            className="flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-surface-secondary text-muted transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
+            className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-surface-secondary text-muted transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
           >
             <Menu size={20} />
           </button>
@@ -107,7 +109,7 @@ export default function TopBar({ onMenuClick }) {
             data-tour="command-palette"
             title="Search patients, navigate (Ctrl+K)"
             aria-label="Open command palette"
-            className="hidden h-9 items-center gap-2 rounded-lg border border-border bg-surface-secondary pl-3 pr-2 text-subtle transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:flex"
+            className="tactile-control hidden h-9 items-center gap-2 rounded-lg border border-border bg-surface-secondary pl-3 pr-2 text-subtle transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:flex"
           >
             <Search size={14} />
             <Text className="text-xs">Search…</Text>
@@ -123,14 +125,14 @@ export default function TopBar({ onMenuClick }) {
             </HStack>
           )}
 
-          <ThemeToggle compact className="bg-surface-secondary hover:bg-hover" />
+          <ThemeToggle compact className="tactile-control bg-surface-secondary hover:bg-hover" />
 
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             title="System Settings"
             aria-label="System Settings"
-            className="flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-surface-secondary text-muted transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+            className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-surface-secondary text-muted transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Settings size={16} />
           </button>
@@ -141,7 +143,7 @@ export default function TopBar({ onMenuClick }) {
               onClick={() => setProfileOpen(o => !o)}
               aria-label="User account menu"
               aria-expanded={profileOpen}
-              className="flex min-h-9 items-center gap-1.5 rounded-lg border border-transparent p-1 transition-colors hover:border-border hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+              className="tactile-control flex min-h-9 items-center gap-1.5 rounded-lg border border-transparent p-1 transition-colors hover:border-border hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
             >
               <VStack className="h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
                 {(user?.full_name || user?.username || 'U')[0].toUpperCase()}
@@ -156,8 +158,8 @@ export default function TopBar({ onMenuClick }) {
                   initial={reduced ? false : { opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: reduced ? 0 : 0.16, ease: 'easeOut' }}
-                  className="absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-border bg-card p-1.5 shadow-lg"
+                  transition={reduced ? { duration: 0 } : softSpring}
+                  className="surface-glass absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-border p-1.5"
                 >
                   <VStack gap={0} padding={2} className="border-b border-border">
                     <Text className="truncate text-sm font-medium text-foreground">

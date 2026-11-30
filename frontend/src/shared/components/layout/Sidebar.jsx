@@ -86,7 +86,7 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
           type="button"
           onClick={onToggle}
           aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="absolute top-16 -right-3 z-50 hidden h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent lg:flex"
+          className="tactile-control absolute top-16 -right-3 z-50 hidden h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent lg:flex"
         >
           <ChevronLeft size={12} className={open ? 'transition-transform duration-200' : 'rotate-180 transition-transform duration-200'} />
         </button>

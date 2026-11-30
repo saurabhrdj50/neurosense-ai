@@ -339,11 +339,47 @@ select option {
 }
 
 /* ─── Ambient Depth + Grid Overlay ─────────────────────────────────────────
-   Quiet, paper-like light wash behind the clinical grid. No neon, no blur. */
+   Quiet, paper-like wash behind the clinical grid. Depth comes from tokenized
+   radial light and slow drift — never neon glare. */
 .ambient-wash {
   background:
-    radial-gradient(58rem 38rem at 12% -12%, rgb(var(--accent) / 0.07), transparent 62%),
-    radial-gradient(46rem 34rem at 94% 4%, rgb(var(--accent) / 0.035), transparent 64%);
+    radial-gradient(58rem 38rem at 12% -12%, rgb(var(--accent) / 0.08), transparent 62%),
+    radial-gradient(46rem 34rem at 94% 4%, rgb(var(--accent) / 0.04), transparent 64%),
+    radial-gradient(42rem 32rem at 52% 112%, rgb(var(--primary) / 0.035), transparent 70%);
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(clamp(3rem, 6vw, 6rem));
+  opacity: 0.55;
+  will-change: transform;
+}
+
+.ambient-orb--one {
+  top: 2%;
+  left: 2%;
+  width: clamp(18rem, 30vw, 34rem);
+  height: clamp(18rem, 30vw, 34rem);
+  background: radial-gradient(circle, rgb(var(--accent) / 0.13), transparent 68%);
+  animation: ambient-drift-one 26s ease-in-out infinite alternate;
+}
+
+.ambient-orb--two {
+  right: -6%;
+  bottom: -12%;
+  width: clamp(20rem, 34vw, 38rem);
+  height: clamp(20rem, 34vw, 38rem);
+  background: radial-gradient(circle, rgb(var(--primary) / 0.1), transparent 70%);
+  animation: ambient-drift-two 32s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-drift-one {
+  to { transform: translate3d(6vw, 5vh, 0) scale(1.08); }
+}
+
+@keyframes ambient-drift-two {
+  to { transform: translate3d(-5vw, -4vh, 0) scale(1.06); }
 }
 
 .grid-pattern {
@@ -351,6 +387,252 @@ select option {
     linear-gradient(rgb(var(--border) / 0.22) 1px, transparent 1px),
     linear-gradient(90deg, rgb(var(--border) / 0.22) 1px, transparent 1px);
   background-size: 40px 40px;
+}
+
+/* ─── Premium Surface Vocabulary ──────────────────────────────────────────
+   Token-backed depth used by shared shell, overlays, and editorial cards. */
+.surface-glass {
+  background: rgb(var(--surface-card) / 0.88);
+  border-color: rgb(var(--border) / 0.85);
+  box-shadow: var(--shadow-med);
+  -webkit-backdrop-filter: blur(1.125rem) saturate(140%);
+  backdrop-filter: blur(1.125rem) saturate(140%);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+/* The shell header gains a little more body once the workstation scrolls. */
+.surface-glass[data-scrolled="true"] {
+  background: rgb(var(--glass-strong-bg) / 0.95);
+  border-color: rgb(var(--border-strong) / 0.8);
+  box-shadow: var(--shadow-med), 0 0.25rem 1.25rem rgb(var(--accent) / 0.08);
+}
+
+.surface-luminous {
+  background-image:
+    linear-gradient(145deg, rgb(var(--accent) / 0.055), transparent 44%),
+    linear-gradient(315deg, rgb(var(--primary) / 0.035), transparent 40%);
+  box-shadow: var(--shadow-low);
+}
+
+/* Direct Astryx cards carry their own theme fill. Layer the same highlight as
+   a background-image so alternate variants keep their semantics. */
+.astryx-card[data-variant="default"] {
+  background-image:
+    linear-gradient(145deg, rgb(var(--accent) / 0.035), transparent 42%),
+    linear-gradient(315deg, rgb(var(--primary) / 0.025), transparent 38%);
+  box-shadow: var(--shadow-low);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.astryx-card[data-variant="default"]:hover {
+  box-shadow: var(--shadow-med);
+}
+
+/* Equal specificity, declared later: lets the shared surface vocabulary reach
+   Astryx cards without editing the theme or their component defaults. */
+.astryx-card.surface-luminous {
+  background-image:
+    linear-gradient(145deg, rgb(var(--accent) / 0.055), transparent 44%),
+    linear-gradient(315deg, rgb(var(--primary) / 0.035), transparent 40%);
+}
+.astryx-card.surface-luminous:hover {
+  box-shadow: var(--shadow-med);
+}
+
+/* ─── Auth Cover ────────────────────────────────────────────────────────────
+   A split-screen editorial stage for sign-in and registration. The palette
+   stays theme-owned; motion layers are decorative and collapse when reduced. */
+.auth-cover {
+  background-color: rgb(var(--primary));
+  background-image:
+    radial-gradient(38rem 28rem at 78% 44%, rgb(var(--accent) / 0.16), transparent 68%),
+    radial-gradient(30rem 24rem at 12% 6%, rgb(var(--info) / 0.14), transparent 66%),
+    radial-gradient(26rem 20rem at 84% 92%, rgb(var(--risk-critical-text) / 0.1), transparent 70%);
+}
+
+.auth-cover-wash {
+  background:
+    radial-gradient(32rem 24rem at 82% 40%, rgb(var(--foreground) / 0.08), transparent 68%),
+    radial-gradient(24rem 18rem at 10% 92%, rgb(var(--primary-foreground) / 0.06), transparent 72%);
+}
+
+.auth-cover-scrim {
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--primary) / 0.96) 0%,
+    rgb(var(--primary) / 0.78) 38%,
+    rgb(var(--primary) / 0.18) 76%,
+    transparent 100%
+  );
+}
+
+.auth-network {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0.2;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.auth-brain-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.2;
+  filter: blur(clamp(0.35rem, 1vw, 1rem)) saturate(120%);
+  transform: scale(1.04);
+  animation: auth-brain-breathe 18s ease-in-out infinite alternate;
+}
+
+.auth-brain-scan {
+  position: absolute;
+  top: 12%;
+  right: 7%;
+  width: clamp(7rem, 13vw, 12rem);
+  aspect-ratio: 1;
+  object-fit: contain;
+  opacity: 0.5;
+  border-radius: 1rem;
+  box-shadow: var(--shadow-med);
+  animation: auth-brain-float-y 9s ease-in-out infinite alternate;
+}
+
+.auth-brain-neon {
+  position: absolute;
+  bottom: 7%;
+  left: 44%;
+  width: clamp(8rem, 15vw, 14rem);
+  aspect-ratio: 1;
+  object-fit: contain;
+  opacity: 0.32;
+  mix-blend-mode: screen;
+  animation: auth-brain-float-x 12s ease-in-out infinite alternate;
+}
+
+.auth-signal-dot {
+  border-radius: 50%;
+  background-color: currentColor;
+  box-shadow: 0 0 0 0 rgb(var(--accent) / 0.45);
+  animation: auth-signal 2.4s ease-out infinite;
+}
+
+@keyframes auth-brain-breathe {
+  to { transform: scale(1.1) translate3d(-1%, 1%, 0); opacity: 0.28; }
+}
+
+@keyframes auth-brain-float-y {
+  to { transform: translate3d(0, -1.25rem, 0) rotate(2deg); }
+}
+
+@keyframes auth-brain-float-x {
+  to { transform: translate3d(1rem, -0.5rem, 0) rotate(-3deg); }
+}
+
+@keyframes auth-signal {
+  70% { box-shadow: 0 0 0 0.5rem rgb(var(--accent) / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(var(--accent) / 0); }
+}
+
+.hairline-highlight::before {
+  content: '';
+  position: absolute;
+  inset-inline: 8%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent) / 0.5), transparent);
+  pointer-events: none;
+}
+
+.tactile-lift {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+  will-change: transform;
+}
+
+.tactile-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-med);
+}
+
+.tactile-lift:active {
+  transform: translateY(0) scale(0.99);
+  box-shadow: var(--shadow-low);
+}
+
+/* Astryx cards carry a more specific transition; match it so the same spring
+   curve applies when the tactile utility is layered onto a card. */
+.astryx-card.tactile-lift {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
+}
+
+/* Shared feedback for icon-only and compact shell controls. Keeps the same
+   spring curve as cards so header, sidebar, and overlays feel related. */
+.tactile-control {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+.tactile-control:hover { transform: translateY(-1px); box-shadow: var(--shadow-low); }
+.tactile-control:active { transform: scale(0.94); box-shadow: none; }
+.tactile-control:disabled:hover { transform: none; box-shadow: none; }
+.tactile-control > svg { transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1); }
+.tactile-control:hover > svg { transform: scale(1.06); }
+
+/* Dense clinical tables stay geometrically still; state changes read as a
+   token-backed wash, so hover/selection gives feedback without shifting ink. */
+.data-table-row { transition: background-color 150ms ease; }
+.data-table-row:hover {
+  background-image: linear-gradient(90deg, rgb(var(--accent) / 0.04), transparent 60%);
+}
+.data-table-row[data-interactive="true"]:hover {
+  background-image: linear-gradient(90deg, rgb(var(--accent) / 0.075), transparent 60%);
+}
+.data-table-row[data-selected="true"] {
+  background-image: linear-gradient(90deg, rgb(var(--primary) / 0.1), transparent 65%);
+}
+
+.reduce-motion .ambient-orb,
+.reduce-motion .auth-brain-bg,
+.reduce-motion .auth-brain-scan,
+.reduce-motion .auth-brain-neon,
+.reduce-motion .auth-signal-dot { animation: none; }
+.reduce-motion .data-table-row,
+.reduce-motion .astryx-card.tactile-lift { transition: none; }
+.reduce-motion .tactile-lift:hover,
+.reduce-motion .tactile-lift:active,
+.reduce-motion .tactile-control:hover,
+.reduce-motion .tactile-control:active,
+.reduce-motion .tactile-control:hover > svg { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb,
+  .auth-brain-bg,
+  .auth-brain-scan,
+  .auth-brain-neon,
+  .auth-signal-dot { animation: none; }
+  .data-table-row,
+  .astryx-card.tactile-lift { transition: none; }
+  .tactile-lift:hover,
+  .tactile-lift:active,
+  .tactile-control:hover,
+  .tactile-control:active,
+  .tactile-control:hover > svg { transform: none; }
 }
 
 /* ─── Range Slider ───────────────────────────────────────────────────────── */

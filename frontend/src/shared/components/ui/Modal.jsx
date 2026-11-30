@@ -8,7 +8,7 @@ import { X } from 'lucide-react'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Heading } from '@astryxdesign/core/Heading'
-import { useReducedMotionPref } from '../../motion'
+import { softSpring, useReducedMotionPref } from '../../motion'
 
 const MotionVStack = motion.create(VStack)
 
@@ -68,7 +68,7 @@ export default function Modal({ open, onClose, title, children, maxWidth = 560 }
             exit={{ opacity: 0 }}
             transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
             onClick={onClose}
-            className="fixed inset-0 z-60 bg-foreground/40"
+            className="fixed inset-0 z-60 bg-foreground/40 backdrop-blur-sm"
           />
 
           <HStack
@@ -86,8 +86,8 @@ export default function Modal({ open, onClose, title, children, maxWidth = 560 }
               initial={reduced ? false : { opacity: 0, y: 12, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.99 }}
-              transition={{ duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
-              className={`pointer-events-auto flex max-h-full w-full overflow-hidden rounded-lg border border-border bg-card shadow-lg ${widthClass(maxWidth)}`}
+              transition={reduced ? { duration: 0 } : softSpring}
+              className={`surface-glass hairline-highlight pointer-events-auto flex max-h-full w-full overflow-hidden rounded-lg border border-border ${widthClass(maxWidth)}`}
             >
               <HStack
                 as="header"

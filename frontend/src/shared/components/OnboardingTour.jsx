@@ -17,7 +17,7 @@ import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
 import { Text } from '@astryxdesign/core/Text'
 import { Button } from '@astryxdesign/core/Button'
-import { useReducedMotionPref } from '../motion'
+import { softSpring, useReducedMotionPref } from '../motion'
 
 const MotionVStack = motion.create(VStack)
 
@@ -145,7 +145,7 @@ export default function OnboardingTour({ open, onClose }) {
         animate={{ opacity: 1 }}
         transition={{ duration: reduced ? 0 : 0.2 }}
         onClick={onClose}
-        className="absolute inset-0 cursor-pointer bg-foreground/40"
+        className="absolute inset-0 cursor-pointer bg-foreground/40 backdrop-blur-sm"
       />
 
       {spotlight && (
@@ -165,14 +165,14 @@ export default function OnboardingTour({ open, onClose }) {
         gap={0}
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }}
+        transition={reduced ? { duration: 0 } : softSpring}
         xstyle={{
           top: cardPos?.top ?? VIEWPORT_MARGIN,
           left: cardPos?.left ?? VIEWPORT_MARGIN,
           width: CARD_WIDTH,
           maxWidth: `calc(100vw - ${VIEWPORT_MARGIN * 2}px)`,
         }}
-        className="fixed rounded-lg border border-border bg-card p-5 text-foreground shadow-lg"
+        className="surface-glass hairline-highlight fixed rounded-lg border border-border p-5 text-foreground"
       >
         <HStack gap={3} hAlign="between" vAlign="center">
           <HStack gap={1.5} aria-hidden="true">

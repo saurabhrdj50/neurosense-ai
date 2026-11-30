@@ -12,7 +12,7 @@ const VARIANTS = {
   default:     'border border-border bg-card shadow-2xs',
   elevated:    'border border-border-strong bg-card shadow-xs',
   interactive: 'cursor-pointer border border-border bg-card shadow-2xs hover:border-accent/40 hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent',
-  glass:       'border border-border bg-card shadow-2xs',
+  glass:       'surface-glass border border-border',
   subtle:      'border border-border-subtle bg-surface-secondary/50 shadow-none',
   highlighted: 'border border-accent/30 bg-surface-secondary shadow-2xs',
 }
@@ -58,7 +58,7 @@ export default function GlassCard({
       tabIndex={isInteractive ? 0 : undefined}
       role={onClick || variant === 'interactive' ? 'button' : undefined}
       style={style}
-      className={`rounded-lg transition-colors duration-150 ${selectedVariant} ${accentClass} ${hoverClass} ${cursorClass} ${className}`}
+      className={`surface-luminous tactile-lift rounded-lg ${selectedVariant} ${accentClass} ${hoverClass} ${cursorClass} ${className}`}
       {...props}
     >
       {children}

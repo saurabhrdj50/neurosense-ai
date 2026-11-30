@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, X } from 'lucide-react'
@@ -35,6 +35,8 @@ export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const reduced = useReducedMotionPref()
+  const headerRef = useRef(null)
+  const mainRef = useRef(null)
   useDataSync()
 
   const navigate = useNavigate()
@@ -47,8 +49,37 @@ export default function AppLayout() {
   }, [location.pathname])
 
   useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
+    headerRef.current?.setAttribute('data-scrolled', 'false')
     window.scrollTo(0, 0)
     document.title = `${ROUTE_TITLES[location.pathname] || routeTitleDefault()} · NeuroSense AI`
+  }, [location.pathname])
+
+  /* Mirror the workstation scroll position into a data attribute so the shell
+     header can gain depth without re-rendering on every scroll frame. */
+  useEffect(() => {
+    const main = mainRef.current
+    const header = headerRef.current
+    if (!main || !header) return undefined
+
+    let frame = 0
+    const sync = () => {
+      header.setAttribute('data-scrolled', main.scrollTop > 8 ? 'true' : 'false')
+    }
+    const onScroll = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        sync()
+        frame = 0
+      })
+    }
+
+    main.addEventListener('scroll', onScroll, { passive: true })
+    sync()
+    return () => {
+      main.removeEventListener('scroll', onScroll)
+      if (frame) window.cancelAnimationFrame(frame)
+    }
   }, [location.pathname])
 
   useEffect(() => {
@@ -129,7 +160,7 @@ export default function AppLayout() {
                 <button
                   type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="absolute right-3 top-4 rounded-lg border border-border bg-surface-secondary p-1.5 text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+                  className="tactile-control absolute right-3 top-4 rounded-lg border border-border bg-surface-secondary p-1.5 text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
                   aria-label="Close menu"
                 >
                   <X size={16} />
@@ -142,8 +173,8 @@ export default function AppLayout() {
 
       {/* Workstation */}
       <VStack gap={0} className="min-w-0 flex-1 overflow-hidden">
-        <TopBar onMenuClick={() => setMobileDrawerOpen(o => !o)} />
-        <VStack as="main" gap={0} className="mx-auto w-full max-w-screen-2xl flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
+        <TopBar headerRef={headerRef} onMenuClick={() => setMobileDrawerOpen(o => !o)} />
+        <VStack ref={mainRef} as="main" gap={0} className="mx-auto w-full max-w-screen-2xl flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
           <Outlet />
         </VStack>
       </VStack>

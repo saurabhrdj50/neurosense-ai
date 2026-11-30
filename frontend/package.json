@@ -11,10 +11,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "e2e:backend": "sh -c 'cd ../backend && if [ -x venv/bin/python ]; then ./venv/bin/python run.py; else python run.py; fi'"
+    "e2e:backend": "sh -c 'cd ../backend && if [ -x venv/bin/python ]; then ./venv/bin/python run.py; else python run.py; fi'",
+    "astryx": "node node_modules/@astryxdesign/cli/clients/cli/bin/astryx.mjs"
   },
   "dependencies": {
+    "@astryxdesign/core": "^0.7.17",
+    "@astryxdesign/theme-neutral": "^0.7.17",
     "@niivue/niivue": "^0.69.0",
+    "@stylexjs/stylex": "^0.19.2",
     "@tanstack/react-query": "^5.101.4",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.0.1",
@@ -26,6 +30,7 @@
     "recharts": "^3.8.0"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "^0.7.17",
     "@eslint/js": "^9.39.4",
     "@playwright/test": "^1.63.0",
     "@testing-library/jest-dom": "^7.0.0",

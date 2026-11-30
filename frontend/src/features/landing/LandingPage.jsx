@@ -7,9 +7,11 @@ import {
   DatabaseZap, UserCog, ScrollText, CheckCircle2, Menu, X,
   FileCheck, UserPlus, Gauge
 } from 'lucide-react'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
 import Button from '../../shared/components/ui/Button'
 import GlassCard from '../../shared/components/ui/GlassCard'
 import ThemeToggle from '../../shared/components/ThemeToggle'
+import { useAuth } from '../../providers/AuthProvider'
 import { CountUp, Magnetic, useReducedMotionPref } from '../../shared/motion'
 
 /* ─── Scroll-reveal wrapper (collapses to static when motion is reduced) ── */
@@ -209,8 +211,15 @@ const NAV_LINKS = [
 
 export default function LandingPage() {
   const navigate = useNavigate()
+  const { user, isAdmin } = useAuth()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+
+  const workspacePath = isAdmin ? '/admin/dashboard' : '/dashboard'
+  const primaryCtaPath = user ? workspacePath : '/login'
+  const primaryCtaLabel = user
+    ? (isAdmin ? 'Open Admin Console' : 'Open Workspace')
+    : 'Clinician Sign In'
 
   const { scrollYProgress } = useScroll()
   const progressBar = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 })
@@ -256,9 +265,15 @@ export default function LandingPage() {
 
           <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Button variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="hidden sm:inline-flex text-xs px-5 btn-sheen">
-              Login Portal
-            </Button>
+            <div className="hidden sm:inline-flex">
+              <AstryxButton
+                variant="primary"
+                size="sm"
+                label={primaryCtaLabel}
+                icon={<LogIn size={15} />}
+                onClick={() => navigate(primaryCtaPath)}
+              />
+            </div>
             <button
               className="md:hidden p-2 rounded-lg border border-border bg-surface-secondary text-muted hover:text-foreground transition-colors"
               onClick={() => setMobileNavOpen(o => !o)}
@@ -288,9 +303,19 @@ export default function LandingPage() {
                 {link.label}
               </a>
             ))}
-            <Button variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="w-full mt-2">
-              Login Portal
-            </Button>
+            <div className="pt-2">
+              <AstryxButton
+                variant="primary"
+                size="md"
+                width="100%"
+                label={primaryCtaLabel}
+                icon={<LogIn size={16} />}
+                onClick={() => {
+                  setMobileNavOpen(false)
+                  navigate(primaryCtaPath)
+                }}
+              />
+            </div>
           </div>
         </motion.nav>
       </header>
@@ -340,14 +365,22 @@ export default function LandingPage() {
               className="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4"
             >
               <Magnetic className="w-full sm:w-auto">
-                <Button size="lg" variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="w-full sm:w-auto text-sm px-8 btn-sheen shadow-lg shadow-primary/20">
-                  Login to Workspace
-                </Button>
+                <AstryxButton
+                  size="lg"
+                  variant="primary"
+                  label={user ? primaryCtaLabel : 'Login to Workspace'}
+                  icon={<LogIn size={16} />}
+                  onClick={() => navigate(primaryCtaPath)}
+                />
               </Magnetic>
               <Magnetic className="w-full sm:w-auto" strength={0.14}>
-                <Button size="lg" variant="secondary" icon={ArrowRight} onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })} className="w-full sm:w-auto text-sm px-8">
-                  Explore Features
-                </Button>
+                <AstryxButton
+                  size="lg"
+                  variant="secondary"
+                  label="Explore Features"
+                  icon={<ArrowRight size={16} />}
+                  onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })}
+                />
               </Magnetic>
             </motion.div>
           </div>

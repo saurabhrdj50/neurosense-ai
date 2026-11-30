@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
 import StatCard from '../../../shared/components/ui/StatCard'
 import Badge from '../../../shared/components/ui/Badge'
 import { useAuth } from '../../../providers/AuthProvider'
@@ -200,20 +201,31 @@ export default function AdminDashboard() {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
+        <div className="flex items-center gap-2 flex-wrap">
+          <AstryxButton
+            variant="secondary"
+            size="sm"
+            isIconOnly
+            isLoading={loading}
+            label="Refresh dashboard data"
+            tooltip="Refresh dashboard data"
+            icon={<RefreshCw size={15} />}
             onClick={loadData}
-            aria-label="Refresh dashboard data"
-            className="p-2 rounded-lg bg-card border border-border text-muted hover:text-foreground hover:bg-hover transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center"
-          >
-            <RefreshCw size={16} aria-hidden="true" />
-          </button>
-          <button
+          />
+          <AstryxButton
+            variant="secondary"
+            size="sm"
+            label="Clinical Workspace"
+            icon={<Stethoscope size={14} />}
+            onClick={() => navigate('/dashboard')}
+          />
+          <AstryxButton
+            variant="primary"
+            size="sm"
+            label="Admin Panel"
+            icon={<Shield size={14} />}
             onClick={() => navigate('/admin/panel')}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors min-h-[38px]"
-          >
-            <Shield size={14} aria-hidden="true" /> Admin Panel <ArrowRight size={14} aria-hidden="true" />
-          </button>
+          />
         </div>
       </div>
 

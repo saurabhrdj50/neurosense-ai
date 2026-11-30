@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getAnalysisResults, setAnalysisResults } from '../../context/ResultsStore';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import Button from '../../shared/components/ui/Button';
 import Badge from '../../shared/components/ui/Badge';
 import Tabs from '../../shared/components/ui/Tabs';
@@ -917,29 +918,25 @@ export default function ResultsPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="outline"
+          <AstryxButton
+            variant="secondary"
             size="md"
-            icon={Clock}
+            icon={<Clock size={15} />}
+            label={`Past Reports (${pastAnalyses.length})`}
             onClick={() => setHistoryModalOpen(true)}
-            className="bg-accent/10 text-accent border-accent/30 hover:bg-accent/20 min-h-[40px] text-sm font-semibold"
-          >
-            Past Reports ({pastAnalyses.length})
-          </Button>
+          />
 
           {/* Consolidated Download / Export Dropdown */}
           <div className="relative" ref={downloadRef}>
-            <Button
-              variant="outline"
+            <AstryxButton
+              variant="secondary"
               size="md"
-              icon={Download}
-              loading={downloading}
+              icon={<Download size={15} />}
+              endContent={<ChevronDown size={14} />}
+              isLoading={downloading}
+              label="Download / Export"
               onClick={() => setDownloadMenuOpen(o => !o)}
-              className="min-h-[40px] text-sm font-semibold gap-1.5"
-            >
-              <span>Download / Export</span>
-              <ChevronDown size={14} className="text-foreground-muted" />
-            </Button>
+            />
 
             <AnimatePresence>
               {downloadMenuOpen && (
@@ -991,9 +988,13 @@ export default function ResultsPage() {
             </AnimatePresence>
           </div>
 
-          <Button variant="teal" size="md" icon={Plus} onClick={() => navigate('/analysis')} className="min-h-[40px] text-sm font-semibold rounded-lg">
-            New Assessment
-          </Button>
+          <AstryxButton
+            variant="primary"
+            size="md"
+            icon={<Plus size={15} />}
+            label="New Assessment"
+            onClick={() => navigate('/analysis')}
+          />
         </div>
       </div>
 

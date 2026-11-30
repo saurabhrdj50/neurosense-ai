@@ -86,7 +86,9 @@ export default function TopBar({ onMenuClick }) {
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <span className="text-muted tracking-tight">Clinic</span>
+              <span className="text-muted tracking-tight">
+                {pathname.startsWith('/admin') ? 'Admin' : 'Clinic'}
+              </span>
               <span className="text-subtle font-mono text-xs">/</span>
               <span className="text-accent truncate font-bold tracking-tight">{title}</span>
             </div>
@@ -164,12 +166,32 @@ export default function TopBar({ onMenuClick }) {
                   </div>
 
                   <div className="py-1 space-y-0.5">
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false)
+                          navigate(pathname.startsWith('/admin') ? '/dashboard' : '/admin/dashboard')
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-foreground hover:bg-surface-hover font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-h-[32px]"
+                      >
+                        <Shield size={14} className="text-accent" />
+                        {pathname.startsWith('/admin') ? 'Clinical Workspace' : 'Admin Console'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setProfileOpen(false); navigate('/') }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-foreground hover:bg-surface-hover font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-h-[32px]"
+                    >
+                      <User size={14} className="text-muted" /> Landing Page
+                    </button>
                     <button
                       type="button"
                       onClick={() => { setProfileOpen(false); setSettingsOpen(true) }}
                       className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-foreground hover:bg-surface-hover font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-h-[32px]"
                     >
-                      <User size={14} className="text-muted" /> Profile & Settings
+                      <Settings size={14} className="text-muted" /> Profile & Settings
                     </button>
                     <button
                       type="button"

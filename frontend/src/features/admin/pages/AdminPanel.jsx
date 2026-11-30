@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
 import Tabs from '../../../shared/components/ui/Tabs'
 import Badge from '../../../shared/components/ui/Badge'
 import DataTable from '../../../shared/components/ui/DataTable'
@@ -500,13 +501,31 @@ export default function AdminPanel() {
   return (
     <div className="max-w-6xl mx-auto space-y-5 font-sans">
       {/* Header (Stitch Governance Banner) */}
-      <div className="bg-card rounded-xl border border-border/80 p-4 flex items-center gap-3.5 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="w-10 h-10 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center font-bold">
-          <Shield size={20} aria-hidden="true" />
+      <div className="bg-card rounded-xl border border-border/80 p-4 flex items-center justify-between flex-wrap gap-3 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+        <div className="flex items-center gap-3.5">
+          <div className="w-10 h-10 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center font-bold">
+            <Shield size={20} aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight font-heading">Admin Panel &amp; Access Governance</h1>
+            <p className="text-xs font-medium text-muted mt-0.5">Manage clinician accounts, patient rosters &amp; audit logs</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight font-heading">Admin Panel &amp; Access Governance</h1>
-          <p className="text-xs font-medium text-muted mt-0.5">Manage clinician accounts, patient rosters &amp; audit logs</p>
+        <div className="flex items-center gap-2">
+          <AstryxButton
+            variant="secondary"
+            size="sm"
+            label="System Overview"
+            icon={<Activity size={14} />}
+            onClick={() => navigate('/admin/dashboard')}
+          />
+          <AstryxButton
+            variant="primary"
+            size="sm"
+            label="Clinical Workspace"
+            icon={<Users size={14} />}
+            onClick={() => navigate('/dashboard')}
+          />
         </div>
       </div>
 

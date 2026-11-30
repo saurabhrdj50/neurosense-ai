@@ -6,6 +6,7 @@ import {
   AlertCircle, LockKeyhole, Eye, EyeOff, CalendarDays, CheckCircle2,
   AtSign, Hospital, KeyRound, Terminal, ShieldCheck
 } from 'lucide-react';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import { useAuth } from '../../providers/AuthProvider';
 import BrainCanvas from './components/BrainCanvas';
 import Button from '../../shared/components/ui/Button';
@@ -104,7 +105,7 @@ function TermsCheckbox({ checked, onChange, error }) {
 }
 
 export default function LoginPage() {
-  const { login, register, verifyIdentity, resetPassword } = useAuth();
+  const { user, isAdmin, login, register, verifyIdentity, resetPassword } = useAuth();
   const navigate = useNavigate();
 
   const [selectedRole, setSelectedRole] = useState('doctor'); // 'doctor' | 'admin'
@@ -304,13 +305,25 @@ export default function LoginPage() {
 
       {/* Top Header Navigation */}
       <div className="absolute top-5 left-6 right-6 z-30 flex items-center justify-between pointer-events-none">
-        <button
-          onClick={() => navigate('/')}
-          className="pointer-events-auto px-4 py-2 rounded-xl backdrop-blur-md border border-border bg-card/80 text-muted hover:text-foreground shadow-xs hover:border-primary/50 flex items-center gap-2 text-xs font-semibold transition-all group"
-        >
-          <ArrowLeft size={15} className="group-hover:-translate-x-1 transition-transform" />
-          <span>Home</span>
-        </button>
+        <div className="pointer-events-auto">
+          <AstryxButton
+            variant="secondary"
+            size="sm"
+            label="Home"
+            icon={<ArrowLeft size={14} />}
+            onClick={() => navigate('/')}
+          />
+        </div>
+        {user && (
+          <div className="pointer-events-auto">
+            <AstryxButton
+              variant="primary"
+              size="sm"
+              label={isAdmin ? 'Open Admin Console' : 'Open Workspace'}
+              onClick={() => navigate(isAdmin ? '/admin/dashboard' : '/dashboard')}
+            />
+          </div>
+        )}
       </div>
 
       {/* ── LEFT HERO PANEL (Obsidian Clinical Showcase) ────────────────── */}
@@ -752,13 +765,14 @@ export default function LoginPage() {
 
                   {/* PRIMARY ACTION BUTTON */}
                   <div className="pt-2 space-y-3">
-                    <Button
+                    <AstryxButton
                       type="submit"
-                      loading={loading}
-                      className="w-full btn-sheen"
-                    >
-                      {mode === 'login' ? 'Sign In' : 'Create Account'}
-                    </Button>
+                      variant="primary"
+                      size="lg"
+                      width="100%"
+                      isLoading={loading}
+                      label={mode === 'login' ? 'Sign In' : 'Create Account'}
+                    />
 
                     {mode === 'register' && selectedRole === 'doctor' && (
                       <div className="text-center">

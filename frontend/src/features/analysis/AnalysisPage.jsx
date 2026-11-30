@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { requestAnalysisNotifyPermission, notifyAnalysisSuccess, notifyAnalysisFailure } from './notify';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import Button from '../../shared/components/ui/Button';
 import Modal from '../../shared/components/ui/Modal';
 import { setAnalysisResults } from '../../context/ResultsStore';
@@ -546,20 +547,31 @@ export default function AnalysisPage() {
 
           {/* Header Action Buttons */}
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="md" icon={FileSpreadsheet} onClick={() => navigate('/results')} className="hidden lg:inline-flex text-sm font-semibold">
-              Results
-            </Button>
-            <Button variant="outline" size="md" icon={Save} onClick={() => saveDraft()} className="hidden sm:inline-flex text-sm font-semibold shadow-2xs">
-              Save Draft
-            </Button>
-            <button
-              type="button"
+            <div className="hidden lg:inline-flex">
+              <AstryxButton
+                variant="ghost"
+                size="md"
+                label="Results"
+                icon={<FileSpreadsheet size={15} />}
+                onClick={() => navigate('/results')}
+              />
+            </div>
+            <div className="hidden sm:inline-flex">
+              <AstryxButton
+                variant="secondary"
+                size="md"
+                label="Save Draft"
+                icon={<Save size={15} />}
+                onClick={() => saveDraft()}
+              />
+            </div>
+            <AstryxButton
+              variant="destructive"
+              size="md"
+              label="Exit"
+              icon={<X size={15} />}
               onClick={handleBackOrExit}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-surface-secondary hover:bg-rose-500/10 text-foreground hover:text-rose-500 border border-border cursor-pointer transition-colors min-h-[40px] shadow-2xs"
-            >
-              <X size={16} />
-              <span>Exit</span>
-            </button>
+            />
           </div>
         </header>
 
@@ -685,16 +697,14 @@ export default function AnalysisPage() {
 
         {/* Footer Navigation */}
         <footer className="flex-shrink-0 flex items-center justify-between px-6 py-4 bg-surface/90 backdrop-blur-md border-t border-border/80 z-10 shadow-2xs">
-          <Button
-            variant="outline"
+          <AstryxButton
+            variant="secondary"
             size="md"
-            icon={ChevronLeft}
-            disabled={step === 0 || loading}
+            label="Previous Step"
+            icon={<ChevronLeft size={16} />}
+            isDisabled={step === 0 || loading}
             onClick={() => setStep(s => s - 1)}
-            className="min-h-[44px] text-base font-semibold px-4 shadow-2xs"
-          >
-            Previous Step
-          </Button>
+          />
 
           {/* Dots with accessible tap targets & aria-labels */}
           <div className="flex items-center gap-1 sm:gap-1.5" role="group" aria-label="Step progress indicator">
@@ -719,28 +729,24 @@ export default function AnalysisPage() {
 
           <div className="flex items-center gap-3">
             {step < STEPS.length - 1 ? (
-              <Button
+              <AstryxButton
                 variant="primary"
                 size="md"
-                icon={ChevronRight}
+                label="Next Step"
+                endContent={<ChevronRight size={16} />}
                 onClick={handleNextStep}
-                disabled={loading}
-                className="min-h-[44px] text-base font-bold px-5 shadow-xs"
-              >
-                Next Step
-              </Button>
+                isDisabled={loading}
+              />
             ) : (
-              <Button
+              <AstryxButton
                 variant="primary"
                 size="md"
-                loading={loading}
+                isLoading={loading}
                 onClick={handleSubmit}
-                disabled={!confirmChecked}
-                icon={Zap}
-                className="min-h-[44px] text-base font-bold px-6 shadow-md shadow-primary/20"
-              >
-                Run Analysis & Generate Report
-              </Button>
+                isDisabled={!confirmChecked}
+                icon={<Zap size={16} />}
+                label="Run Analysis & Generate Report"
+              />
             )}
           </div>
         </footer>

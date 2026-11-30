@@ -12,6 +12,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts';
+import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import Button from '../../shared/components/ui/Button';
 import Badge from '../../shared/components/ui/Badge';
 import { Skeleton } from '../../shared/components/ui/Skeleton';
@@ -262,23 +263,33 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
-          <button
+          <AstryxButton
+            variant="secondary"
+            size="md"
+            isIconOnly
+            isLoading={refreshing}
+            label="Refresh Data"
+            tooltip="Refresh Data"
+            icon={<RefreshCw size={16} />}
             onClick={fetchDashboardData}
-            disabled={refreshing}
-            className="p-2.5 rounded-lg border bg-card border-border text-muted hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-accent/50 min-h-[42px] min-w-[42px] flex items-center justify-center shrink-0"
-            title="Refresh Data"
-            aria-label="Refresh Data"
-          >
-            <RefreshCw size={17} className={refreshing ? 'animate-spin text-accent' : ''} />
-          </button>
+          />
 
-          <Button variant="outline" size="md" onClick={() => navigate('/patients')} className="rounded-lg">
-            Patient List
-          </Button>
+          <AstryxButton
+            variant="secondary"
+            size="md"
+            label="Patient List"
+            onClick={() => navigate('/patients')}
+          />
 
-          <Button variant="primary" size="md" icon={Plus} data-tour="new-assessment" onClick={() => navigate('/analysis')} className="rounded-lg">
-            New Assessment
-          </Button>
+          <div data-tour="new-assessment">
+            <AstryxButton
+              variant="primary"
+              size="md"
+              label="New Assessment"
+              icon={<Plus size={16} />}
+              onClick={() => navigate('/analysis')}
+            />
+          </div>
         </div>
       </div>
 
@@ -303,15 +314,27 @@ export default function DashboardPage() {
             </p>
           </StaggerCell>
           <StaggerCell className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
-            <Button variant="primary" size="md" icon={Plus} onClick={() => navigate('/patients', { state: { openAddModal: true } })}>
-              Register First Patient
-            </Button>
-            <Button variant="secondary" size="md" icon={Sparkles} onClick={() => navigate('/analysis', { state: { loadSample: true } })}>
-              Load Sample Case
-            </Button>
-            <Button variant="ghost" size="md" icon={ArrowRight} onClick={() => navigate('/analysis')}>
-              Start an Assessment
-            </Button>
+            <AstryxButton
+              variant="primary"
+              size="md"
+              label="Register First Patient"
+              icon={<Plus size={16} />}
+              onClick={() => navigate('/patients', { state: { openAddModal: true } })}
+            />
+            <AstryxButton
+              variant="secondary"
+              size="md"
+              label="Load Sample Case"
+              icon={<Sparkles size={16} />}
+              onClick={() => navigate('/analysis', { state: { loadSample: true } })}
+            />
+            <AstryxButton
+              variant="ghost"
+              size="md"
+              label="Start an Assessment"
+              icon={<ArrowRight size={16} />}
+              onClick={() => navigate('/analysis')}
+            />
           </StaggerCell>
         </StaggerGrid>
       )}
@@ -328,9 +351,14 @@ export default function DashboardPage() {
               {fetchError} Values shown below may be incomplete.
             </p>
           </div>
-          <Button variant="outline" size="sm" icon={RefreshCw} onClick={fetchDashboardData} disabled={refreshing}>
-            Retry
-          </Button>
+          <AstryxButton
+            variant="secondary"
+            size="sm"
+            label="Retry"
+            isLoading={refreshing}
+            icon={<RefreshCw size={14} />}
+            onClick={fetchDashboardData}
+          />
         </div>
       )}
 

@@ -3,6 +3,8 @@
  * font-size preference, and reduce-motion support.
  */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { Theme } from '@astryxdesign/core/theme'
+import { themes, defaultThemeSlug } from '../astryx-themes'
 
 const ThemeContext = createContext(null)
 
@@ -183,7 +185,9 @@ export function ThemeProvider({ children }) {
         isDark,
       }}
     >
-      {children}
+      <Theme theme={themes[defaultThemeSlug]} mode={theme}>
+        {children}
+      </Theme>
     </ThemeContext.Provider>
   )
 }

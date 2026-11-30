@@ -1,5 +1,5 @@
 import React from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Brain, Users, ChartBar, LogOut,
@@ -25,7 +25,9 @@ const ADMIN_NAV_ITEMS = [
 export default function Sidebar({ open, onToggle, isMobile = false }) {
   const { logout, user, isAdmin } = useAuth()
   const navigate = useNavigate()
-  const navItems = isAdmin ? ADMIN_NAV_ITEMS : DOCTOR_NAV_ITEMS
+  const { pathname } = useLocation()
+  const inAdminArea = isAdmin && pathname.startsWith('/admin')
+  const navItems = inAdminArea ? ADMIN_NAV_ITEMS : DOCTOR_NAV_ITEMS
 
   const handleLogout = async () => {
     await logout()
@@ -42,7 +44,12 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
     >
       {/* ── Brand Header ────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between px-4" style={{ minHeight: 60 }}>
-        <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          onClick={() => navigate('/')}
+          className="flex items-center gap-3 min-w-0 text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          title="Go to NeuroSense AI Landing Page"
+        >
           <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 shadow-2xs">
             <Activity size={18} strokeWidth={2.5} />
           </div>
@@ -65,7 +72,7 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </button>
       </div>
 
       {/* ── Collapse Toggle (Desktop only) ─────────────────────────────── */}

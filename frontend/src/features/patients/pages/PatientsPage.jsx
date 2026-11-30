@@ -13,6 +13,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
 import Button from '../../../shared/components/ui/Button'
 import Badge from '../../../shared/components/ui/Badge'
 import Modal from '../../../shared/components/ui/Modal'
@@ -486,25 +487,21 @@ export default function PatientsPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Button
+          <AstryxButton
             size="sm"
-            variant="outline"
-            icon={Download}
+            variant="secondary"
+            label="Export All CSV"
+            icon={<Download size={14} />}
             onClick={() => patientsApi.exportAll()}
-            className="min-h-[38px] text-xs font-bold px-3.5 rounded-lg"
-          >
-            Export All CSV
-          </Button>
+          />
 
-          <Button
+          <AstryxButton
             size="sm"
             variant="primary"
-            icon={Plus}
+            label="New Patient"
+            icon={<Plus size={14} />}
             onClick={() => { setFormErrors({}); setAddOpen(true) }}
-            className="min-h-[38px] text-xs font-bold px-4 rounded-lg"
-          >
-            New Patient
-          </Button>
+          />
         </div>
       </div>
 
@@ -665,25 +662,21 @@ export default function PatientsPage() {
                   </div>
 
                   <div className="flex items-center gap-2.5">
-                    <Button
+                    <AstryxButton
                       size="sm"
-                      variant="outline"
-                      icon={Trash2}
+                      variant="destructive"
+                      label="Delete Patient"
+                      icon={<Trash2 size={14} />}
                       onClick={() => handleDeletePatient(activePatient)}
-                      className="min-h-[38px] text-xs font-bold px-3 text-danger border-danger/30 hover:bg-danger/10 hover:border-danger"
-                    >
-                      Delete Patient
-                    </Button>
+                    />
 
-                    <Button
+                    <AstryxButton
                       size="sm"
                       variant="primary"
-                      icon={Activity}
+                      label="Start New Assessment"
+                      icon={<Activity size={14} />}
                       onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })}
-                      className="min-h-[38px] text-xs font-bold px-3.5"
-                    >
-                      Start New Assessment
-                    </Button>
+                    />
                   </div>
                 </div>
 
@@ -1042,8 +1035,23 @@ export default function PatientsPage() {
           </div>
 
           <div className="flex gap-2 pt-2">
-            <Button variant="outline" className="flex-1" onClick={() => setAddOpen(false)}>Cancel</Button>
-            <Button variant="primary" type="submit" className="flex-1" loading={saving}>Register Patient</Button>
+            <div className="flex-1">
+              <AstryxButton
+                variant="secondary"
+                width="100%"
+                label="Cancel"
+                onClick={() => setAddOpen(false)}
+              />
+            </div>
+            <div className="flex-1">
+              <AstryxButton
+                variant="primary"
+                type="submit"
+                width="100%"
+                isLoading={saving}
+                label="Register Patient"
+              />
+            </div>
           </div>
         </form>
       </Modal>

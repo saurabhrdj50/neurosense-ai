@@ -2,6 +2,11 @@
    browser fetches real weights 800/900 — font-extrabold/font-black previously
    rendered as synthesized faux-bold — and the display face (Sora) is available. */
 
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

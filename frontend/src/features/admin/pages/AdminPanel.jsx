@@ -575,9 +575,9 @@ export default function AdminPanel() {
                 <AstryxButton
                   variant="primary"
                   size="sm"
-                  label="Clinical Workspace"
+                  label="People & Access"
                   icon={<Users size={14} />}
-                  onClick={() => navigate('/dashboard')}
+                  onClick={() => setActiveTab('doctors')}
                 />
               </HStack>
             </HStack>

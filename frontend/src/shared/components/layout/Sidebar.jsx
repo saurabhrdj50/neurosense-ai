@@ -2,12 +2,17 @@ import React from 'react'
 import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  LayoutDashboard, Brain, Users, ChartBar, LogOut,
+  LayoutDashboard, Brain, Users, LogOut,
   ChevronLeft, Activity, Shield,
 } from 'lucide-react'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
 import { useAuth } from '../../../providers/AuthProvider'
+import { useReducedMotionPref } from '../../../shared/motion'
 
-/* ── Nav items ────────────────────────────────────────────────────────────── */
+const MotionHStack = motion.create(HStack)
+
 const DOCTOR_NAV_ITEMS = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/patients',  icon: Users,           label: 'Patient List' },
@@ -19,13 +24,12 @@ const ADMIN_NAV_ITEMS = [
   { to: '/admin/panel',     icon: Shield,          label: 'User Management' },
 ]
 
-/**
- * Clinical Sidebar navigation panel.
- */
+/** Clinical Sidebar navigation panel. */
 export default function Sidebar({ open, onToggle, isMobile = false }) {
   const { logout, user, isAdmin } = useAuth()
   const navigate = useNavigate()
   const { pathname } = useLocation()
+  const reduced = useReducedMotionPref()
   const inAdminArea = isAdmin && pathname.startsWith('/admin')
   const navItems = inAdminArea ? ADMIN_NAV_ITEMS : DOCTOR_NAV_ITEMS
 
@@ -36,143 +40,140 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
 
   return (
     <motion.aside
-      animate={{ width: open ? 250 : 64 }}
-      transition={{ duration: 0.15, ease: 'easeOut' }}
-      className={`relative flex flex-col h-full flex-shrink-0 overflow-hidden select-none bg-shell border-r border-border/50 text-foreground z-30 ${
-        isMobile ? 'w-[250px]' : ''
-      }`}
+      animate={{ width: open || isMobile ? 250 : 64 }}
+      transition={{ duration: reduced ? 0 : 0.2, ease: 'easeOut' }}
+      className="relative flex h-full flex-shrink-0 select-none flex-col overflow-hidden border-r border-border bg-shell text-foreground z-30"
+      aria-label="Primary sidebar"
     >
-      {/* ── Brand Header ────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-4" style={{ minHeight: 60 }}>
+      {/* Brand */}
+      <HStack gap={3} padding={4} className="h-16 min-h-16">
         <button
           type="button"
           onClick={() => navigate('/')}
-          className="flex items-center gap-3 min-w-0 text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           title="Go to NeuroSense AI Landing Page"
+          className="flex min-w-0 items-center gap-3 text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center flex-shrink-0 shadow-2xs">
-            <Activity size={18} strokeWidth={2.5} />
-          </div>
-
+          <VStack className="h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Activity size={18} strokeWidth={2.2} />
+          </VStack>
           <AnimatePresence>
             {open && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.1 }}
+              <MotionHStack
+                gap={0}
+                initial={reduced ? false : { opacity: 0, x: -4 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -4 }}
+                transition={{ duration: reduced ? 0 : 0.16, ease: 'easeOut' }}
                 className="min-w-0"
               >
-                <div className="font-bold text-base text-foreground tracking-tight leading-tight truncate">
-                  NeuroSense AI
-                </div>
-                <div className="text-[11px] font-mono uppercase tracking-wider text-accent font-semibold truncate">
-                  Clinical Precision
-                </div>
-              </motion.div>
+                <VStack gap={0} className="min-w-0">
+                  <Text weight="semibold" className="truncate text-base tracking-tight text-foreground">
+                    NeuroSense AI
+                  </Text>
+                  <Text className="truncate font-mono text-xs uppercase tracking-widest text-accent">
+                    Clinical Precision
+                  </Text>
+                </VStack>
+              </MotionHStack>
             )}
           </AnimatePresence>
         </button>
-      </div>
+      </HStack>
 
-      {/* ── Collapse Toggle (Desktop only) ─────────────────────────────── */}
+      {/* Collapse toggle */}
       {!isMobile && (
         <button
           type="button"
           onClick={onToggle}
           aria-label={open ? 'Collapse sidebar' : 'Expand sidebar'}
-          className="absolute top-[68px] -right-3 w-6 h-6 rounded-full hidden lg:flex items-center justify-center cursor-pointer z-50 bg-card border border-border text-muted hover:text-foreground shadow-2xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="absolute top-16 -right-3 z-50 hidden h-6 w-6 items-center justify-center rounded-full border border-border bg-card text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent lg:flex"
         >
           <ChevronLeft size={12} className={open ? 'transition-transform duration-200' : 'rotate-180 transition-transform duration-200'} />
         </button>
       )}
 
-      {/* ── System Status Indicator ───────────────────────────────────── */}
-      <div className="px-3 my-2">
-        <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-accent/10 border border-accent/20 ${open ? '' : 'justify-center'}`}>
-          <span className="w-2 h-2 rounded-full bg-accent shrink-0 animate-pulse" />
+      {/* Quiet system status */}
+      <HStack padding={3} className="my-2">
+        <HStack
+          gap={2}
+          padding={2}
+          className={`rounded-lg border border-accent/20 bg-accent/10 ${open ? '' : 'justify-center'}`}
+        >
+          <VStack className="h-2 w-2 flex-shrink-0 rounded-full bg-accent" />
           {open && (
-            <span className="text-[11px] font-mono uppercase tracking-wider font-semibold text-accent whitespace-nowrap overflow-hidden">
+            <Text className="whitespace-nowrap font-mono text-xs uppercase tracking-widest text-accent">
               System Active
-            </span>
+            </Text>
           )}
-        </div>
-      </div>
+        </HStack>
+      </HStack>
 
-      {/* ── Nav items ─────────────────────────────────────────────────── */}
-      <nav className="flex-1 px-2.5 space-y-1.5 mt-2" role="navigation" aria-label="Primary navigation" data-tour="sidebar-nav">
+      {/* Navigation */}
+      <VStack as="nav" gap={1.5} padding={2} className="mt-2 flex-1" aria-label="Primary navigation" data-tour="sidebar-nav">
         {open && (
-          <div className="px-2.5 pt-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-foreground-muted">
+          <Text className="px-2.5 pb-1.5 pt-2 text-xs font-semibold uppercase tracking-widest text-muted">
             {isAdmin ? 'Admin System' : 'Navigation Menu'}
-          </div>
+          </Text>
         )}
         {navItems.map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} title={!open ? label : undefined}>
             {({ isActive }) => (
-              <div
-                className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl cursor-pointer transition-colors duration-150 relative min-h-[48px] ${
+              <HStack
+                gap={3}
+                padding={3}
+                className={`min-h-12 rounded-lg border-l-2 transition-colors duration-150 ${
                   open ? '' : 'justify-center'
                 } ${
                   isActive
-                    ? 'text-primary-foreground font-bold'
-                    : 'text-muted hover:bg-hover hover:text-foreground font-medium'
+                    ? 'border-accent bg-accent-muted text-foreground'
+                    : 'border-transparent text-muted hover:bg-hover hover:text-foreground'
                 }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="sidebar-active-pill"
-                    transition={{ type: 'spring', damping: 30, stiffness: 420 }}
-                    className="absolute inset-0 rounded-xl bg-primary shadow-xs"
-                    aria-hidden="true"
-                  />
-                )}
-                <Icon size={19} className={`relative z-1 shrink-0 transition-transform duration-150 ${isActive ? 'text-primary-foreground scale-105' : 'text-muted group-hover:scale-105'}`} />
-                {open && (
-                  <span className="relative z-1 text-base font-semibold whitespace-nowrap truncate">{label}</span>
-                )}
-              </div>
+                <Icon size={19} className={`flex-shrink-0 ${isActive ? 'text-accent' : 'text-muted'}`} />
+                {open && <Text className="truncate text-sm font-medium">{label}</Text>}
+              </HStack>
             )}
           </NavLink>
         ))}
-      </nav>
+      </VStack>
 
-      {/* ── User Profile & Logout Footer ─────────────────────────────────── */}
-      <div className="p-2.5 border-t border-border bg-surface-secondary/40">
+      {/* User footer */}
+      <VStack gap={2} padding={2} className="border-t border-border bg-surface-secondary/40">
         {open ? (
-          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card border border-border/80 shadow-2xs">
-            <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-extrabold shrink-0 shadow-xs">
+          <HStack gap={2} padding={2} className="rounded-lg border border-border bg-card">
+            <VStack className="h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
               {(user?.full_name || user?.username || 'U')[0].toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="truncate text-sm font-bold text-foreground">
+            </VStack>
+            <VStack gap={0} className="min-w-0 flex-1">
+              <Text className="truncate text-sm font-medium text-foreground">
                 {user?.full_name || user?.username}
-              </p>
-              <p className="text-xs text-foreground-muted capitalize truncate font-medium">
+              </Text>
+              <Text className="truncate text-xs capitalize text-muted">
                 {user?.role || 'Clinician'}
-              </p>
-            </div>
+              </Text>
+            </VStack>
             <button
               type="button"
               onClick={handleLogout}
-              className="p-1.5 rounded-md text-foreground-subtle hover:text-danger hover:bg-danger/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
               title="Sign out"
               aria-label="Sign out"
+              className="rounded-md p-1.5 text-subtle transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-danger"
             >
               <LogOut size={15} />
             </button>
-          </div>
+          </HStack>
         ) : (
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center justify-center p-2 rounded-lg text-foreground-subtle hover:text-danger hover:bg-danger/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
             title="Sign out"
             aria-label="Sign out"
+            className="flex w-full items-center justify-center rounded-lg p-2 text-subtle transition-colors hover:bg-danger/10 hover:text-danger focus-visible:outline-2 focus-visible:outline-danger"
           >
             <LogOut size={18} />
           </button>
         )}
-      </div>
+      </VStack>
     </motion.aside>
   )
 }

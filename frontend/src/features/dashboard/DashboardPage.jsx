@@ -1,56 +1,122 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CountUp, StaggerGrid, StaggerCell } from '../../shared/motion';
+import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertTriangle, ArrowRight, Plus, RefreshCw, ChevronRight, CheckCircle2,
   ArrowUpDown, ChevronUp, ChevronDown, Users, FileText, HeartPulse, CalendarClock, Sparkles
 } from 'lucide-react';
-import { patientsApi } from '../patients/api/patientsApi';
-import { historyApi } from '../history/api/historyApi';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell,
 } from 'recharts';
 import { Button as AstryxButton } from '@astryxdesign/core/Button';
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge';
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner';
+import { Card as AstryxCard } from '@astryxdesign/core/Card';
+import {
+  Table as AstryxTable, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell,
+} from '@astryxdesign/core/Table';
+import { Grid } from '@astryxdesign/core/Grid';
+import { HStack } from '@astryxdesign/core/HStack';
+import { VStack } from '@astryxdesign/core/VStack';
+import { Text } from '@astryxdesign/core/Text';
+import { Heading } from '@astryxdesign/core/Heading';
 import Button from '../../shared/components/ui/Button';
 import Badge from '../../shared/components/ui/Badge';
 import { Skeleton } from '../../shared/components/ui/Skeleton';
-import { useTheme } from '../../providers/ThemeProvider';
+import {
+  CountUp, StaggerGrid, StaggerCell, useReducedMotionPref,
+} from '../../shared/motion';
+import { patientsApi } from '../patients/api/patientsApi';
+import { historyApi } from '../history/api/historyApi';
 import { useAuth } from '../../providers/AuthProvider';
 import {
-  RISK_COLORS,
   getRiskLevel,
   getAnalysisStage,
   getAnalysisConfidence,
   formatTimeAgo
 } from '../../shared/utils/clinicalMappers';
 
-/* ── High-Contrast Clinical Tooltip ──────────────────────────────────────── */
-const UNKNOWN_RISK_COLOR = '#94A3B8';
+/* Chart palette is token-backed: Recharts accepts CSS variables in SVG paint
+   attributes, so light/dark themes stay in sync without hardcoded hex values. */
+const CHART_COLORS = {
+  Normal: 'rgb(var(--accent))',
+  Mild: 'rgb(var(--warning))',
+  AD: 'rgb(var(--danger))',
+  Unknown: 'rgb(var(--foreground-subtle))',
+};
 
+const SWATCH_CLASSES = {
+  Normal: 'bg-accent',
+  'Mild (MCI)': 'bg-warning',
+  "Alzheimer's (AD)": 'bg-danger',
+  Unknown: 'bg-subtle',
+};
+
+const RISK_BADGE_VARIANT = {
+  Low: 'low',
+  Medium: 'moderate',
+  High: 'high',
+  Critical: 'critical',
+  Unknown: 'neutral',
+};
+
+/* Motion wrappers around Astryx layout primitives: layout stays token-driven,
+   motion only supplies a short, stable entrance choreography. */
+const MotionVStack = motion.create(VStack);
+const EASE = [0.16, 1, 0.3, 1];
+
+function Enter({ children, delay = 0, className = '', y = 10 }) {
+  const reduced = useReducedMotionPref();
+  return (
+    <MotionVStack
+      gap={0}
+      className={className}
+      initial={reduced ? false : { opacity: 0, y }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduced ? 0 : 0.3, delay: reduced ? 0 : delay, ease: EASE }}
+    >
+      {children}
+    </MotionVStack>
+  );
+}
+
+/* ─── Clinical Tooltip (tokenized surfaces and swatches) ─────────────────── */
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-surface border border-border shadow-md text-foreground text-xs rounded-lg p-2.5 min-w-[130px] z-50">
-      <p className="font-semibold text-foreground-muted border-b border-border pb-1 mb-1.5 text-[11px]">{label}</p>
-      {payload.map((p) => (
-        <div key={p.name} className="flex items-center justify-between gap-3 py-0.5 text-[11px]">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <span className="w-2 h-2 rounded-xs shrink-0" style={{ background: p.color }} />
-            <span className="text-foreground-muted truncate">{p.name}</span>
-          </div>
-          <span className="font-bold text-foreground font-mono">{p.value}</span>
-        </div>
-      ))}
-    </div>
+    <AstryxCard padding={2} elevation="none" className="w-40 border border-border bg-card">
+      <VStack gap={1.5}>
+        <Text
+          type="label"
+          weight="semibold"
+          className="border-b border-border pb-1 font-mono uppercase tracking-widest text-subtle"
+        >
+          {label}
+        </Text>
+        {payload.map((p) => (
+          <HStack key={p.name} gap={2} justify="between" vAlign="center">
+            <HStack gap={1.5} vAlign="center" className="min-w-0">
+              <VStack
+                gap={0}
+                className={`h-2 w-2 shrink-0 ${SWATCH_CLASSES[p.name] || 'bg-subtle'}`}
+                aria-hidden="true"
+              />
+              <Text type="supporting" color="secondary" className="truncate">{p.name}</Text>
+            </HStack>
+            <Text type="code" weight="bold" color="primary">{p.value}</Text>
+          </HStack>
+        ))}
+      </VStack>
+    </AstryxCard>
   );
 }
 
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { isDark } = useTheme();
   const { user } = useAuth();
+  const reducedMotion = useReducedMotionPref();
   // Server state via TanStack Query; derived metrics are a pure computation
   // over the two cached datasets. Query errors are NOT swallowed here —
   // failures surface in the error banner below. Keys are namespaced so the
@@ -83,7 +149,7 @@ export default function DashboardPage() {
       analysesQuery.refetch();
     };
   }, [patientsQuery, analysesQuery]);
-  
+
   /* Sort States for Clinical Tables */
   const [recentSort, setRecentSort] = useState({ key: 'time', dir: 'desc' });
   const [prioritySort, setPrioritySort] = useState({ key: 'conf', dir: 'desc' });
@@ -115,10 +181,10 @@ export default function DashboardPage() {
 
       const totalRisk = riskCounts.Normal + riskCounts.Mild + riskCounts.AD + riskCounts.Unknown;
       const distribution = totalRisk > 0 ? [
-        { name: 'Normal', value: Math.round((riskCounts.Normal / totalRisk) * 100), count: riskCounts.Normal, color: RISK_COLORS.Normal },
-        { name: 'Mild (MCI)', value: Math.round((riskCounts.Mild / totalRisk) * 100), count: riskCounts.Mild, color: RISK_COLORS.Mild },
-        { name: "Alzheimer's (AD)", value: Math.round((riskCounts.AD / totalRisk) * 100), count: riskCounts.AD, color: RISK_COLORS.AD },
-        ...(riskCounts.Unknown > 0 ? [{ name: 'Unknown', value: Math.round((riskCounts.Unknown / totalRisk) * 100), count: riskCounts.Unknown, color: UNKNOWN_RISK_COLOR }] : []),
+        { name: 'Normal', value: Math.round((riskCounts.Normal / totalRisk) * 100), count: riskCounts.Normal, color: CHART_COLORS.Normal },
+        { name: 'Mild (MCI)', value: Math.round((riskCounts.Mild / totalRisk) * 100), count: riskCounts.Mild, color: CHART_COLORS.Mild },
+        { name: "Alzheimer's (AD)", value: Math.round((riskCounts.AD / totalRisk) * 100), count: riskCounts.AD, color: CHART_COLORS.AD },
+        ...(riskCounts.Unknown > 0 ? [{ name: 'Unknown', value: Math.round((riskCounts.Unknown / totalRisk) * 100), count: riskCounts.Unknown, color: CHART_COLORS.Unknown }] : []),
       ] : [];
 
       const toRow = (a) => ({
@@ -226,14 +292,11 @@ export default function DashboardPage() {
   }
 
   const renderSortIcon = (currentSort, key) => {
-    if (currentSort.key !== key) return <ArrowUpDown size={11} className="text-foreground-muted opacity-40 shrink-0" />
-    return currentSort.dir === 'asc' 
-      ? <ChevronUp size={12} className="text-accent shrink-0" />
-      : <ChevronDown size={12} className="text-accent shrink-0" />
+    if (currentSort.key !== key) return <ArrowUpDown size={11} className="shrink-0 text-subtle opacity-60" />
+    return currentSort.dir === 'asc'
+      ? <ChevronUp size={12} className="shrink-0 text-accent" />
+      : <ChevronDown size={12} className="shrink-0 text-accent" />
   }
-
-  const gridColor = isDark ? '#1F2937' : '#E2E8F0';
-  const textColor = isDark ? '#9CA3AF' : '#64748B';
 
   // Time-of-day greeting — wall-clock by design; re-evaluated on data refresh
   const greeting = useMemo(() => {
@@ -241,205 +304,232 @@ export default function DashboardPage() {
     if (h < 12) return 'Good morning';
     if (h < 18) return 'Good afternoon';
     return 'Good evening';
-     
+
   }, []);
   const displayName = user?.full_name || user?.username || 'Doctor';
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto pb-8">
+    <VStack as="section" gap={5} className="mx-auto max-w-7xl pb-8">
+      {/* ── Editorial masthead ─────────────────────────────────────────── */}
+      <Enter delay={0}>
+        <VStack gap={4} className="border-b border-border pb-5">
+          <HStack gap={4} justify="between" vAlign="end" wrap="wrap">
+            <VStack gap={1}>
+              <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-accent">
+                Clinical Overview
+              </Text>
+              <Heading
+                level={1}
+                className="font-editorial text-3xl leading-tight tracking-tight text-foreground sm:text-4xl"
+              >
+                {greeting}, {displayName}
+              </Heading>
+              <Text type="body" color="secondary">
+                {user?.institution ? `${user.institution} · ` : ''}Multimodal neurocognitive triage &amp; longitudinal telemetry ·{' '}
+                <Text type="code" className="text-subtle">Synced {lastRefreshed}</Text>
+              </Text>
+            </VStack>
 
-      {/* ── Header (Stitch Clinical Overview) ────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-border/70">
-        <div>
-          <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-accent mb-1">
-            Clinical Overview
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-            {greeting}, {displayName}
-          </h1>
-          <p className="text-sm text-muted mt-1">
-            {user?.institution ? `${user.institution} · ` : ''}Multimodal neurocognitive triage &amp; longitudinal telemetry · <span className="font-mono text-xs">Synced {lastRefreshed}</span>
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
-          <AstryxButton
-            variant="secondary"
-            size="md"
-            isIconOnly
-            isLoading={refreshing}
-            label="Refresh Data"
-            tooltip="Refresh Data"
-            icon={<RefreshCw size={16} />}
-            onClick={fetchDashboardData}
-          />
-
-          <AstryxButton
-            variant="secondary"
-            size="md"
-            label="Patient List"
-            onClick={() => navigate('/patients')}
-          />
-
-          <div data-tour="new-assessment">
-            <AstryxButton
-              variant="primary"
-              size="md"
-              label="New Assessment"
-              icon={<Plus size={16} />}
-              onClick={() => navigate('/analysis')}
-            />
-          </div>
-        </div>
-      </div>
+            <HStack gap={2} wrap="wrap" className="shrink-0">
+              <AstryxButton
+                variant="secondary"
+                size="md"
+                isIconOnly
+                isLoading={refreshing}
+                label="Refresh Data"
+                tooltip="Refresh Data"
+                icon={<RefreshCw size={16} />}
+                onClick={fetchDashboardData}
+              />
+              <AstryxButton
+                variant="secondary"
+                size="md"
+                label="Patient List"
+                onClick={() => navigate('/patients')}
+              />
+              <HStack gap={0} data-tour="new-assessment">
+                <AstryxButton
+                  variant="primary"
+                  size="md"
+                  label="New Assessment"
+                  icon={<Plus size={16} />}
+                  onClick={() => navigate('/analysis')}
+                />
+              </HStack>
+            </HStack>
+          </HStack>
+        </VStack>
+      </Enter>
 
       {/* ── First-Run Onboarding: empty registry gets a path forward ─────── */}
       {/* Suppressed while a fetch failed — "your registry is empty" would be
           a lie when the data simply didn't load. */}
       {ready && patients.length === 0 && !fetchError && (
-        <StaggerGrid className="relative overflow-hidden rounded-2xl border border-primary/25 bg-card p-8 sm:p-10 text-center space-y-4 shadow-xs">
-          <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-[360px] h-[180px] bg-primary/10 blur-[80px] rounded-full pointer-events-none" aria-hidden="true" />
-          <StaggerCell>
-            <div className="w-14 h-14 mx-auto rounded-2xl bg-primary-soft border border-primary/25 text-primary flex items-center justify-center" aria-hidden="true">
-              <Users size={26} />
-            </div>
-          </StaggerCell>
-          <StaggerCell>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-              Welcome, {displayName.split(' ')[0]} — let's set up your workspace
-            </h2>
-            <p className="text-sm text-muted font-medium mt-1.5 max-w-md mx-auto">
-              Your patient registry is empty. Register your first patient, or load a fully
-              pre-filled sample case to explore the assessment workflow end-to-end.
-            </p>
-          </StaggerCell>
-          <StaggerCell className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
-            <AstryxButton
-              variant="primary"
-              size="md"
-              label="Register First Patient"
-              icon={<Plus size={16} />}
-              onClick={() => navigate('/patients', { state: { openAddModal: true } })}
-            />
-            <AstryxButton
-              variant="secondary"
-              size="md"
-              label="Load Sample Case"
-              icon={<Sparkles size={16} />}
-              onClick={() => navigate('/analysis', { state: { loadSample: true } })}
-            />
-            <AstryxButton
-              variant="ghost"
-              size="md"
-              label="Start an Assessment"
-              icon={<ArrowRight size={16} />}
-              onClick={() => navigate('/analysis')}
-            />
-          </StaggerCell>
-        </StaggerGrid>
+        <Enter delay={0.06}>
+          <AstryxCard padding={6} elevation="none" className="border border-border bg-card text-center">
+            <StaggerGrid className="space-y-4">
+              <StaggerCell>
+                <VStack
+                  gap={0}
+                  className="mx-auto h-14 w-14 items-center justify-center border border-border bg-surface text-accent"
+                  aria-hidden="true"
+                >
+                  <Users size={26} />
+                </VStack>
+              </StaggerCell>
+              <StaggerCell>
+                <Heading level={2} className="font-editorial text-2xl leading-tight text-foreground">
+                  Welcome, {displayName.split(' ')[0]} — let's set up your workspace
+                </Heading>
+                <Text type="body" color="secondary" className="mx-auto mt-2 max-w-md">
+                  Your patient registry is empty. Register your first patient, or load a fully
+                  pre-filled sample case to explore the assessment workflow end-to-end.
+                </Text>
+              </StaggerCell>
+              <StaggerCell>
+                <HStack gap={2} justify="center" wrap="wrap">
+                  <AstryxButton
+                    variant="primary"
+                    size="md"
+                    label="Register First Patient"
+                    icon={<Plus size={16} />}
+                    onClick={() => navigate('/patients', { state: { openAddModal: true } })}
+                  />
+                  <AstryxButton
+                    variant="secondary"
+                    size="md"
+                    label="Load Sample Case"
+                    icon={<Sparkles size={16} />}
+                    onClick={() => navigate('/analysis', { state: { loadSample: true } })}
+                  />
+                  <AstryxButton
+                    variant="ghost"
+                    size="md"
+                    label="Start an Assessment"
+                    endContent={<ArrowRight size={16} />}
+                    onClick={() => navigate('/analysis')}
+                  />
+                </HStack>
+              </StaggerCell>
+            </StaggerGrid>
+          </AstryxCard>
+        </Enter>
       )}
 
       {/* ── Data Load Error Banner ───────────────────────────────────────── */}
       {fetchError && (
-        <div
+        <AstryxBanner
+          status="error"
           role="alert"
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10"
-        >
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle size={18} className="text-rose-500 dark:text-rose-400 shrink-0" />
-            <p className="text-sm font-semibold text-foreground">
-              {fetchError} Values shown below may be incomplete.
-            </p>
-          </div>
-          <AstryxButton
-            variant="secondary"
-            size="sm"
-            label="Retry"
-            isLoading={refreshing}
-            icon={<RefreshCw size={14} />}
-            onClick={fetchDashboardData}
-          />
-        </div>
+          title={`${fetchError} Values shown below may be incomplete.`}
+          endContent={
+            <AstryxButton
+              variant="secondary"
+              size="sm"
+              label="Retry"
+              isLoading={refreshing}
+              icon={<RefreshCw size={14} />}
+              onClick={fetchDashboardData}
+            />
+          }
+        />
       )}
 
       {/* ── PRIMARY FOCUS: High-Risk Urgent Triage Section ──────────────── */}
-      <section 
-        aria-label="Priority Clinical Attention" 
-        className="bg-card rounded-2xl border border-rose-500/30 overflow-hidden shadow-xs"
-      >
-        <div className="px-5 py-3.5 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle size={20} className="text-rose-500 dark:text-rose-400 shrink-0" />
-            <h2 className="text-base font-extrabold text-foreground uppercase tracking-wider">
-              Priority Clinical Attention — Follow-up Advised ({stats.highRiskCount})
-            </h2>
-          </div>
-          {stats.highRiskCount > 0 && (
-            <button
-              onClick={() => navigate('/patients')}
-              className="text-sm font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 rounded-sm"
-            >
-              Review Priority Cohort <ArrowRight size={15} />
-            </button>
-          )}
-        </div>
+      <Enter delay={0.09}>
+        <AstryxCard
+          padding={0}
+          elevation="none"
+          className="overflow-hidden border border-risk-high-border bg-card"
+          aria-label="Priority Clinical Attention"
+        >
+          <HStack
+            gap={2}
+            justify="between"
+            vAlign="center"
+            wrap="wrap"
+            className="border-b border-risk-high-border bg-risk-high-bg px-5 py-3.5"
+          >
+            <HStack gap={2} vAlign="center">
+              <AlertTriangle size={20} className="shrink-0 text-risk-high" aria-hidden="true" />
+              <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">
+                Priority Clinical Attention — Follow-up Advised ({stats.highRiskCount})
+              </Heading>
+            </HStack>
+            {stats.highRiskCount > 0 && (
+              <AstryxButton
+                variant="ghost"
+                size="sm"
+                label="Review Priority Cohort"
+                endContent={<ArrowRight size={15} />}
+                onClick={() => navigate('/patients')}
+                className="text-risk-high"
+              />
+            )}
+          </HStack>
 
-        {priorityAnalyses.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead className="bg-surface-secondary/80 border-b border-border text-foreground-muted text-[15px] font-bold uppercase tracking-wider select-none">
-                <tr>
-                  <th scope="col" className="py-3.5 px-4 min-w-[150px] whitespace-nowrap">
-                    <button 
+          {priorityAnalyses.length > 0 ? (
+            <AstryxTable hasHover dividers="rows" density="compact" aria-label="Priority clinical cohort">
+              <TableHeader>
+                <TableRow isHeaderRow>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
                       type="button"
-                      onClick={() => handleSortToggle('priority', 'patientId')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                      onClick={() => handleSortToggle('priority', 'patientId')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Patient ID {renderSortIcon(prioritySort, 'patientId')}
+                      <Text type="label" weight="semibold">Patient ID</Text>
+                      {renderSortIcon(prioritySort, 'patientId')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[160px]">
-                    <button 
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
                       type="button"
-                      onClick={() => handleSortToggle('priority', 'name')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                      onClick={() => handleSortToggle('priority', 'name')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Patient Name {renderSortIcon(prioritySort, 'name')}
+                      <Text type="label" weight="semibold">Patient Name</Text>
+                      {renderSortIcon(prioritySort, 'name')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[180px]">
-                    <button 
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
                       type="button"
-                      onClick={() => handleSortToggle('priority', 'stage')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                      onClick={() => handleSortToggle('priority', 'stage')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Diagnostic Classification {renderSortIcon(prioritySort, 'stage')}
+                      <Text type="label" weight="semibold">Diagnostic Classification</Text>
+                      {renderSortIcon(prioritySort, 'stage')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 w-32 text-right pr-6">
-                    <button 
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap text-right">
+                    <button
                       type="button"
-                      onClick={() => handleSortToggle('priority', 'conf')} 
-                      className="flex items-center justify-end gap-1.5 w-full hover:text-foreground font-bold uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                      onClick={() => handleSortToggle('priority', 'conf')}
+                      className="flex w-full items-center justify-end gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      AI Confidence {renderSortIcon(prioritySort, 'conf')}
+                      <Text type="label" weight="semibold">AI Confidence</Text>
+                      {renderSortIcon(prioritySort, 'conf')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 w-36">
-                    <button 
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
                       type="button"
-                      onClick={() => handleSortToggle('priority', 'time')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                      onClick={() => handleSortToggle('priority', 'time')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Evaluated {renderSortIcon(prioritySort, 'time')}
+                      <Text type="label" weight="semibold">Evaluated</Text>
+                      {renderSortIcon(prioritySort, 'time')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 w-32 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border text-[15px] font-medium">
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap text-right">
+                    <Text type="label" weight="semibold">Action</Text>
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sortedPriorityAnalyses.map((item) => (
-                  <tr
+                  <TableRow
                     key={item.id}
                     tabIndex={0}
                     role="button"
@@ -450,267 +540,304 @@ export default function DashboardPage() {
                         if (item.patientId) navigate(`/history/${item.patientId}`)
                       }
                     }}
-                    className="hover:bg-rose-500/5 dark:hover:bg-rose-500/10 cursor-pointer transition-colors focus:outline-none focus:bg-rose-500/10"
+                    className="cursor-pointer transition-colors duration-200 hover:bg-risk-high-bg focus:bg-risk-high-bg"
                     aria-label={`Open history dossier for patient ${item.name}`}
                   >
-                    <td className="py-3.5 px-4 font-mono text-sm font-bold text-foreground-muted whitespace-nowrap">
-                      {item.patientId}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-foreground">
-                      {item.name}
-                    </td>
-                    <td className="py-3.5 px-4 text-rose-600 dark:text-rose-400 font-bold">
-                      {item.stage}
-                    </td>
-                    <td className="py-3.5 px-4 text-right pr-6 font-mono font-extrabold text-foreground">
+                    <TableCell className="whitespace-nowrap font-mono text-subtle">{item.patientId}</TableCell>
+                    <TableCell><Text weight="semibold" color="primary">{item.name}</Text></TableCell>
+                    <TableCell><Text weight="semibold" className="text-risk-high">{item.stage}</Text></TableCell>
+                    <TableCell className="text-right font-mono font-semibold text-foreground">
                       {item.conf > 0 ? `${item.conf}%` : 'N/A'}
-                    </td>
-                    <td className="py-3.5 px-4 text-foreground-muted text-sm font-medium">
-                      {item.time}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <span className="inline-flex items-center gap-1 text-sm font-bold text-rose-600 dark:text-rose-400 hover:underline">
-                        Review Dossier <ChevronRight size={15} />
-                      </span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="text-subtle">{item.time}</TableCell>
+                    <TableCell className="text-right">
+                      <HStack gap={1} vAlign="center" className="text-risk-high">
+                        <Text type="supporting" weight="semibold" className="whitespace-nowrap">Review Dossier</Text>
+                        <ChevronRight size={15} />
+                      </HStack>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="py-8 px-4 text-center text-sm font-medium text-foreground-muted flex items-center justify-center gap-2">
-            <CheckCircle2 size={18} className="text-emerald-500" />
-            <span>No active patients currently require priority follow-up intervention.</span>
-          </div>
-        )}
-      </section>
+              </TableBody>
+            </AstryxTable>
+          ) : (
+            <HStack gap={2} justify="center" vAlign="center" className="px-4 py-8">
+              <CheckCircle2 size={18} className="shrink-0 text-success" aria-hidden="true" />
+              <Text type="body" color="secondary">No active patients currently require priority follow-up intervention.</Text>
+            </HStack>
+          )}
+        </AstryxCard>
+      </Enter>
 
-      {/* ── 4-Card KPI Strip (Stitch Clinical Precision) ─────────────────── */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* ── KPI strip: quiet hairline surfaces ─────────────────────────── */}
+      <StaggerGrid className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, iconClass: 'text-accent', badge: null },
           { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full multimodal runs', icon: FileText, iconClass: 'text-accent', badge: null },
-          { label: 'Priority Triage', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Requires immediate review' : 'All clear', icon: HeartPulse, iconClass: stats.highRiskCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-accent', badge: stats.highRiskCount > 0 ? 'High Risk' : null },
-          { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, iconClass: 'text-amber-600 dark:text-amber-400', badge: null },
+          { label: 'Priority Triage', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Requires immediate review' : 'All clear', icon: HeartPulse, iconClass: stats.highRiskCount > 0 ? 'text-risk-high' : 'text-accent', badge: stats.highRiskCount > 0 ? 'High Risk' : null },
+          { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, iconClass: 'text-warning', badge: null },
         ].map((kpi, idx) => (
-          <StaggerCell key={idx} className="p-5 rounded-xl bg-card border border-border/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] hover:border-border-strong transition-all duration-200 flex flex-col justify-between gap-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">{kpi.label}</span>
-              <kpi.icon size={18} className={kpi.iconClass} aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5 mb-1">
-                <span className="text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground">
-                  {ready ? <CountUp value={kpi.value} /> : <Skeleton width={64} height={34} rounded={8} />}
-                </span>
-                {kpi.badge && (
-                  <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[11px] font-mono font-bold">
-                    {kpi.badge}
-                  </span>
-                )}
-              </div>
-              <span className={`text-xs font-medium ${idx === 2 && stats.highRiskCount > 0 ? 'text-muted' : 'text-accent'}`}>
-                {kpi.sub}
-              </span>
-            </div>
+          <StaggerCell key={idx}>
+            <AstryxCard padding={4} elevation="none" className="h-full border border-border bg-card transition-colors duration-200 hover:border-border-strong">
+              <VStack gap={4} className="h-full justify-between">
+                <HStack gap={2} justify="between" vAlign="center">
+                  <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-muted">{kpi.label}</Text>
+                  <kpi.icon size={18} className={kpi.iconClass} aria-hidden="true" />
+                </HStack>
+                <VStack gap={1}>
+                  <HStack gap={2} vAlign="center">
+                    <Text type="display-2" className="font-editorial text-3xl leading-none tabular-nums text-foreground">
+                      {ready ? <CountUp value={kpi.value} duration={0.3} /> : <Skeleton width={64} height={34} rounded={8} />}
+                    </Text>
+                    {kpi.badge && <AstryxBadge variant="error" label={kpi.badge} />}
+                  </HStack>
+                  <Text type="supporting" color={idx === 2 && stats.highRiskCount > 0 ? 'secondary' : 'accent'}>
+                    {kpi.sub}
+                  </Text>
+                </VStack>
+              </VStack>
+            </AstryxCard>
           </StaggerCell>
         ))}
       </StaggerGrid>
 
-      {/* ── Compact Analytics Charts ─────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        
-        {/* Longitudinal Progression Area Chart */}
-        <div className="lg:col-span-2 bg-card p-5 rounded-xl border border-border/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-[15px] font-extrabold text-foreground uppercase tracking-wider font-heading">Diagnostic Progression Trajectories</h3>
-                <p className="text-xs text-foreground-muted font-medium mt-0.5">Cohort progression trends with multi-modal agreement</p>
-              </div>
-              <span className="text-xs font-mono font-bold text-foreground-muted bg-surface-secondary px-3 py-1 rounded-lg border border-border">
-                6-Month Window
-              </span>
-            </div>
+      {/* ── Compact analytics: disciplined panels, tokenized data ink ───── */}
+      <Enter delay={0.14}>
+        <Grid columns={{ minWidth: 320, max: 3 }} gap={4}>
+          {/* Longitudinal Progression Area Chart */}
+          <VStack gap={0} className="lg:col-span-2">
+            <AstryxCard padding={5} elevation="none" className="h-full border border-border bg-card">
+              <VStack gap={4} className="h-full justify-between">
+                <VStack gap={3}>
+                  <HStack gap={3} justify="between" vAlign="start" wrap="wrap">
+                    <VStack gap={0.5}>
+                      <Heading level={3} className="font-editorial text-xl leading-tight text-foreground">
+                        Diagnostic Progression Trajectories
+                      </Heading>
+                      <Text type="supporting" color="secondary">Cohort progression trends with multi-modal agreement</Text>
+                    </VStack>
+                    <Text type="code" className="whitespace-nowrap border border-border bg-surface px-3 py-1 text-subtle">
+                      6-Month Window
+                    </Text>
+                  </HStack>
 
-            {trendData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={180}>
-                <AreaChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="gradNormal" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#006a61" stopOpacity={0.32} />
-                      <stop offset="100%" stopColor="#006a61" stopOpacity={0.02} />
-                    </linearGradient>
-                    <linearGradient id="gradMild" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#F59E0B" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#F59E0B" stopOpacity={0.02} />
-                    </linearGradient>
-                    <linearGradient id="gradModerate" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#EF4444" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="#EF4444" stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
-                  <XAxis dataKey="month" tick={{ fill: textColor, fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: textColor, fontSize: 13, fontWeight: 500 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <Tooltip content={<ChartTooltip />} />
-                  <Area type="monotone" dataKey="normal" name="Normal" stroke="#006a61" strokeWidth={2.5} fill="url(#gradNormal)" animationDuration={900} animationEasing="ease-out" />
-                  <Area type="monotone" dataKey="mild" name="Mild (MCI)" stroke="#F59E0B" strokeWidth={2.5} fill="url(#gradMild)" animationDuration={900} animationEasing="ease-out" animationBegin={120} />
-                  <Area type="monotone" dataKey="ad" name="Alzheimer's (AD)" stroke="#EF4444" strokeWidth={2.5} fill="url(#gradModerate)" animationDuration={900} animationEasing="ease-out" animationBegin={240} />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="py-10 text-center text-sm font-medium text-muted">No trend data available</div>
-            )}
-          </div>
+                  {trendData.length > 0 ? (
+                    <ResponsiveContainer width="100%" height={180}>
+                      <AreaChart data={trendData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="gradNormal" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={CHART_COLORS.Normal} stopOpacity={0.28} />
+                            <stop offset="100%" stopColor={CHART_COLORS.Normal} stopOpacity={0.02} />
+                          </linearGradient>
+                          <linearGradient id="gradMild" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={CHART_COLORS.Mild} stopOpacity={0.28} />
+                            <stop offset="100%" stopColor={CHART_COLORS.Mild} stopOpacity={0.02} />
+                          </linearGradient>
+                          <linearGradient id="gradModerate" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={CHART_COLORS.AD} stopOpacity={0.28} />
+                            <stop offset="100%" stopColor={CHART_COLORS.AD} stopOpacity={0.02} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--border))" />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fill: 'rgb(var(--foreground-subtle))', fontSize: 12 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          tick={{ fill: 'rgb(var(--foreground-subtle))', fontSize: 12 }}
+                          axisLine={false}
+                          tickLine={false}
+                          allowDecimals={false}
+                        />
+                        <Tooltip content={<ChartTooltip />} />
+                        <Area type="monotone" dataKey="normal" name="Normal" stroke={CHART_COLORS.Normal} strokeWidth={2} fill="url(#gradNormal)" isAnimationActive={!reducedMotion} animationDuration={350} animationEasing="ease-out" />
+                        <Area type="monotone" dataKey="mild" name="Mild (MCI)" stroke={CHART_COLORS.Mild} strokeWidth={2} fill="url(#gradMild)" isAnimationActive={!reducedMotion} animationDuration={350} animationEasing="ease-out" animationBegin={80} />
+                        <Area type="monotone" dataKey="ad" name="Alzheimer's (AD)" stroke={CHART_COLORS.AD} strokeWidth={2} fill="url(#gradModerate)" isAnimationActive={!reducedMotion} animationDuration={350} animationEasing="ease-out" animationBegin={160} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <HStack justify="center" className="py-10">
+                      <Text type="body" color="secondary">No trend data available</Text>
+                    </HStack>
+                  )}
+                </VStack>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 mt-3 border-t border-border/60 text-xs text-foreground-muted">
-            <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" aria-hidden="true" /> Typical (CN)
-              </span>
-              <span className="flex items-center gap-1.5 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" aria-hidden="true" /> Mild Changes (MCI)
-              </span>
-              <span className="flex items-center gap-1.5 font-medium">
-                <span className="w-2.5 h-2.5 rounded-full bg-red-500 inline-block" aria-hidden="true" /> Notable (AD)
-              </span>
-            </div>
-            <span className="text-[11px] font-mono text-foreground-muted">
-              Tri-modal concordance tracking active
-            </span>
-          </div>
-        </div>
+                <HStack gap={4} justify="between" wrap="wrap" className="border-t border-border pt-3">
+                  <HStack gap={4} wrap="wrap">
+                    {[
+                      { label: 'Typical (CN)', swatch: 'bg-accent' },
+                      { label: 'Mild Changes (MCI)', swatch: 'bg-warning' },
+                      { label: 'Notable (AD)', swatch: 'bg-danger' },
+                    ].map((series) => (
+                      <HStack key={series.label} gap={1.5} vAlign="center">
+                        <VStack gap={0} className={`h-2.5 w-2.5 rounded-full ${series.swatch}`} aria-hidden="true" />
+                        <Text type="supporting" color="secondary">{series.label}</Text>
+                      </HStack>
+                    ))}
+                  </HStack>
+                  <Text type="label" className="font-mono text-subtle">Tri-modal concordance tracking active</Text>
+                </HStack>
+              </VStack>
+            </AstryxCard>
+          </VStack>
 
-        {/* Stage Spectrum Pie Chart */}
-        <div className="bg-card p-5 rounded-xl border border-border/80 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col justify-between">
-          <h3 className="text-[15px] font-extrabold text-foreground mb-3 uppercase tracking-wider">Cohort Risk Spectrum</h3>
+          {/* Stage Spectrum Pie Chart */}
+          <AstryxCard padding={5} elevation="none" className="h-full border border-border bg-card">
+            <VStack gap={3} className="h-full justify-between">
+              <Heading level={3} className="font-editorial text-xl leading-tight text-foreground">Cohort Risk Spectrum</Heading>
 
-          {riskDistribution.length > 0 ? (
-            <div className="flex items-center justify-between gap-3">
-              <div className="w-[120px] h-[130px] shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={riskDistribution}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={32}
-                      outerRadius={60}
-                      dataKey="value"
-                      strokeWidth={0}
-                      animationDuration={800}
-                      animationEasing="ease-out"
-                      animationBegin={150}
-                    >
-                      {riskDistribution.map((d, i) => (
-                        <Cell key={i} fill={d.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(v) => [`${v}%`]} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              {riskDistribution.length > 0 ? (
+                <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
+                  <VStack gap={0} className="h-32 w-32 shrink-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={riskDistribution}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={32}
+                          outerRadius={60}
+                          dataKey="value"
+                          strokeWidth={0}
+                          isAnimationActive={!reducedMotion}
+                          animationDuration={350}
+                          animationEasing="ease-out"
+                          animationBegin={60}
+                        >
+                          {riskDistribution.map((d, i) => (
+                            <Cell key={i} fill={d.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip content={<ChartTooltip />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </VStack>
 
-              <div className="flex-1 min-w-0 space-y-2 text-xs">
-                {riskDistribution.map((d) => (
-                  <div key={d.name} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ background: d.color }} />
-                      <span className="text-foreground-muted font-medium truncate">{d.name}</span>
-                    </div>
-                    <span className="font-mono font-bold text-foreground shrink-0 whitespace-nowrap">{d.value}% ({d.count})</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="py-10 text-center text-sm font-medium text-foreground-muted">No distribution data</div>
-          )}
-        </div>
-      </div>
+                  <VStack gap={2} className="min-w-0 flex-1">
+                    {riskDistribution.map((d) => (
+                      <HStack key={d.name} gap={2} justify="between" vAlign="center">
+                        <HStack gap={1.5} vAlign="center" className="min-w-0">
+                          <VStack
+                            gap={0}
+                            className={`h-2.5 w-2.5 shrink-0 ${SWATCH_CLASSES[d.name] || 'bg-subtle'}`}
+                            aria-hidden="true"
+                          />
+                          <Text type="supporting" color="secondary" className="truncate">{d.name}</Text>
+                        </HStack>
+                        <Text type="code" weight="semibold" color="primary" className="shrink-0 whitespace-nowrap">
+                          {d.value}% ({d.count})
+                        </Text>
+                      </HStack>
+                    ))}
+                  </VStack>
+                </HStack>
+              ) : (
+                <HStack justify="center" className="py-10">
+                  <Text type="body" color="secondary">No distribution data</Text>
+                </HStack>
+              )}
+            </VStack>
+          </AstryxCard>
+        </Grid>
+      </Enter>
 
       {/* ── Recent Assessments (Structured Data Table) ───────────────────── */}
-      <section 
-        aria-label="Recent Patient Assessments"
-        className="bg-card rounded-2xl border border-border overflow-hidden shadow-2xs"
-      >
-        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-          <h3 className="text-[15px] font-extrabold text-foreground uppercase tracking-wider">
-            Recent Patient Assessments ({recentAnalyses.length})
-          </h3>
-          {truncatedFeed && (
-            <span className="text-[11px] font-semibold text-foreground-muted">
-              KPIs &amp; charts cover the latest 1,000 sessions
-            </span>
-          )}
-          <button
-            onClick={() => navigate('/patients')}
-            className="text-sm font-bold text-primary hover:underline flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-sm"
-          >
-            All Patient Dossiers <ArrowRight size={15} />
-          </button>
-        </div>
+      <Enter delay={0.2}>
+        <AstryxCard
+          padding={0}
+          elevation="none"
+          className="overflow-hidden border border-border bg-card"
+          aria-label="Recent Patient Assessments"
+        >
+          <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="border-b border-border px-5 py-3.5">
+            <Heading level={3} className="font-editorial text-xl leading-tight text-foreground">
+              Recent Patient Assessments ({recentAnalyses.length})
+            </Heading>
+            <HStack gap={3} vAlign="center" wrap="wrap">
+              {truncatedFeed && (
+                <Text type="supporting" className="text-subtle">KPIs &amp; charts cover the latest 1,000 sessions</Text>
+              )}
+              <AstryxButton
+                variant="ghost"
+                size="sm"
+                label="All Patient Dossiers"
+                endContent={<ArrowRight size={15} />}
+                onClick={() => navigate('/patients')}
+              />
+            </HStack>
+          </HStack>
 
-        {recentAnalyses.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm border-collapse">
-              <thead className="bg-surface-secondary/80 border-b border-border text-foreground-muted text-[15px] font-bold uppercase tracking-wider select-none">
-                <tr>
-                  <th scope="col" className="py-3.5 px-4 min-w-[150px] whitespace-nowrap">
-                    <button 
-                      onClick={() => handleSortToggle('recent', 'patientId')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
+          {recentAnalyses.length > 0 ? (
+            <AstryxTable hasHover dividers="rows" density="compact" aria-label="Recent patient assessments">
+              <TableHeader>
+                <TableRow isHeaderRow>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSortToggle('recent', 'patientId')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Patient ID {renderSortIcon(recentSort, 'patientId')}
+                      <Text type="label" weight="semibold">Patient ID</Text>
+                      {renderSortIcon(recentSort, 'patientId')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[160px]">
-                    <button 
-                      onClick={() => handleSortToggle('recent', 'name')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSortToggle('recent', 'name')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Patient Name {renderSortIcon(recentSort, 'name')}
+                      <Text type="label" weight="semibold">Patient Name</Text>
+                      {renderSortIcon(recentSort, 'name')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[180px]">
-                    <button 
-                      onClick={() => handleSortToggle('recent', 'stage')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSortToggle('recent', 'stage')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Diagnostic Classification {renderSortIcon(recentSort, 'stage')}
+                      <Text type="label" weight="semibold">Diagnostic Classification</Text>
+                      {renderSortIcon(recentSort, 'stage')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 w-32 text-right pr-6">
-                    <button 
-                      onClick={() => handleSortToggle('recent', 'conf')} 
-                      className="flex items-center justify-end gap-1.5 w-full hover:text-foreground font-bold uppercase"
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleSortToggle('recent', 'conf')}
+                      className="flex w-full items-center justify-end gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      AI Confidence {renderSortIcon(recentSort, 'conf')}
+                      <Text type="label" weight="semibold">AI Confidence</Text>
+                      {renderSortIcon(recentSort, 'conf')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 w-36">
-                    <button 
-                      onClick={() => handleSortToggle('recent', 'risk')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSortToggle('recent', 'risk')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Risk Level {renderSortIcon(recentSort, 'risk')}
+                      <Text type="label" weight="semibold">Risk Level</Text>
+                      {renderSortIcon(recentSort, 'risk')}
                     </button>
-                  </th>
-                  <th scope="col" className="py-3.5 px-4 w-36">
-                    <button 
-                      onClick={() => handleSortToggle('recent', 'time')} 
-                      className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
+                  </TableHeaderCell>
+                  <TableHeaderCell scope="col" className="whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={() => handleSortToggle('recent', 'time')}
+                      className="flex items-center gap-1.5 font-semibold uppercase tracking-wider transition-colors duration-200 hover:text-foreground"
                     >
-                      Date Evaluated {renderSortIcon(recentSort, 'time')}
+                      <Text type="label" weight="semibold">Date Evaluated</Text>
+                      {renderSortIcon(recentSort, 'time')}
                     </button>
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border text-[15px] font-medium">
+                  </TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sortedRecentAnalyses.map((item) => (
-                  <tr
+                  <TableRow
                     key={item.id}
                     tabIndex={0}
                     role="button"
@@ -721,50 +848,41 @@ export default function DashboardPage() {
                         if (item.patientId) navigate(`/history/${item.patientId}`)
                       }
                     }}
-                    className="hover:bg-surface-hover/80 cursor-pointer transition-colors focus:outline-none focus:bg-surface-hover"
+                    className="cursor-pointer transition-colors duration-200 hover:bg-hover focus:bg-hover"
                     aria-label={`Open history dossier for patient ${item.name}`}
                   >
-                    <td className="py-3.5 px-4 font-mono text-sm font-bold text-foreground-muted whitespace-nowrap">
-                      {item.patientId}
-                    </td>
-                    <td className="py-3.5 px-4 font-bold text-foreground">
-                      {item.name}
-                    </td>
-                    <td className="py-3.5 px-4 text-foreground font-medium">
-                      {item.stage}
-                    </td>
-                    <td className="py-3.5 px-4 text-right pr-6 font-mono font-extrabold text-foreground">
+                    <TableCell className="whitespace-nowrap font-mono text-subtle">{item.patientId}</TableCell>
+                    <TableCell><Text weight="semibold" color="primary">{item.name}</Text></TableCell>
+                    <TableCell><Text color="secondary">{item.stage}</Text></TableCell>
+                    <TableCell className="text-right font-mono font-semibold text-foreground">
                       {item.conf > 0 ? `${item.conf}%` : 'N/A'}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <Badge variant={item.risk.toLowerCase()}>
-                        {item.risk}
-                      </Badge>
-                    </td>
-                    <td className="py-3.5 px-4 text-foreground-muted text-sm font-medium">
-                      {item.time}
-                    </td>
-                  </tr>
+                    </TableCell>
+                    <TableCell><Badge variant={RISK_BADGE_VARIANT[item.risk] || 'neutral'}>{item.risk}</Badge></TableCell>
+                    <TableCell className="text-subtle">{item.time}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="py-10 px-4 flex flex-col items-center gap-3 text-center">
-            <div className="w-12 h-12 rounded-2xl bg-primary-soft border border-primary/20 text-primary flex items-center justify-center" aria-hidden="true">
-              <FileText size={22} />
-            </div>
-            <div>
-              <p className="text-sm font-bold text-foreground">No recent assessments</p>
-              <p className="text-xs text-muted mt-0.5">Run a new assessment to see results appear here.</p>
-            </div>
-            <Button variant="outline" size="sm" icon={Plus} onClick={() => navigate('/analysis')}>
-              Start New Assessment
-            </Button>
-          </div>
-        )}
-      </section>
-
-    </div>
+              </TableBody>
+            </AstryxTable>
+          ) : (
+            <VStack gap={3} align="center" className="px-4 py-10 text-center">
+              <VStack
+                gap={0}
+                className="h-12 w-12 items-center justify-center border border-border bg-surface text-accent"
+                aria-hidden="true"
+              >
+                <FileText size={22} />
+              </VStack>
+              <VStack gap={0.5}>
+                <Heading level={4} className="font-editorial text-lg text-foreground">No recent assessments</Heading>
+                <Text type="supporting" color="secondary">Run a new assessment to see results appear here.</Text>
+              </VStack>
+              <Button variant="outline" size="sm" icon={Plus} onClick={() => navigate('/analysis')}>
+                Start New Assessment
+              </Button>
+            </VStack>
+          )}
+        </AstryxCard>
+      </Enter>
+    </VStack>
   );
 }

@@ -1,138 +1,214 @@
 import React, { useState, Suspense, lazy } from 'react'
 import { Section, DataRow } from '../ResultSection'
 import { Brain, Layers, Sparkles } from 'lucide-react'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
+import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts'
+import { useReducedMotionPref } from '../../../shared/motion'
 
 const NiiVueViewer = lazy(() =>
   import('./NiiVueViewer').then((m) => ({ default: m.NiiVueViewer }))
 )
 
+/* Class probabilities are encoded by clinical severity rather than a rainbow
+   palette; every bar keeps its category label on the Y axis. */
+const probabilityFill = (name = '') => {
+  const label = name.toLowerCase()
+  if (label.includes('non')) return 'rgb(var(--risk-low-text))'
+  if (label.includes('very mild')) return 'rgb(var(--risk-moderate-text))'
+  if (label.includes('demented')) return 'rgb(var(--risk-high-text))'
+  return 'rgb(var(--accent))'
+}
+
 export function MRIResults({ mri }) {
   const [viewMode, setViewMode] = useState('summary') // 'summary' | 'interactive'
+  const reduced = useReducedMotionPref()
+  const interactionMotion = reduced ? '' : 'transition-colors duration-200 ease-out'
+  const overlayMotion = reduced ? '' : 'transition-opacity duration-200 ease-out'
   if (!mri || Object.keys(mri).length === 0) return null
 
   const gradcamImage = mri.gradcam_image || mri.gradcam_image_base64
 
   return (
-    <Section icon={Brain} title="MRI Classification" color="#6366f1">
-      <div className="space-y-5 font-sans">
+    <Section icon={Brain} title="MRI Classification" color="text-accent">
+      <VStack gap={5}>
         {/* View Switcher Bar */}
-        <div className="flex items-center justify-between pb-3 border-b border-border flex-wrap gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-foreground-muted uppercase tracking-wider">
-              Diagnostic Presentation
-            </span>
-          </div>
-          <div className="flex items-center p-0.5 rounded-xl bg-surface-secondary border border-border" aria-label="MRI View Modes">
-            <button
-              type="button"
+        <HStack
+          gap={2}
+          justify="between"
+          wrap="wrap"
+          className="border-b border-border pb-3"
+        >
+          <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+            Diagnostic Presentation
+          </Text>
+          <HStack
+            gap={1}
+            padding={0.5}
+            role="group"
+            aria-label="MRI View Modes"
+            className="rounded-lg border border-border bg-surface"
+          >
+            <AstryxButton
+              label="Summary & Metrics"
+              size="sm"
+              variant={viewMode === 'summary' ? 'primary' : 'ghost'}
+              icon={<Layers size={13} aria-hidden="true" />}
               aria-pressed={viewMode === 'summary'}
               onClick={() => setViewMode('summary')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[32px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                viewMode === 'summary'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-foreground-muted hover:text-foreground'
-              }`}
-            >
-              <Layers size={13} aria-hidden="true" />
-              <span>Summary & Metrics</span>
-            </button>
-            <button
-              type="button"
+            />
+            <AstryxButton
+              label="Interactive 3D / NiiVue Viewer"
+              size="sm"
+              variant={viewMode === 'interactive' ? 'primary' : 'ghost'}
+              icon={<Sparkles size={13} aria-hidden="true" />}
               aria-pressed={viewMode === 'interactive'}
               onClick={() => setViewMode('interactive')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all min-h-[32px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                viewMode === 'interactive'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-foreground-muted hover:text-foreground'
-              }`}
-            >
-              <Sparkles size={13} aria-hidden="true" />
-              <span>Interactive 3D / NiiVue Viewer</span>
-            </button>
-          </div>
-        </div>
+            />
+          </HStack>
+        </HStack>
 
         {viewMode === 'interactive' ? (
           <Suspense
             fallback={
-              <div className="h-[360px] rounded-xl bg-surface-secondary/60 border border-border flex items-center justify-center text-xs text-foreground-muted">
-                Loading 3D NiiVue MRI Viewer...
-              </div>
+              <VStack
+                gap={0}
+                minHeight={360}
+                hAlign="center"
+                vAlign="center"
+                role="status"
+                className="rounded-xl border border-border bg-surface text-xs text-muted"
+              >
+                <Text type="supporting">Loading 3D NiiVue MRI Viewer...</Text>
+              </VStack>
             }
           >
             <NiiVueViewer mri={mri} />
           </Suspense>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div>
-              <DataRow label="Detected Stage" value={mri.stage} color="#a5b4fc" />
+          <Grid columns={{ minWidth: 320, max: 2 }} gap={6}>
+            <VStack gap={4}>
+              <DataRow label="Detected Stage" value={mri.stage} color="text-accent" />
               <DataRow label="Confidence" value={`${(Number(mri.confidence) || 0).toFixed(1)}%`} />
               <DataRow label="Model" value={mri.model || 'Unavailable'} />
               {mri.decision_summary && (
-                <div className="mt-4 p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
-                  <p className="text-xs sm:text-sm text-foreground leading-relaxed font-medium">{mri.decision_summary}</p>
-                </div>
+                <VStack
+                  gap={0}
+                  padding={3}
+                  className="rounded-lg border border-border bg-surface"
+                >
+                  <Text type="supporting" className="leading-relaxed text-foreground">
+                    {mri.decision_summary}
+                  </Text>
+                </VStack>
               )}
-              <div className="mt-4 space-y-2">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold text-foreground-muted uppercase tracking-wider">Grad-CAM Classification Visualization</p>
-                  <button
-                    type="button"
+              <VStack gap={2}>
+                <HStack gap={2} justify="between" wrap="wrap">
+                  <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+                    Grad-CAM Classification Visualization
+                  </Text>
+                  <AstryxButton
+                    label="Launch 3D Explorer →"
+                    size="sm"
+                    variant="ghost"
+                    className="text-accent"
                     onClick={() => setViewMode('interactive')}
-                    className="text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1"
-                  >
-                    <span>Launch 3D Explorer &rarr;</span>
-                  </button>
-                </div>
+                  />
+                </HStack>
                 {gradcamImage ? (
-                  <div className="space-y-2">
-                    <div
-                      className="rounded-xl overflow-hidden border border-indigo-500/30 bg-black cursor-pointer group relative"
-                      onClick={() => setViewMode('interactive')}
+                  <VStack gap={2}>
+                    <button
+                      type="button"
                       title="Click to open interactive 3D explorer"
+                      aria-label="Open interactive 3D explorer"
+                      onClick={() => setViewMode('interactive')}
+                      className={`group relative block w-full cursor-pointer overflow-hidden rounded-xl border border-border bg-surface text-left ${interactionMotion} hover:border-accent/40 focus-visible:outline-2 focus-visible:outline-accent`}
                     >
                       <img
                         src={`data:image/png;base64,${gradcamImage}`}
                         alt="Grad-CAM overlay for the MRI classification"
-                        className="w-full h-48 object-contain transition-transform duration-300 group-hover:scale-105"
+                        className="h-48 w-full object-contain"
                       />
-                      <div className="absolute inset-0 bg-indigo-900/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="px-3 py-1.5 rounded-lg bg-black/80 text-white text-xs font-semibold backdrop-blur-xs border border-white/20">
+                      <VStack
+                        as="span"
+                        gap={0}
+                        hAlign="center"
+                        vAlign="center"
+                        className={`absolute inset-0 bg-card/90 opacity-0 ${overlayMotion} group-hover:opacity-100`}
+                      >
+                        <Text as="span" className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-foreground">
                           Open Interactive Viewer
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                        </Text>
+                      </VStack>
+                    </button>
+                    <Text type="supporting" className="leading-relaxed text-muted">
                       {mri.heatmap_explanation || 'Grad-CAM shows image regions that influenced this classification output.'}
-                    </p>
-                  </div>
+                    </Text>
+                  </VStack>
                 ) : (
-                  <div role="status" className="flex items-center gap-2 p-4 rounded-xl border border-border bg-background/50 text-xs text-foreground-muted">
-                    <Brain size={16} className="shrink-0" /> Grad-CAM image unavailable for this result.
-                  </div>
+                  <HStack
+                    gap={2}
+                    role="status"
+                    padding={4}
+                    className="rounded-xl border border-border bg-surface text-xs text-muted"
+                  >
+                    <Brain size={16} aria-hidden="true" className="shrink-0 text-accent" />
+                    <Text type="supporting">Grad-CAM image unavailable for this result.</Text>
+                  </HStack>
                 )}
-              </div>
-            </div>
+              </VStack>
+            </VStack>
             {mri.probabilities && (
-              <div>
-                <p className="text-xs font-bold text-foreground-muted uppercase tracking-wider mb-3">Class Probabilities</p>
+              <VStack gap={3}>
+                <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+                  Class Probabilities
+                </Text>
                 <ResponsiveContainer width="100%" height={160}>
-                  <BarChart data={Object.entries(mri.probabilities).map(([k, v]) => ({ name: k.replace(' Demented','').replace('Non','None'), val: parseFloat(Number(v).toFixed(1)) }))} layout="vertical" margin={{ left: 0, right: 10, top: 0, bottom: 0 }}>
-                    <XAxis type="number" domain={[0,100]} tick={{ fill: 'rgb(var(--text-muted))', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" tick={{ fill: 'rgb(var(--text-muted))', fontSize: 12 }} axisLine={false} tickLine={false} width={65} />
-                    <Tooltip formatter={v => [`${v}%`]} contentStyle={{ background: 'rgb(var(--surface-card))', border: '1px solid rgb(var(--border))', borderRadius: 10, color: 'rgb(var(--text-primary))', fontSize: 12 }} />
-                    <Bar dataKey="val" radius={[0,6,6,0]}>
-                      {Object.keys(mri.probabilities).map((k, i) => <Cell key={k} fill={['#22c55e','#6366f1','#f59e0b','#ef4444'][i % 4]} />)}
+                  <BarChart
+                    data={Object.entries(mri.probabilities).map(([k, v]) => ({ name: k.replace(' Demented','').replace('Non','None'), val: parseFloat(Number(v).toFixed(1)) }))}
+                    layout="vertical"
+                    margin={{ left: 0, right: 10, top: 0, bottom: 0 }}
+                  >
+                    <XAxis
+                      type="number"
+                      domain={[0, 100]}
+                      tick={{ fill: 'rgb(var(--foreground-subtle))', fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey="name"
+                      tick={{ fill: 'rgb(var(--foreground-subtle))', fontSize: 12 }}
+                      axisLine={false}
+                      tickLine={false}
+                      width={65}
+                    />
+                    <Tooltip
+                      formatter={v => [`${v}%`]}
+                      contentStyle={{
+                        background: 'rgb(var(--surface-card))',
+                        border: '1px solid rgb(var(--border))',
+                        borderRadius: 10,
+                        color: 'rgb(var(--foreground))',
+                        fontSize: 12,
+                      }}
+                    />
+                    <Bar dataKey="val" radius={[0, 6, 6, 0]}>
+                      {Object.keys(mri.probabilities).map((k) => (
+                        <Cell key={k} fill={probabilityFill(k)} />
+                      ))}
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>
-              </div>
+              </VStack>
             )}
-          </div>
+          </Grid>
         )}
-      </div>
+      </VStack>
     </Section>
   )
 }
-

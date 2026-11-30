@@ -1,14 +1,24 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { motion as Motion } from 'framer-motion'
-import DropZone from '../../../shared/components/ui/DropZone'
+import { Card as AstryxCard } from '@astryxdesign/core/Card'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Divider } from '@astryxdesign/core/Divider'
 import { Layers, CheckCircle2, Brain, Loader2 } from 'lucide-react'
+import DropZone from '../../../shared/components/ui/DropZone'
 import { analysisApi } from '../api/analysisApi'
+import { useReducedMotionPref } from '../../../shared/motion'
+
+const MotionVStack = Motion.create(VStack)
 
 export function MRIStep({ mriFile, setMriFile }) {
   const [previewSrc, setPreviewSrc] = useState(null)
   const [previewLoading, setPreviewLoading] = useState(false)
   const [previewError, setPreviewError] = useState(null)
   const previewUrlRef = useRef(null)
+  const reduced = useReducedMotionPref()
 
   const handleFileSelect = (file) => {
     if (previewUrlRef.current) {
@@ -85,33 +95,36 @@ export function MRIStep({ mriFile, setMriFile }) {
   }, [setMriFile])
 
   return (
-    <div className="space-y-6">
-      {/* ── Top Header Banner with Clinical Artwork ──────────────────────── */}
-      <div className="relative overflow-hidden rounded-2xl bg-card border border-border p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-          <div className="flex items-center gap-3.5">
-            <div className="w-13 h-13 rounded-2xl bg-accent/10 border border-accent/25 text-accent flex items-center justify-center shrink-0">
-              <Brain size={28} className="drop-shadow" />
-            </div>
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+    <VStack gap={6}>
+      {/* ── Intake header ─────────────────────────────────────────────── */}
+      <AstryxCard padding={5} elevation="low" className="border border-border bg-card">
+        <HStack gap={4} justify="between" vAlign="center" className="flex-col sm:flex-row">
+          <HStack gap={3.5} vAlign="center">
+            <VStack gap={0} className="h-12 w-12 shrink-0 items-center justify-center border border-border bg-surface text-accent">
+              <Brain size={26} aria-hidden="true" />
+            </VStack>
+            <VStack gap={0.5}>
+              <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
                 Structural Brain MRI Scan
-              </h2>
-              <p className="text-sm text-foreground-muted font-medium mt-0.5">
+              </Heading>
+              <Text type="body" color="secondary">
                 Upload a brain MRI image for classification. NIfTI volumes are processed as multi-slice input.
-              </p>
-            </div>
-          </div>
+              </Text>
+            </VStack>
+          </HStack>
 
           {mriFile && (
-            <div className="flex items-center gap-3 self-start sm:self-auto">
-              <span className="px-4 py-2 rounded-xl text-sm font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-2 shadow-2xs">
-                <CheckCircle2 size={18} /> Scan Loaded & Ready
-              </span>
-            </div>
+            <HStack
+              gap={2}
+              vAlign="center"
+              className="self-start rounded-xl border border-success/25 bg-success/5 px-4 py-2 text-success sm:self-auto"
+            >
+              <CheckCircle2 size={17} aria-hidden="true" />
+              <Text type="body" weight="semibold" className="text-success">Scan loaded &amp; ready</Text>
+            </HStack>
           )}
-        </div>
-      </div>
+        </HStack>
+      </AstryxCard>
 
       {/* MRI Dropzone Uploader */}
       <DropZone
@@ -130,46 +143,58 @@ export function MRIStep({ mriFile, setMriFile }) {
 
       {/* Main Review Viewport (When MRI is attached) */}
       {mriFile && (
-        <Motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-          <div className="grid grid-cols-1 gap-5">
-            <div className="p-5 rounded-2xl bg-surface border border-border space-y-4 shadow-2xs">
-              <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                <div className="flex items-center gap-2.5">
-                  <Layers size={20} className="text-primary" />
-                  <span className="text-base font-extrabold text-foreground truncate max-w-sm">{mriFile.name}</span>
-                </div>
-                <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
-                  Scan Loaded
-                </span>
-              </div>
+        <MotionVStack
+          gap={0}
+          initial={reduced ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduced ? 0 : 0.28, ease: 'easeOut' }}
+        >
+          <AstryxCard padding={5} elevation="low" className="border border-border bg-surface">
+            <VStack gap={4}>
+              <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="border-b border-border pb-3">
+                <HStack gap={2.5} vAlign="center" className="min-w-0">
+                  <Layers size={19} className="shrink-0 text-accent" aria-hidden="true" />
+                  <Text type="body" weight="semibold" className="max-w-sm truncate">{mriFile.name}</Text>
+                </HStack>
+                <HStack gap={2} vAlign="center" className="rounded-full border border-success/25 bg-success/5 px-3 py-1">
+                  <Text type="label" weight="semibold" className="font-mono text-success">Scan Loaded</Text>
+                </HStack>
+              </HStack>
 
-              {/* MRI Image Display Area */}
-              <div className="relative aspect-video rounded-xl bg-slate-950 flex items-center justify-center overflow-hidden border border-slate-800">
+              {/* MRI Image Display Area — quiet paper mat, not a glowing viewport */}
+              <VStack
+                gap={0}
+                className="relative aspect-video items-center justify-center overflow-hidden border border-border bg-canvas"
+              >
                 {previewLoading ? (
-                  <div className="flex flex-col items-center gap-3 text-slate-300">
-                    <Loader2 size={32} className="animate-spin text-primary" />
-                    <span className="text-sm font-bold">Rendering scan preview…</span>
-                  </div>
+                  <VStack gap={3} vAlign="center" className="text-muted">
+                    <Loader2 size={30} className="animate-spin text-accent" aria-hidden="true" />
+                    <Text type="body" weight="semibold">Rendering scan preview…</Text>
+                  </VStack>
                 ) : previewError ? (
-                  <div className="flex flex-col items-center gap-2 px-6 text-center">
-                    <Brain size={32} className="text-slate-400" />
-                    <span className="text-sm font-bold text-slate-300">Preview unavailable</span>
-                    <span className="text-xs text-slate-500 max-w-sm">{previewError}</span>
-                  </div>
+                  <VStack gap={2} vAlign="center" className="max-w-sm px-6 text-center">
+                    <Brain size={30} className="text-subtle" aria-hidden="true" />
+                    <Text type="body" weight="semibold">Preview unavailable</Text>
+                    <Text type="supporting" color="secondary">{previewError}</Text>
+                  </VStack>
                 ) : (
                   <img
                     src={previewSrc || '/images/mri_3d_brain_scan.png'}
                     alt="MRI Structural Scan"
-                    className="max-h-full object-contain filter contrast-125"
+                    className="max-h-full object-contain contrast-125"
                     onError={(e) => { e.target.style.display = 'none' }}
                   />
                 )}
+              </VStack>
 
-              </div>
-            </div>
-          </div>
-        </Motion.div>
+              <Divider />
+              <Text type="supporting" color="secondary">
+                Review the rendered slice before analysis. NIfTI previews are generated from the uploaded volume.
+              </Text>
+            </VStack>
+          </AstryxCard>
+        </MotionVStack>
       )}
-    </div>
+    </VStack>
   )
 }

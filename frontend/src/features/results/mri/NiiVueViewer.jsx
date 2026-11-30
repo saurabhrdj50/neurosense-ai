@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState, useCallback } from 'react'
 import {
   Brain,
   Layers,
-  Sliders,
   RotateCcw,
   Maximize2,
   Minimize2,
@@ -14,6 +13,13 @@ import {
 } from 'lucide-react'
 
 import { Niivue, SLICE_TYPE } from '@niivue/niivue'
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
+import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { useReducedMotionPref } from '../../../shared/motion'
 
 const SLICE_TYPES = SLICE_TYPE || {
   AXIAL: 0,
@@ -36,6 +42,9 @@ export function NiiVueViewer({ mri }) {
   const [activeTab, setActiveTab] = useState('gradcam') // 'gradcam' | 'niivue3d'
   const [isFullscreen, setIsFullscreen] = useState(false)
   const containerRef = useRef(null)
+  const reduced = useReducedMotionPref()
+  const interactionMotion = reduced ? '' : 'transition-colors duration-200 ease-out'
+  const imageMotion = reduced ? '' : 'transition-transform duration-150 ease-out'
 
   // Grad-CAM layer inspector state
   const gradcamOverlay = mri?.gradcam_image_base64 || mri?.gradcam_image
@@ -83,7 +92,8 @@ export function NiiVueViewer({ mri }) {
     return () => document.removeEventListener('fullscreenchange', handleFsChange)
   }, [])
 
-  // NiiVue WebGL Lifecycle
+  // NiiVue WebGL Lifecycle — renderer settings are internals and intentionally
+  // unchanged; only the surrounding chrome has been tokenized.
   useEffect(() => {
     if (activeTab !== 'niivue3d') return
     if (!canvasRef.current) return
@@ -239,169 +249,161 @@ export function NiiVueViewer({ mri }) {
   }
 
   return (
-    <div
+    <VStack
       ref={containerRef}
-      className={`rounded-2xl border border-border bg-background/95 backdrop-blur-md overflow-hidden flex flex-col ${
+      gap={0}
+      className={`overflow-hidden rounded-xl border border-border bg-card ${
         isFullscreen ? 'fixed inset-0 z-50 rounded-none' : 'relative w-full'
       }`}
     >
       {/* Top Header / Mode Switcher */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface/60 flex-wrap gap-2">
-        <div className="flex items-center gap-2">
-          <Brain size={18} className="text-indigo-500" />
-          <span className="text-xs sm:text-sm font-bold text-foreground">
-            3D Neuroimaging & Saliency Explorer
-          </span>
+      <HStack
+        gap={2}
+        justify="between"
+        wrap="wrap"
+        paddingInline={4}
+        paddingBlock={3}
+        className="border-b border-border bg-surface"
+      >
+        <HStack gap={2} wrap="wrap">
+          <Brain size={18} aria-hidden="true" className="text-accent" />
+          <Text type="supporting" weight="semibold" className="text-foreground">
+            3D Neuroimaging &amp; Saliency Explorer
+          </Text>
           {mri?.stage && (
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">
-              {mri.stage}
-            </span>
+            <AstryxBadge variant="neutral" label={mri.stage} />
           )}
-        </div>
+        </HStack>
 
         {/* View Mode Tabs */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex items-center p-0.5 rounded-lg bg-surface border border-border">
-            <button
-              type="button"
+        <HStack gap={2} wrap="wrap">
+          <HStack gap={0.5} padding={0.5} className="rounded-lg border border-border bg-card">
+            <AstryxButton
+              label="Patient Grad-CAM Inspector"
+              size="sm"
+              variant={activeTab === 'gradcam' ? 'primary' : 'ghost'}
+              icon={<Layers size={13} aria-hidden="true" />}
+              aria-pressed={activeTab === 'gradcam'}
               onClick={() => setActiveTab('gradcam')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                activeTab === 'gradcam'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-foreground-muted hover:text-foreground'
-              }`}
-            >
-              <Layers size={13} />
-              <span>Patient Grad-CAM Inspector</span>
-            </button>
-            <button
-              type="button"
+            />
+            <AstryxButton
+              label="NiiVue 3D Multi-Planar"
+              size="sm"
+              variant={activeTab === 'niivue3d' ? 'primary' : 'ghost'}
+              icon={<Sparkles size={13} aria-hidden="true" />}
+              aria-pressed={activeTab === 'niivue3d'}
               onClick={() => setActiveTab('niivue3d')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                activeTab === 'niivue3d'
-                  ? 'bg-indigo-600 text-white shadow-xs'
-                  : 'text-foreground-muted hover:text-foreground'
-              }`}
-            >
-              <Sparkles size={13} />
-              <span>NiiVue 3D Multi-Planar</span>
-            </button>
-          </div>
+            />
+          </HStack>
 
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="p-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground transition-colors"
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+            className={`rounded-lg border border-border bg-card p-1.5 text-muted hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent ${interactionMotion}`}
           >
-            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            {isFullscreen ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
           </button>
-        </div>
-      </div>
+        </HStack>
+      </HStack>
 
       {/* Main Viewer Body */}
       {activeTab === 'gradcam' ? (
-        <div className="p-4 space-y-4">
+        <VStack gap={4} padding={4}>
           {/* Controls Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-surface/50 border border-border text-xs">
-            {/* Opacity Slider */}
-            <div className="space-y-1">
-              <div className="flex justify-between text-foreground-muted font-medium">
-                <span>Grad-CAM Opacity</span>
-                <span className="font-mono font-bold text-foreground">{heatmapOpacity}%</span>
-              </div>
+          <Grid columns={{ minWidth: 220, max: 3 }} gap={3} className="rounded-xl border border-border bg-surface p-3">
+            <VStack gap={1}>
+              <HStack gap={2} justify="between">
+                <Text type="supporting" className="font-medium text-muted">Grad-CAM Opacity</Text>
+                <Text as="span" className="font-mono font-bold text-foreground">{heatmapOpacity}%</Text>
+              </HStack>
               <input
                 type="range"
                 min="0"
                 max="100"
                 value={heatmapOpacity}
+                aria-label="Grad-CAM Opacity"
                 onChange={(e) => setHeatmapOpacity(Number(e.target.value))}
-                className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                className="h-1.5 w-full cursor-pointer accent-accent"
               />
-            </div>
+            </VStack>
 
-            {/* Brightness / Window */}
-            <div className="space-y-1">
-              <div className="flex justify-between text-foreground-muted font-medium">
-                <span>Intensity / Brightness</span>
-                <span className="font-mono font-bold text-foreground">{brightness}%</span>
-              </div>
+            <VStack gap={1}>
+              <HStack gap={2} justify="between">
+                <Text type="supporting" className="font-medium text-muted">Intensity / Brightness</Text>
+                <Text as="span" className="font-mono font-bold text-foreground">{brightness}%</Text>
+              </HStack>
               <input
                 type="range"
                 min="50"
                 max="180"
                 value={brightness}
+                aria-label="Intensity / Brightness"
                 onChange={(e) => setBrightness(Number(e.target.value))}
-                className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                className="h-1.5 w-full cursor-pointer accent-accent"
               />
-            </div>
+            </VStack>
 
-            {/* Contrast / Level */}
-            <div className="space-y-1">
-              <div className="flex justify-between text-foreground-muted font-medium">
-                <span>Contrast Window</span>
-                <span className="font-mono font-bold text-foreground">{contrast}%</span>
-              </div>
+            <VStack gap={1}>
+              <HStack gap={2} justify="between">
+                <Text type="supporting" className="font-medium text-muted">Contrast Window</Text>
+                <Text as="span" className="font-mono font-bold text-foreground">{contrast}%</Text>
+              </HStack>
               <input
                 type="range"
                 min="50"
                 max="200"
                 value={contrast}
+                aria-label="Contrast Window"
                 onChange={(e) => setContrast(Number(e.target.value))}
-                className="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer accent-indigo-500"
+                className="h-1.5 w-full cursor-pointer accent-accent"
               />
-            </div>
-          </div>
+            </VStack>
+          </Grid>
 
           {/* Action Row */}
-          <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
+          <HStack gap={2} justify="between" wrap="wrap">
+            <HStack gap={2} wrap="wrap">
+              <AstryxButton
+                label="Zoom in"
+                size="sm"
+                variant="secondary"
+                icon={<ZoomIn size={13} aria-hidden="true" />}
                 onClick={() => setZoomLevel((z) => Math.min(Number((z + 0.25).toFixed(2)), 2.5))}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px]"
-                aria-label="Zoom in"
               >
-                <ZoomIn size={13} aria-hidden="true" />
-                <span>Zoom ({Math.round(zoomLevel * 100)}%)</span>
-              </button>
-              <button
-                type="button"
+                <Text as="span">Zoom ({Math.round(zoomLevel * 100)}%)</Text>
+              </AstryxButton>
+              <AstryxButton
+                label="Zoom out"
+                size="sm"
+                variant="secondary"
+                isIconOnly
+                icon={<ZoomOut size={13} aria-hidden="true" />}
                 onClick={() => setZoomLevel((z) => Math.max(Number((z - 0.25).toFixed(2)), 0.75))}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px]"
-                aria-label="Zoom out"
-              >
-                <ZoomOut size={13} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowCrosshairs((c) => !c)}
+              />
+              <AstryxButton
+                label="Crosshair Guide"
+                size="sm"
+                variant={showCrosshairs ? 'primary' : 'secondary'}
+                icon={<Eye size={13} aria-hidden="true" />}
                 aria-pressed={showCrosshairs}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] ${
-                  showCrosshairs
-                    ? 'border-primary/50 bg-primary/10 text-primary font-bold'
-                    : 'border-border bg-surface text-foreground-muted hover:text-foreground'
-                }`}
-              >
-                <Eye size={13} aria-hidden="true" />
-                <span>Crosshair Guide</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsInverted((v) => !v)}
+                onClick={() => setShowCrosshairs((c) => !c)}
+              />
+              <AstryxButton
+                label="Invert Lut"
+                size="sm"
+                variant={isInverted ? 'primary' : 'secondary'}
                 aria-pressed={isInverted}
-                className={`flex items-center gap-1 px-3 py-1.5 rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] ${
-                  isInverted
-                    ? 'border-amber-500/50 bg-amber-500/10 text-amber-400 font-bold'
-                    : 'border-border bg-surface text-foreground-muted hover:text-foreground'
-                }`}
-              >
-                <span>Invert Lut</span>
-              </button>
-            </div>
+                onClick={() => setIsInverted((v) => !v)}
+              />
+            </HStack>
 
-            <button
-              type="button"
+            <AstryxButton
+              label="Reset View"
+              size="sm"
+              variant="secondary"
+              icon={<RotateCcw size={13} aria-hidden="true" />}
               onClick={() => {
                 setHeatmapOpacity(65)
                 setBrightness(100)
@@ -409,22 +411,25 @@ export function NiiVueViewer({ mri }) {
                 setZoomLevel(1.0)
                 setIsInverted(false)
               }}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px]"
-            >
-              <RotateCcw size={13} aria-hidden="true" />
-              <span>Reset View</span>
-            </button>
-          </div>
+            />
+          </HStack>
 
           {/* Interactive Canvas Display Area */}
-          <div
-            className="relative rounded-xl overflow-hidden border border-indigo-500/30 bg-black flex items-center justify-center min-h-[320px] max-h-[520px] select-none cursor-crosshair group"
+          <VStack
+            gap={0}
+            minHeight={320}
+            hAlign="center"
+            vAlign="center"
             onMouseMove={handleGradcamMouseMove}
             onMouseLeave={() => setInspectCoords(null)}
+            className="relative max-h-96 cursor-crosshair select-none overflow-hidden rounded-xl border border-border bg-surface"
           >
             {gradcamOverlay ? (
-              <div
-                className="relative transition-transform duration-150 ease-out"
+              /* Dynamic image geometry only: zoom, brightness/contrast/invert,
+                 overlay opacity and crosshair positions all follow live input. */
+              <VStack
+                gap={0}
+                className={imageMotion}
                 style={{
                   transform: `scale(${zoomLevel})`,
                   filter: `brightness(${brightness}%) contrast(${contrast}%) ${
@@ -432,84 +437,98 @@ export function NiiVueViewer({ mri }) {
                   }`,
                 }}
               >
-                {/* Base MRI scan layer */}
                 {hasInteractiveLayers ? (
                   <img
                     src={`data:image/png;base64,${originalLayer}`}
                     alt="Original patient MRI scan"
-                    className="max-h-[460px] w-auto object-contain block mx-auto"
+                    className="mx-auto block max-h-96 w-auto object-contain"
                   />
                 ) : null}
 
-                {/* Blended Grad-CAM Heatmap layer */}
                 {hasInteractiveLayers ? (
                   <img
                     src={`data:image/png;base64,${heatmapLayer}`}
                     alt="Grad-CAM activation heatmap overlay"
-                    className="absolute inset-0 w-full h-full object-contain pointer-events-none"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                     style={{ opacity: heatmapOpacity / 100 }}
                   />
                 ) : (
                   <img
                     src={`data:image/png;base64,${gradcamOverlay}`}
                     alt="Grad-CAM activation overlay"
-                    className="max-h-[460px] w-auto object-contain block mx-auto"
+                    className="mx-auto block max-h-96 w-auto object-contain"
                     style={{ opacity: Math.max(heatmapOpacity / 100, 0.2) }}
                   />
                 )}
 
-                {/* Interactive Dynamic Crosshairs */}
                 {showCrosshairs && inspectCoords && (
                   <>
-                    <div
-                      className="absolute top-0 bottom-0 w-px bg-indigo-400/70 pointer-events-none"
+                    <VStack
+                      gap={0}
+                      className="pointer-events-none absolute bottom-0 top-0 w-px bg-accent"
                       style={{ left: `${inspectCoords.x}%` }}
                     />
-                    <div
-                      className="absolute left-0 right-0 h-px bg-indigo-400/70 pointer-events-none"
+                    <VStack
+                      gap={0}
+                      className="pointer-events-none absolute left-0 right-0 h-px bg-accent"
                       style={{ top: `${inspectCoords.y}%` }}
                     />
-                    <div
-                      className="absolute w-3 h-3 rounded-full border border-indigo-300 pointer-events-none -translate-x-1/2 -translate-y-1/2"
+                    <VStack
+                      gap={0}
+                      className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent"
                       style={{ left: `${inspectCoords.x}%`, top: `${inspectCoords.y}%` }}
                     />
                   </>
                 )}
-              </div>
+              </VStack>
             ) : (
-              <div className="flex flex-col items-center gap-2 p-8 text-foreground-muted text-xs">
-                <Brain size={28} className="text-indigo-400/60" />
-                <span>No Grad-CAM visualization image available for this MRI session.</span>
-              </div>
+              <VStack gap={2} hAlign="center" padding={8} className="text-muted">
+                <Brain size={28} aria-hidden="true" className="text-accent opacity-60" />
+                <Text type="supporting">No Grad-CAM visualization image available for this MRI session.</Text>
+              </VStack>
             )}
 
             {/* Live Coordinate Badge Overlay */}
             {inspectCoords && (
-              <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-black/80 border border-white/10 text-[10px] font-mono text-white/90 backdrop-blur-xs pointer-events-none">
-                <span>Voxel Plane: X={inspectCoords.x}% · Y={inspectCoords.y}%</span>
-              </div>
+              <VStack
+                gap={0}
+                paddingInline={3}
+                paddingBlock={1}
+                className="pointer-events-none absolute left-3 top-3 rounded-md border border-border bg-card/95 font-mono text-xs text-foreground"
+              >
+                <Text as="span">Voxel Plane: X={inspectCoords.x}% · Y={inspectCoords.y}%</Text>
+              </VStack>
             )}
 
-            {/* Saliency Legend Bar */}
-            <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-black/80 border border-white/10 text-[10px] text-white/90 backdrop-blur-xs pointer-events-none flex items-center gap-2">
-              <span className="font-semibold text-white/70">Activation:</span>
-              <div className="w-16 h-2 rounded-full bg-gradient-to-r from-blue-600 via-amber-400 to-rose-600" />
-              <span className="text-[9px] text-rose-400 font-bold">Max Saliency</span>
-            </div>
-          </div>
+            {/* Saliency Legend — labelled, without a decorative heat gradient */}
+            <HStack
+              gap={2}
+              paddingInline={3}
+              paddingBlock={1.5}
+              className="pointer-events-none absolute bottom-3 right-3 rounded-lg border border-border bg-card/95"
+            >
+              <Text type="label" className="text-muted">Activation:</Text>
+              <Text type="label" weight="semibold" className="text-accent">Low → Max Saliency</Text>
+            </HStack>
+          </VStack>
 
-          <p className="text-xs text-foreground-muted leading-relaxed">
+          <Text type="supporting" className="leading-relaxed text-muted">
             {mri?.heatmap_explanation ||
               'Grad-CAM highlights neural regions that contributed most to the stage classification. Warmer regions represent higher feature saliency.'}
-          </p>
-        </div>
+          </Text>
+        </VStack>
       ) : (
         /* NiiVue 3D WebGL Multi-Planar View */
-        <div className="p-4 space-y-3.5">
+        <VStack gap={3} padding={4}>
           {/* NiiVue Toolbar */}
-          <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-surface/50 border border-border flex-wrap text-xs">
-            {/* View Selectors */}
-            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-surface border border-border flex-wrap" role="tablist" aria-label="NiiVue Planar Projections">
+          <HStack gap={3} justify="between" wrap="wrap" padding={3} className="rounded-xl border border-border bg-surface">
+            <HStack
+              gap={0.5}
+              padding={0.5}
+              role="tablist"
+              aria-label="NiiVue Planar Projections"
+              className="rounded-lg border border-border bg-card"
+            >
               {[
                 { id: 'multiplanar', label: 'Multi-Planar' },
                 { id: 'axial', label: 'Axial' },
@@ -517,31 +536,28 @@ export function NiiVueViewer({ mri }) {
                 { id: 'sagittal', label: 'Sagittal' },
                 { id: 'render', label: '3D Raycast Render' },
               ].map((v) => (
-                <button
+                <AstryxButton
                   key={v.id}
+                  label={v.label}
                   type="button"
                   role="tab"
+                  size="sm"
+                  variant={sliceType === v.id ? 'primary' : 'ghost'}
                   aria-selected={sliceType === v.id}
+                  aria-controls="niivue-slice-panel"
                   onClick={() => handleSliceTypeChange(v.id)}
-                  className={`px-2.5 py-1.5 rounded-md text-[11px] font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[30px] ${
-                    sliceType === v.id
-                      ? 'bg-primary text-primary-foreground shadow-xs'
-                      : 'text-foreground-muted hover:text-foreground'
-                  }`}
-                >
-                  {v.label}
-                </button>
+                />
               ))}
-            </div>
+            </HStack>
 
             {/* Colormap & Display Toggles */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-foreground-muted font-bold">LUT:</span>
+            <HStack gap={2} wrap="wrap">
+              <HStack gap={1.5}>
+                <Text type="label" className="font-bold text-muted">LUT:</Text>
                 <select
                   value={colormap}
                   onChange={(e) => handleColormapChange(e.target.value)}
-                  className="px-2.5 py-1.5 rounded-lg border border-border bg-surface text-foreground text-[11px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-foreground focus-visible:outline-2 focus-visible:outline-accent"
                   aria-label="Colormap look-up table"
                 >
                   {COLORMAPS.map((c) => (
@@ -550,95 +566,104 @@ export function NiiVueViewer({ mri }) {
                     </option>
                   ))}
                 </select>
-              </div>
+              </HStack>
 
-              <button
-                type="button"
-                onClick={toggleNvCrosshair}
+              <AstryxButton
+                label="Crosshairs"
+                size="sm"
+                variant={nvCrosshair ? 'primary' : 'secondary'}
                 aria-pressed={nvCrosshair}
-                className={`px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[30px] ${
-                  nvCrosshair
-                    ? 'border-primary/50 bg-primary/10 text-primary'
-                    : 'border-border bg-surface text-foreground-muted hover:text-foreground'
-                }`}
-              >
-                Crosshairs
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleNvColorbar}
+                onClick={toggleNvCrosshair}
+              />
+              <AstryxButton
+                label="Colorbar"
+                size="sm"
+                variant={nvColorbar ? 'primary' : 'secondary'}
                 aria-pressed={nvColorbar}
-                className={`px-3 py-1.5 rounded-lg border text-[11px] font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[30px] ${
-                  nvColorbar
-                    ? 'border-primary/50 bg-primary/10 text-primary'
-                    : 'border-border bg-surface text-foreground-muted hover:text-foreground'
-                }`}
-              >
-                Colorbar
-              </button>
+                onClick={toggleNvColorbar}
+              />
 
               {/* Load Custom NIfTI File */}
-              <label className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border bg-surface hover:bg-surface-hover text-foreground-muted hover:text-foreground cursor-pointer transition-colors text-[11px] font-medium">
-                <Upload size={12} />
-                <span>Load .nii / .nii.gz</span>
+              <HStack
+                as="label"
+                gap={1.5}
+                align="center"
+                className={`cursor-pointer rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-hover hover:text-foreground focus-within:outline-2 focus-within:outline-accent ${interactionMotion}`}
+              >
+                <Upload size={12} aria-hidden="true" />
+                <Text as="span">Load .nii / .nii.gz</Text>
                 <input
                   type="file"
                   accept=".nii,.nii.gz,.dcm"
                   onChange={handleCustomFileUpload}
                   className="hidden"
                 />
-              </label>
-            </div>
-          </div>
+              </HStack>
+            </HStack>
+          </HStack>
 
           {/* Canvas Viewport */}
-          <div className="relative rounded-xl overflow-hidden border border-indigo-500/30 bg-black min-h-[380px] h-[520px]">
+          <VStack
+            gap={0}
+            id="niivue-slice-panel"
+            role="tabpanel"
+            height={520}
+            minHeight={380}
+            className="relative overflow-hidden rounded-xl border border-border bg-surface"
+          >
             {webglError || nvLoadError ? (
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-xs text-foreground-muted space-y-2 bg-surface/90 backdrop-blur-xs">
-                <Brain size={32} className="text-amber-500/70" />
-                <p className="font-semibold text-foreground">{webglError || nvLoadError}</p>
-                <p className="max-w-md">
+              <VStack
+                gap={2}
+                hAlign="center"
+                vAlign="center"
+                padding={6}
+                className="absolute inset-0 bg-card/95 text-center text-muted"
+              >
+                <Brain size={32} aria-hidden="true" className="text-warning" />
+                <Text type="supporting" weight="semibold" className="text-foreground">{webglError || nvLoadError}</Text>
+                <Text type="supporting" className="max-w-md">
                   You can load a local NIfTI (.nii / .nii.gz) scan using the button above or switch to the
                   Patient Grad-CAM Inspector tab for full slice &amp; heatmap exploration.
-                </p>
-                <button
-                  type="button"
+                </Text>
+                <AstryxButton
+                  label="Switch to Grad-CAM Inspector"
+                  size="sm"
+                  variant="primary"
                   onClick={() => setActiveTab('gradcam')}
-                  className="mt-2 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground font-medium cursor-pointer"
-                >
-                  Switch to Grad-CAM Inspector
-                </button>
-              </div>
+                />
+              </VStack>
             ) : (
-              <canvas ref={canvasRef} className="w-full h-full block" />
+              <canvas ref={canvasRef} className="block h-full w-full" />
             )}
 
             {isNvLoading && (
-              <div className="absolute inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center text-xs text-white/90 gap-2 font-medium">
-                <div className="w-4 h-4 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
-                <span>Streaming 3D neuroimaging volume...</span>
-              </div>
+              <VStack gap={2} hAlign="center" vAlign="center" className="absolute inset-0 bg-card/95 text-sm text-foreground">
+                <VStack gap={0} className="h-3 w-3 rounded-full border border-accent" />
+                <Text type="supporting">Streaming 3D neuroimaging volume...</Text>
+              </VStack>
             )}
 
             {/* Coordinate Status Bar */}
             {!webglError && (
-              <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-black/80 border border-white/10 text-[10px] font-mono text-white/80 backdrop-blur-xs flex items-center gap-3">
-                <span>Voxel: [{nvLocation.vox.join(', ')}]</span>
-                <span>World: [{nvLocation.mm.join(', ')} mm]</span>
-                <span>Intensity: {nvLocation.val}</span>
-              </div>
+              <HStack
+                gap={3}
+                paddingInline={3}
+                paddingBlock={1.5}
+                className="absolute bottom-3 left-3 rounded-lg border border-border bg-card/95 font-mono text-xs text-muted"
+              >
+                <Text as="span">Voxel: [{nvLocation.vox.join(', ')}]</Text>
+                <Text as="span">World: [{nvLocation.mm.join(', ')} mm]</Text>
+                <Text as="span">Intensity: {nvLocation.val}</Text>
+              </HStack>
             )}
-          </div>
+          </VStack>
 
-          <div className="flex items-center justify-between text-xs text-foreground-muted">
-            <p>
-              Use primary click to pan, secondary click to window/level contrast, and scroll wheel to traverse orthogonal slices.
-            </p>
-          </div>
-        </div>
+          <Text type="supporting" className="text-muted">
+            Use primary click to pan, secondary click to window/level contrast, and scroll wheel to traverse orthogonal slices.
+          </Text>
+        </VStack>
       )}
-    </div>
+    </VStack>
   )
 }
 export default NiiVueViewer

@@ -5,6 +5,17 @@ import {
   ChevronDown, Activity, Zap, Eye, MessageSquare, HeartPulse,
   CheckCircle2, AlertTriangle, Info, ArrowRight
 } from 'lucide-react'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
+import { Divider } from '@astryxdesign/core/Divider'
+import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
+import { ProgressBar as AstryxProgressBar } from '@astryxdesign/core/ProgressBar'
+import { useReducedMotionPref } from '../../../shared/motion'
+
+const MotionVStack = Motion.create(VStack)
 
 /* ─── Helpers ───────────────────────────────────────────────────────────── */
 
@@ -17,35 +28,37 @@ function modIcon(source = '') {
   return Sparkles
 }
 
-function modColor(source = '') {
+/* Modality identity is carried by the visible source label; color is a quiet
+   token-backed secondary cue instead of a four-color categorical rainbow. */
+function modTone(source = '') {
   const s = source.toLowerCase()
-  if (s.includes('mri') || s.includes('neuro')) return { bg: 'bg-indigo-500/10', border: 'border-indigo-500/20', text: 'text-indigo-400', bar: 'bg-indigo-500', hex: '#6366f1' }
-  if (s.includes('cognitive') || s.includes('memory')) return { bg: 'bg-cyan-500/10', border: 'border-cyan-500/20', text: 'text-cyan-400', bar: 'bg-cyan-500', hex: '#06b6d4' }
-  if (s.includes('speech') || s.includes('audio') || s.includes('phonet')) return { bg: 'bg-purple-500/10', border: 'border-purple-500/20', text: 'text-purple-400', bar: 'bg-purple-500', hex: '#a855f7' }
-  if (s.includes('risk') || s.includes('clinical') || s.includes('health')) return { bg: 'bg-rose-500/10', border: 'border-rose-500/20', text: 'text-rose-400', bar: 'bg-rose-500', hex: '#f43f5e' }
-  return { bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', text: 'text-emerald-400', bar: 'bg-emerald-500', hex: '#10b981' }
+  if (s.includes('mri') || s.includes('neuro')) return { chip: 'border-border bg-accent/10 text-accent', border: 'border-border', text: 'text-accent', bar: 'accent' }
+  if (s.includes('cognitive') || s.includes('memory')) return { chip: 'border-border bg-info/10 text-info', border: 'border-border', text: 'text-info', bar: 'accent' }
+  if (s.includes('speech') || s.includes('audio') || s.includes('phonet')) return { chip: 'border-border bg-warning/10 text-warning', border: 'border-border', text: 'text-warning', bar: 'warning' }
+  if (s.includes('risk') || s.includes('clinical') || s.includes('health')) return { chip: 'border-border bg-risk-high-bg text-risk-high', border: 'border-risk-high-border', text: 'text-risk-high', bar: 'error' }
+  return { chip: 'border-border bg-surface text-muted', border: 'border-border', text: 'text-muted', bar: 'neutral' }
 }
 
 function DirectionChip({ direction }) {
   const d = (direction || '').toLowerCase()
   if (d.includes('increase') || d.includes('risk')) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-        <TrendingUp size={9} /> Risk Factor
-      </span>
+      <Text as="span" className="inline-flex items-center gap-1 rounded-full border border-risk-high-border bg-risk-high-bg px-2 py-0.5 text-xs font-semibold text-risk-high">
+        <TrendingUp size={9} aria-hidden="true" /> Risk Factor
+      </Text>
     )
   }
   if (d.includes('decrease') || d.includes('protect')) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-        <TrendingDown size={9} /> Protective
-      </span>
+      <Text as="span" className="inline-flex items-center gap-1 rounded-full border border-risk-low-border bg-risk-low-bg px-2 py-0.5 text-xs font-semibold text-risk-low">
+        <TrendingDown size={9} aria-hidden="true" /> Protective
+      </Text>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-      <Minus size={9} /> Mixed
-    </span>
+    <Text as="span" className="inline-flex items-center gap-1 rounded-full border border-risk-moderate-border bg-risk-moderate-bg px-2 py-0.5 text-xs font-semibold text-risk-moderate">
+      <Minus size={9} aria-hidden="true" /> Mixed
+    </Text>
   )
 }
 
@@ -53,6 +66,8 @@ function DirectionChip({ direction }) {
 
 function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, results = {} }) {
   const [expanded, setExpanded] = useState(null)
+  const reduced = useReducedMotionPref()
+  const interactionMotion = reduced ? '' : 'transition-colors duration-200 ease-out'
 
   let factors = []
   const rawAttrs = featureAttribution || {}
@@ -136,28 +151,27 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
 
   if (factors.length === 0) {
     return (
-      <div className="flex items-center gap-2 p-4 rounded-xl border border-border bg-background/50 text-foreground-muted text-xs">
-        <Info size={14} className="shrink-0 text-indigo-400" />
-        No clinical evidence modalities completed yet. Complete an assessment to see multimodal attribution.
-      </div>
+      <HStack gap={2} padding={4} className="rounded-xl border border-border bg-surface text-muted">
+        <Info size={14} aria-hidden="true" className="shrink-0 text-accent" />
+        <Text type="supporting">No clinical evidence modalities completed yet. Complete an assessment to see multimodal attribution.</Text>
+      </HStack>
     )
   }
 
   const maxImp = Math.max(...factors.map(f => parseFloat(f.importance || f.weight || 0)))
 
   return (
-    <div className="space-y-3">
+    <VStack gap={3}>
       {factors.slice(0, 8).map((f, idx) => {
         const source = f.source || f.modality || 'Multimodal'
         const feature = f.feature || f.name || 'Clinical Signal'
         const importance = parseFloat(f.importance ?? f.weight ?? 0)
-        const barWidth = maxImp > 0 ? Math.round((importance / maxImp) * 100) : importance
-        const colors = modColor(source)
+        const tone = modTone(source)
         const Icon = modIcon(source)
         const isOpen = expanded === idx
 
         return (
-          <Motion.div
+          <MotionVStack
             key={idx}
             role="button"
             tabIndex={0}
@@ -169,82 +183,90 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
                 setExpanded(isOpen ? null : idx)
               }
             }}
-            initial={{ opacity: 0, y: 8 }}
+            initial={reduced ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: idx * 0.04, duration: 0.3 }}
-            className={`rounded-xl border overflow-hidden cursor-pointer transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isOpen ? `${colors.bg} ${colors.border}` : 'bg-background/50 border-border hover:border-border'}`}
+            transition={{ delay: reduced ? 0 : idx * 0.04, duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
             onClick={() => setExpanded(isOpen ? null : idx)}
+            gap={0}
+            className={`cursor-pointer overflow-hidden rounded-xl border ${interactionMotion} focus-visible:outline-2 focus-visible:outline-accent ${
+              isOpen ? `${tone.chip}` : 'border-border bg-surface hover:border-border-strong'
+            }`}
           >
             {/* Row header */}
-            <div className="flex items-center gap-3 px-4 py-3">
-              {/* Icon */}
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${colors.bg} border ${colors.border}`}>
-                <Icon size={14} style={{ color: colors.hex }} />
-              </div>
+            <HStack gap={3} padding={4}>
+              <VStack
+                gap={0}
+                hAlign="center"
+                vAlign="center"
+                className={`h-8 w-8 shrink-0 rounded-lg border ${tone.chip}`}
+              >
+                <Icon size={14} aria-hidden="true" />
+              </VStack>
 
-              {/* Label + bar */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-xs font-bold text-foreground truncate">{feature}</span>
-                  <div className="flex items-center gap-1.5 shrink-0">
+              <VStack gap={0} className="min-w-0 flex-1">
+                <HStack gap={2} justify="between" wrap="wrap" className="mb-1.5">
+                  <Text type="supporting" className="truncate font-semibold text-foreground">{feature}</Text>
+                  <HStack gap={1.5} className="shrink-0">
                     <DirectionChip direction={f.direction} />
-                    <span className={`text-xs font-mono font-extrabold ${colors.text}`}>
+                    <Text as="span" className={`font-mono text-xs font-bold ${tone.text}`}>
                       {importance.toFixed(1)}%
-                    </span>
-                  </div>
-                </div>
-                {/* Progress bar */}
-                <div
-                  role="progressbar"
-                  aria-valuenow={Math.round(importance)}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`${feature} contribution: ${importance.toFixed(1)}%`}
-                  className="w-full bg-border rounded-full h-1.5 overflow-hidden"
-                >
-                  <Motion.div
-                    className={`h-full ${colors.bar} rounded-full`}
-                    initial={{ width: 0 }}
-                    animate={{ width: `${barWidth}%` }}
-                    transition={{ delay: idx * 0.04 + 0.1, duration: 0.6, ease: 'easeOut' }}
-                  />
-                </div>
-                <span className={`text-[10px] font-semibold ${colors.text} opacity-70 mt-0.5 block`}>{source}</span>
-              </div>
+                    </Text>
+                  </HStack>
+                </HStack>
+                <AstryxProgressBar
+                  label={`${feature} contribution: ${importance.toFixed(1)}%`}
+                  value={importance}
+                  max={maxImp > 0 ? maxImp : 100}
+                  isLabelHidden
+                  variant={tone.bar}
+                />
+                <Text as="span" className={`mt-0.5 text-xs font-semibold ${tone.text}`}>{source}</Text>
+              </VStack>
 
-              {/* Expand arrow */}
-              <Motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
-                <ChevronDown size={14} className="text-foreground-muted shrink-0" />
-              </Motion.div>
-            </div>
+              <MotionVStack
+                gap={0}
+                animate={{ rotate: isOpen ? 180 : 0 }}
+                transition={{ duration: reduced ? 0 : 0.2, ease: 'easeOut' }}
+                className="shrink-0 text-muted"
+              >
+                <ChevronDown size={14} aria-hidden="true" />
+              </MotionVStack>
+            </HStack>
 
             {/* Expanded rationale */}
             <AnimatePresence>
               {isOpen && (
-                <Motion.div
-                  initial={{ height: 0, opacity: 0 }}
+                <MotionVStack
+                  gap={0}
+                  initial={reduced ? false : { height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.22 }}
+                  transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }}
                   className="overflow-hidden"
                 >
-                  <div className={`px-4 pb-4 pt-1 border-t ${colors.border}`}>
-                    <p className="text-[11px] text-foreground leading-relaxed font-medium">
+                  <VStack
+                    gap={0}
+                    paddingInline={4}
+                    paddingBlockStart={1}
+                    paddingBlockEnd={4}
+                    className={`border-t ${tone.border}`}
+                  >
+                    <Text type="supporting" className="leading-relaxed text-foreground">
                       {f.rationale || 'This feature contributed to the final diagnostic assessment based on its measured deviation from normative reference values.'}
-                    </p>
+                    </Text>
                     {f.value !== undefined && f.value !== null && (
-                      <div className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${colors.bg} ${colors.text} border ${colors.border}`}>
-                        <Zap size={9} /> Observed Value: {String(f.value)}
-                      </div>
+                      <Text as="span" className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-xs font-bold ${tone.chip}`}>
+                        <Zap size={9} aria-hidden="true" /> Observed Value: {String(f.value)}
+                      </Text>
                     )}
-                  </div>
-                </Motion.div>
+                  </VStack>
+                </MotionVStack>
               )}
             </AnimatePresence>
-          </Motion.div>
+          </MotionVStack>
         )
       })}
-    </div>
+    </VStack>
   )
 }
 
@@ -265,12 +287,14 @@ function GradCAMPanel({ mri }) {
   const stage = mri?.stage || 'Unknown'
   const confidence = parseFloat(mri?.confidence || 0)
 
+  /* Labelled token swatches replace the decorative rainbow heat-scale; the
+     real heatmap images and their native colors are left untouched. */
   const colorLegend = [
-    { color: '#ef4444', label: 'High Activation', desc: 'Strongest influence on model decision' },
-    { color: '#f97316', label: 'Moderate-High', desc: 'Significant activation region' },
-    { color: '#eab308', label: 'Moderate', desc: 'Secondary influence area' },
-    { color: '#22c55e', label: 'Low', desc: 'Minimal influence' },
-    { color: '#3b82f6', label: 'Inactive', desc: 'No decision influence' },
+    { tone: 'bg-danger', label: 'High Activation', desc: 'Strongest influence on model decision' },
+    { tone: 'bg-warning', label: 'Moderate-High', desc: 'Significant activation region' },
+    { tone: 'bg-warning/60', label: 'Moderate', desc: 'Secondary influence area' },
+    { tone: 'bg-accent', label: 'Low', desc: 'Minimal influence' },
+    { tone: 'bg-border', label: 'Inactive', desc: 'No decision influence' },
   ]
 
   const VIEW_MODES = interactive
@@ -282,51 +306,61 @@ function GradCAMPanel({ mri }) {
     : []
 
   return (
-    <div className="space-y-4">
+    <VStack gap={4}>
       {gradcamImage ? (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Grid columns={{ minWidth: 320, max: 3 }} gap={4}>
           {/* Heatmap Image */}
-          <div className="sm:col-span-2">
-            <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-              <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider flex items-center gap-1.5">
-                <Eye size={11} className="text-indigo-400" /> Grad-CAM Activation Overlay
-              </p>
+          <VStack gap={2} className="sm:col-span-2">
+            <HStack gap={2} justify="between" wrap="wrap">
+              <HStack gap={1.5}>
+                <Eye size={11} aria-hidden="true" className="text-accent" />
+                <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+                  Grad-CAM Activation Overlay
+                </Text>
+              </HStack>
               {interactive && (
-                <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-surface border border-border" role="group" aria-label="Grad-CAM view mode">
+                <HStack
+                  gap={0.5}
+                  padding={0.5}
+                  role="group"
+                  aria-label="Grad-CAM view mode"
+                  className="rounded-lg border border-border bg-surface"
+                >
                   {VIEW_MODES.map((m) => (
-                    <button
+                    <AstryxButton
                       key={m.id}
-                      type="button"
-                      onClick={() => setView(m.id)}
+                      label={m.label}
+                      size="sm"
+                      variant={view === m.id ? 'primary' : 'ghost'}
                       aria-pressed={view === m.id}
-                      className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-colors min-h-[30px] focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                        view === m.id
-                          ? 'bg-indigo-500 text-white shadow-xs'
-                          : 'text-foreground-muted hover:text-foreground'
-                      }`}
-                    >
-                      {m.label}
-                    </button>
+                      onClick={() => setView(m.id)}
+                    />
                   ))}
-                </div>
+                </HStack>
               )}
-            </div>
+            </HStack>
 
-            <div className="relative rounded-2xl overflow-hidden border border-indigo-500/30 bg-black group">
+            <VStack
+              gap={0}
+              hAlign="center"
+              vAlign="center"
+              className="relative overflow-hidden rounded-xl border border-border bg-surface"
+            >
               {interactive && view !== 'heatmap' && (
                 <img
                   src={`data:image/png;base64,${originalImage}`}
                   alt="Original MRI scan"
-                  className="w-full object-contain max-h-72"
+                  className="max-h-72 w-full object-contain"
                 />
               )}
+              {/* Genuine dynamic image opacity: the heat layer tracks the slider. */}
               {interactive && view !== 'original' && (
                 <img
                   src={`data:image/png;base64,${heatmapLayer}`}
                   alt="Grad-CAM activation heatmap layer"
                   className={view === 'overlay'
-                    ? 'absolute inset-0 w-full h-full object-contain'
-                    : 'w-full object-contain max-h-72'}
+                    ? 'absolute inset-0 h-full w-full object-contain'
+                    : 'max-h-72 w-full object-contain'}
                   style={view === 'overlay' ? { opacity: opacity / 100 } : undefined}
                 />
               )}
@@ -334,17 +368,21 @@ function GradCAMPanel({ mri }) {
                 <img
                   src={`data:image/png;base64,${gradcamImage}`}
                   alt="Grad-CAM brain activation heatmap"
-                  className="w-full object-contain max-h-72 transform group-hover:scale-[1.02] transition-transform duration-500"
+                  className="max-h-72 w-full object-contain"
                 />
               )}
 
               {/* Opacity slider (overlay mode only) */}
               {interactive && view === 'overlay' && (
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 to-transparent px-4 pb-3.5 pt-8">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-[10px] font-bold text-white/80 uppercase tracking-wider shrink-0">
+                <VStack
+                  gap={2}
+                  padding={3}
+                  className="absolute inset-x-0 bottom-0 border-t border-border bg-card/95"
+                >
+                  <HStack gap={2}>
+                    <Text type="label" weight="semibold" className="shrink-0 uppercase tracking-wider text-muted">
                       Heat intensity
-                    </span>
+                    </Text>
                     <input
                       type="range"
                       min="0"
@@ -352,98 +390,119 @@ function GradCAMPanel({ mri }) {
                       value={opacity}
                       aria-label="Heatmap overlay opacity"
                       onChange={(e) => setOpacity(Number(e.target.value))}
-                      className="flex-1 h-1.5 accent-indigo-400 cursor-pointer"
+                      className="h-1.5 w-full cursor-pointer accent-accent"
                     />
-                    <span className="text-[10px] font-mono font-bold text-indigo-300 w-9 text-right">
+                    <Text as="span" className="w-9 shrink-0 text-right font-mono text-xs font-bold text-accent">
                       {opacity}%
-                    </span>
-                  </div>
-                </div>
+                    </Text>
+                  </HStack>
+                </VStack>
               )}
 
               {/* Badges overlay */}
-              <div className="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/70 text-indigo-300 border border-indigo-500/40 backdrop-blur-sm">
+              <VStack gap={1} className="absolute left-3 top-3">
+                <Text as="span" className="rounded-full border border-border bg-card/95 px-2 py-0.5 text-xs font-semibold text-accent">
                   {mri?.model || 'ResNet-50'} · Layer4
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/70 text-emerald-300 border border-emerald-500/40 backdrop-blur-sm">
+                </Text>
+                <Text as="span" className="rounded-full border border-border bg-card/95 px-2 py-0.5 text-xs font-semibold text-success">
                   {confidence.toFixed(1)}% Confidence
-                </span>
-              </div>
+                </Text>
+              </VStack>
               {(!interactive || view !== 'overlay') && (
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-3 pb-3 pt-6">
-                  <p className="text-[11px] font-semibold text-white/90">Prediction: <span className="text-indigo-300">{stage}</span></p>
-                </div>
+                <HStack
+                  gap={1}
+                  paddingInline={3}
+                  paddingBlock={2}
+                  className="absolute inset-x-0 bottom-0 border-t border-border bg-card/95"
+                >
+                  <Text type="supporting" className="font-semibold text-foreground">Prediction: </Text>
+                  <Text as="span" className="text-accent">{stage}</Text>
+                </HStack>
               )}
-            </div>
-          </div>
+            </VStack>
+          </VStack>
 
           {/* Color Legend + Explanation */}
-          <div className="space-y-3">
-            <div>
-              <p className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider mb-2">Activation Legend</p>
-              <div className="space-y-1.5">
-                {colorLegend.map(item => (
-                  <div key={item.label} className="flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 rounded-sm shrink-0" style={{ backgroundColor: item.color }} />
-                    <div className="min-w-0">
-                      <span className="text-[11px] font-bold text-foreground block">{item.label}</span>
-                      <span className="text-[10px] text-foreground-muted truncate block">{item.desc}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <VStack gap={3}>
+            <VStack gap={1.5}>
+              <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+                Activation Legend
+              </Text>
+              {colorLegend.map(item => (
+                <HStack key={item.label} gap={2}>
+                  <VStack gap={0} className={`h-3.5 w-3.5 shrink-0 rounded-sm border border-border ${item.tone}`} />
+                  <VStack gap={0} className="min-w-0">
+                    <Text as="span" className="block text-xs font-semibold text-foreground">{item.label}</Text>
+                    <Text as="span" className="block truncate text-xs text-muted">{item.desc}</Text>
+                  </VStack>
+                </HStack>
+              ))}
+            </VStack>
 
-            <div className="p-3 rounded-xl border border-border bg-background/60 space-y-1.5">
-              <p className="text-[10px] font-bold text-foreground uppercase tracking-wider flex items-center gap-1">
-                <Info size={10} className="text-indigo-400" /> How to Read This
-              </p>
-              <p className="text-[11px] text-foreground-muted leading-relaxed">{explanation}</p>
+            <VStack gap={1.5} padding={3} className="rounded-xl border border-border bg-surface">
+              <HStack gap={1}>
+                <Info size={10} aria-hidden="true" className="text-accent" />
+                <Text type="label" weight="semibold" className="uppercase tracking-wider text-foreground">
+                  How to Read This
+                </Text>
+              </HStack>
+              <Text type="supporting" className="leading-relaxed text-muted">{explanation}</Text>
               {interactive && (
-                <p className="text-[11px] text-foreground-muted leading-relaxed">
+                <Text type="supporting" className="leading-relaxed text-muted">
                   Switch between Overlay, Heatmap and Original, and drag the heat-intensity slider to inspect how much the model relied on each region.
-                </p>
+                </Text>
               )}
-            </div>
+            </VStack>
 
             {/* Anatomical Context Reference */}
-            <div className="p-3 rounded-xl border border-indigo-500/20 bg-indigo-500/5 space-y-2">
-              <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
-                <Brain size={12} /> Anatomical Regions of Clinical Interest
-              </p>
-              <div className="space-y-1.5 text-[11px] text-foreground-muted leading-relaxed">
-                <p><strong className="text-foreground">Hippocampus & Medial Temporal:</strong> Primary center for memory consolidation. High activation indicates focal atrophy patterns.</p>
-                <p><strong className="text-foreground">Lateral Ventricles:</strong> Fluid spaces that enlarge compensatory to surrounding gray matter changes.</p>
-                <p><strong className="text-foreground">Temporoparietal Cortex:</strong> Governs word retrieval, language fluency, and spatial reasoning.</p>
-              </div>
-            </div>
-          </div>
-        </div>
+            <VStack gap={2} padding={3} className="rounded-xl border border-border bg-surface">
+              <HStack gap={1.5}>
+                <Brain size={12} aria-hidden="true" className="text-accent" />
+                <Text type="label" weight="semibold" className="uppercase tracking-wider text-accent">
+                  Anatomical Regions of Clinical Interest
+                </Text>
+              </HStack>
+              <VStack gap={1.5}>
+                <Text type="supporting" className="leading-relaxed text-muted">
+                  <Text as="span" weight="bold" className="text-foreground">Hippocampus &amp; Medial Temporal:</Text> Primary center for memory consolidation. High activation indicates focal atrophy patterns.
+                </Text>
+                <Text type="supporting" className="leading-relaxed text-muted">
+                  <Text as="span" weight="bold" className="text-foreground">Lateral Ventricles:</Text> Fluid spaces that enlarge compensatory to surrounding gray matter changes.
+                </Text>
+                <Text type="supporting" className="leading-relaxed text-muted">
+                  <Text as="span" weight="bold" className="text-foreground">Temporoparietal Cortex:</Text> Governs word retrieval, language fluency, and spatial reasoning.
+                </Text>
+              </VStack>
+            </VStack>
+          </VStack>
+        </Grid>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-3 p-8 rounded-xl border border-border bg-background/40 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center">
-            <Brain size={24} className="text-indigo-400" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-foreground">Grad-CAM Not Available</p>
-            <p className="text-xs text-foreground-muted mt-1 max-w-xs">
+        <VStack gap={3} hAlign="center" vAlign="center" padding={8} className="rounded-xl border border-border bg-surface text-center">
+          <VStack gap={0} hAlign="center" vAlign="center" className="h-14 w-14 rounded-2xl border border-border bg-surface text-accent">
+            <Brain size={24} aria-hidden="true" />
+          </VStack>
+          <VStack gap={0}>
+            <Text type="body" weight="semibold" className="text-foreground">Grad-CAM Not Available</Text>
+            <Text type="supporting" className="mt-1 max-w-xs text-muted">
               Grad-CAM heatmap is generated only when an MRI image is uploaded. Upload a brain scan in the analysis to see which brain regions the model focused on.
-            </p>
-          </div>
-        </div>
+            </Text>
+          </VStack>
+        </VStack>
       )}
 
       {/* Decision Summary from model */}
       {mri?.decision_summary && (
-        <div className="p-3.5 rounded-xl border border-indigo-500/20 bg-indigo-500/5 space-y-1">
-          <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles size={10} /> Model Decision Summary
-          </p>
-          <p className="text-xs text-foreground leading-relaxed font-medium">{mri.decision_summary}</p>
-        </div>
+        <VStack gap={1} padding={3} className="rounded-xl border border-border bg-surface">
+          <HStack gap={1.5}>
+            <Sparkles size={10} aria-hidden="true" className="text-accent" />
+            <Text type="label" weight="semibold" className="uppercase tracking-wider text-accent">
+              Model Decision Summary
+            </Text>
+          </HStack>
+          <Text type="supporting" className="leading-relaxed text-foreground">{mri.decision_summary}</Text>
+        </VStack>
       )}
-    </div>
+    </VStack>
   )
 }
 
@@ -459,6 +518,7 @@ function extractText(val) {
 }
 
 function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
+  const reduced = useReducedMotionPref()
   const steps = []
 
   // Step 1: MRI
@@ -468,10 +528,7 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
       num: 1,
       label: 'MRI Classifier Output',
       icon: Brain,
-      color: '#6366f1',
-      colorClass: 'text-indigo-400',
-      borderClass: 'border-indigo-500/20',
-      bgClass: 'bg-indigo-500/5',
+      tone: 'text-accent',
       text: extractText(mriExp),
     })
   }
@@ -483,10 +540,7 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
       num: 2,
       label: 'Cognitive Screening Composite',
       icon: Activity,
-      color: '#06b6d4',
-      colorClass: 'text-cyan-400',
-      borderClass: 'border-cyan-500/20',
-      bgClass: 'bg-cyan-500/5',
+      tone: 'text-info',
       text: extractText(cogExp),
     })
   }
@@ -499,10 +553,7 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
       num: 3,
       label: isSpeechFused ? 'Speech NLP & Acoustic Biomarkers (Fused)' : 'Speech & Language Analysis',
       icon: MessageSquare,
-      color: '#a855f7',
-      colorClass: 'text-purple-400',
-      borderClass: 'border-purple-500/20',
-      bgClass: 'bg-purple-500/5',
+      tone: 'text-warning',
       text: extractText(speechExp),
     })
   }
@@ -514,10 +565,7 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
       num: 4,
       label: 'Clinical Risk Factors',
       icon: HeartPulse,
-      color: '#f43f5e',
-      colorClass: 'text-rose-400',
-      borderClass: 'border-rose-500/20',
-      bgClass: 'bg-rose-500/5',
+      tone: 'text-risk-high',
       text: riskExp,
     })
   } else if (Array.isArray(riskExp) && riskExp.length > 0) {
@@ -525,10 +573,7 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
       num: 4,
       label: 'Clinical Risk Factors',
       icon: HeartPulse,
-      color: '#f43f5e',
-      colorClass: 'text-rose-400',
-      borderClass: 'border-rose-500/20',
-      bgClass: 'bg-rose-500/5',
+      tone: 'text-risk-high',
       text: `${riskExp.length} clinical risk factor(s) assessed: ${riskExp.slice(0, 3).join(', ')}${riskExp.length > 3 ? ', and more' : ''}.`,
     })
   } else if (riskExp && typeof riskExp === 'object') {
@@ -536,10 +581,7 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
       num: 4,
       label: 'Clinical Risk Factors',
       icon: HeartPulse,
-      color: '#f43f5e',
-      colorClass: 'text-rose-400',
-      borderClass: 'border-rose-500/20',
-      bgClass: 'bg-rose-500/5',
+      tone: 'text-risk-high',
       text: extractText(riskExp),
     })
   }
@@ -551,10 +593,7 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
       num: steps.length + 1,
       label: 'Hybrid Multimodal Fusion',
       icon: Sparkles,
-      color: '#10b981',
-      colorClass: 'text-emerald-400',
-      borderClass: 'border-emerald-500/20',
-      bgClass: 'bg-emerald-500/5',
+      tone: 'text-success',
       text: fusion?.summary || extractText(fusionExp) || 'Hybrid attentive evidential fusion consensus reached across active modalities.',
     })
   }
@@ -566,92 +605,106 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
 
   if (steps.length === 0 && !overallExp) {
     return (
-      <div className="flex items-center gap-2 p-4 rounded-xl border border-border bg-background/50 text-foreground-muted text-xs">
-        <Info size={14} className="shrink-0 text-indigo-400" />
-        Decision narrative not available. Run the full multimodal analysis to generate a step-by-step explanation.
-      </div>
+      <HStack gap={2} padding={4} className="rounded-xl border border-border bg-surface text-muted">
+        <Info size={14} aria-hidden="true" className="shrink-0 text-accent" />
+        <Text type="supporting">Decision narrative not available. Run the full multimodal analysis to generate a step-by-step explanation.</Text>
+      </HStack>
     )
   }
 
   return (
-    <div className="space-y-3">
+    <VStack gap={3}>
       {/* Overall Verdict */}
       {(finalStage || overallExp) && (
-        <Motion.div
-          initial={{ opacity: 0, y: 6 }}
+        <MotionVStack
+          gap={1.5}
+          padding={4}
+          initial={reduced ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-1.5"
+          transition={{ duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
+          className="rounded-xl border border-success/20 bg-success/5"
         >
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-              <CheckCircle2 size={11} /> Backend Output
-            </p>
+          <HStack gap={2} justify="between" wrap="wrap">
+            <HStack gap={1.5}>
+              <CheckCircle2 size={11} aria-hidden="true" />
+              <Text type="label" weight="semibold" className="uppercase tracking-wider text-success">
+                Backend Output
+              </Text>
+            </HStack>
             {finalStage && (
-              <span className="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <Text as="span" className="rounded-full border border-success/20 bg-success/10 px-2 py-0.5 font-mono text-xs font-bold text-success">
                 {finalStage} · {finalConf.toFixed(1)}% confidence
-              </span>
+              </Text>
             )}
-          </div>
-          <p className="text-xs text-foreground leading-relaxed font-medium">
+          </HStack>
+          <Text type="supporting" className="leading-relaxed text-foreground">
             {overallExp || aiExplanation?.summary || `The multimodal analysis reached a consensus of ${finalStage} with ${finalConf.toFixed(1)}% confidence.`}
-          </p>
-        </Motion.div>
+          </Text>
+        </MotionVStack>
       )}
 
       {/* Step-by-step reasoning */}
       {steps.map((step, idx) => {
         const Icon = step.icon
         return (
-          <Motion.div
+          <MotionVStack
             key={idx}
-            initial={{ opacity: 0, x: -8 }}
+            gap={0}
+            padding={3}
+            initial={reduced ? false : { opacity: 0, x: -8 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: idx * 0.06, duration: 0.3 }}
-            className={`p-3.5 rounded-xl border ${step.borderClass} ${step.bgClass}`}
+            transition={{ delay: reduced ? 0 : idx * 0.06, duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
+            className="rounded-xl border border-border bg-surface"
           >
-            <div className="flex items-start gap-3">
-              {/* Step number + icon */}
-              <div className="flex flex-col items-center shrink-0">
-                <div
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-extrabold"
-                  style={{ background: `${step.color}1A`, border: `1px solid ${step.color}30`, color: step.color }}
+            <HStack gap={3} align="start">
+              <VStack gap={0} className="shrink-0 items-center">
+                <VStack
+                  gap={0}
+                  hAlign="center"
+                  vAlign="center"
+                  className={`h-7 w-7 rounded-lg border border-border bg-surface text-xs font-bold ${step.tone}`}
                 >
                   {step.num}
-                </div>
+                </VStack>
                 {idx < steps.length - 1 && (
-                  <div className="w-px flex-1 mt-1.5 bg-border min-h-[16px]" />
+                  <Divider orientation="vertical" variant="subtle" className="w-px flex-1" />
                 )}
-              </div>
+              </VStack>
 
-              <div className="flex-1 min-w-0 pb-1">
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Icon size={12} style={{ color: step.color }} />
-                  <span className={`text-[11px] font-bold uppercase tracking-wide ${step.colorClass}`}>{step.label}</span>
-                </div>
-                <p className="text-xs text-foreground leading-relaxed">{extractText(step.text)}</p>
-              </div>
-            </div>
-          </Motion.div>
+              <VStack gap={1} className="min-w-0 flex-1 pb-1">
+                <HStack gap={1.5}>
+                  <Icon size={12} aria-hidden="true" className={step.tone} />
+                  <Text type="label" weight="semibold" className={`uppercase tracking-wide ${step.tone}`}>{step.label}</Text>
+                </HStack>
+                <Text type="supporting" className="leading-relaxed text-foreground">{extractText(step.text)}</Text>
+              </VStack>
+            </HStack>
+          </MotionVStack>
         )
       })}
 
       {/* Key Indicators */}
       {Array.isArray(aiExplanation?.key_indicators) && aiExplanation.key_indicators.length > 0 && (
-        <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5">
-          <p className="text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <AlertTriangle size={10} /> Key Clinical Indicators
-          </p>
-          <ul className="space-y-1">
+        <VStack gap={2} padding={3} className="rounded-xl border border-warning/20 bg-warning/5">
+          <HStack gap={1.5}>
+            <AlertTriangle size={10} aria-hidden="true" className="text-warning" />
+            <Text type="label" weight="semibold" className="uppercase tracking-wider text-warning">
+              Key Clinical Indicators
+            </Text>
+          </HStack>
+          <VStack as="ul" gap={1}>
             {aiExplanation.key_indicators.slice(0, 6).map((indicator, i) => (
-              <li key={i} className="flex items-start gap-1.5 text-xs text-foreground">
-                <ArrowRight size={10} className="text-amber-400 shrink-0 mt-0.5" />
-                {typeof indicator === 'string' ? indicator : JSON.stringify(indicator)}
-              </li>
+              <HStack as="li" key={i} gap={1.5} align="start">
+                <ArrowRight size={10} aria-hidden="true" className="mt-0.5 shrink-0 text-warning" />
+                <Text type="supporting" className="text-foreground">
+                  {typeof indicator === 'string' ? indicator : JSON.stringify(indicator)}
+                </Text>
+              </HStack>
             ))}
-          </ul>
-        </div>
+          </VStack>
+        </VStack>
       )}
-    </div>
+    </VStack>
   )
 }
 
@@ -665,59 +718,68 @@ const SECTIONS = [
 
 export default function XAIPanel({ aiExplanation, mri, fusion, results = {} }) {
   const [activeSection, setActiveSection] = useState('attribution')
+  const reduced = useReducedMotionPref()
 
   const featureAttribution = aiExplanation?.feature_attribution
 
   return (
-    <div className="space-y-5">
+    <VStack gap={5}>
       {/* Header */}
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center shrink-0">
-          <Sparkles size={18} className="text-violet-400" />
-        </div>
-        <div>
-          <h3 className="text-sm font-extrabold text-foreground">Diagnostic Explainability & Provenance</h3>
-          <p className="text-xs text-foreground-muted mt-0.5">
+      <HStack gap={3} align="start">
+        <VStack
+          gap={0}
+          hAlign="center"
+          vAlign="center"
+          className="h-10 w-10 shrink-0 rounded-xl border border-border bg-accent/10 text-accent"
+        >
+          <Sparkles size={18} aria-hidden="true" />
+        </VStack>
+        <VStack gap={0.5}>
+          <Heading level={3} className="font-editorial text-lg text-foreground">
+            Diagnostic Explainability &amp; Provenance
+          </Heading>
+          <Text type="supporting" className="text-muted">
             Hybrid multimodal fusion weights, Grad-CAM visual attention, and clinical decision narrative.
-          </p>
-        </div>
-      </div>
+          </Text>
+        </VStack>
+      </HStack>
 
       {/* Section selector tabs */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2" role="group" aria-label="Explainability sections">
+      <Grid columns={{ minWidth: 200, max: 3 }} gap={2} role="group" aria-label="Explainability sections">
         {SECTIONS.map(s => {
           const Icon = s.icon
           const isActive = activeSection === s.id
           return (
-            <button
+            <AstryxButton
               key={s.id}
+              label={s.label}
               type="button"
+              variant={isActive ? 'primary' : 'secondary'}
               aria-pressed={isActive}
               onClick={() => setActiveSection(s.id)}
-              className={`flex items-start gap-2.5 p-3 rounded-xl border text-left transition-all cursor-pointer min-h-[44px] focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
-                isActive
-                  ? 'bg-violet-500/10 border-violet-500/30 shadow-sm'
-                  : 'bg-background/50 border-border hover:border-border hover:bg-surface-hover'
-              }`}
+              className="h-auto w-full justify-start py-2 text-left"
             >
-              <Icon size={16} className={isActive ? 'text-violet-400 shrink-0 mt-0.5' : 'text-foreground-muted shrink-0 mt-0.5'} />
-              <div>
-                <p className={`text-xs font-bold ${isActive ? 'text-violet-300' : 'text-foreground'}`}>{s.label}</p>
-                <p className="text-[10px] text-foreground-muted">{s.desc}</p>
-              </div>
-            </button>
+              <Text as="span" className="flex w-full items-start gap-3">
+                <Icon size={16} aria-hidden="true" className={`mt-0.5 shrink-0 ${isActive ? '' : 'text-muted'}`} />
+                <Text as="span" className="flex min-w-0 flex-col gap-0.5">
+                  <Text as="span" type="supporting" weight="semibold" className={isActive ? '' : 'text-foreground'}>{s.label}</Text>
+                  <Text as="span" type="supporting" className="text-muted">{s.desc}</Text>
+                </Text>
+              </Text>
+            </AstryxButton>
           )
         })}
-      </div>
+      </Grid>
 
       {/* Section content */}
       <AnimatePresence mode="wait">
-        <Motion.div
+        <MotionVStack
           key={activeSection}
-          initial={{ opacity: 0, y: 10 }}
+          gap={0}
+          initial={reduced ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.25 }}
+          transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }}
         >
           {activeSection === 'attribution' && (
             <FactorAttributionPanel
@@ -737,24 +799,24 @@ export default function XAIPanel({ aiExplanation, mri, fusion, results = {} }) {
               fusion={fusion}
             />
           )}
-        </Motion.div>
+        </MotionVStack>
       </AnimatePresence>
 
       {/* Data quality notice */}
       {aiExplanation?.data_quality && (
-        <div className="flex items-start gap-2 p-3 rounded-xl border border-border bg-background/40">
-          <Info size={12} className="text-foreground-muted shrink-0 mt-0.5" />
-          <p className="text-[10px] text-foreground-muted leading-relaxed">
-            <strong className="font-semibold text-foreground">Data Quality:</strong>{' '}
+        <HStack gap={2} align="start" padding={3} className="rounded-xl border border-border bg-surface">
+          <Info size={12} aria-hidden="true" className="mt-0.5 shrink-0 text-muted" />
+          <Text type="supporting" className="leading-relaxed text-muted">
+            <Text as="span" weight="semibold" className="text-foreground">Data Quality:</Text>{' '}
             {typeof aiExplanation.data_quality === 'string'
               ? aiExplanation.data_quality
               : Object.entries(aiExplanation.data_quality)
                   .map(([k, v]) => `${k}: ${v}`)
                   .join(' · ')
             }
-          </p>
-        </div>
+          </Text>
+        </HStack>
       )}
-    </div>
+    </VStack>
   )
 }

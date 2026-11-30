@@ -1,6 +1,11 @@
 import React from 'react'
 import { Section, DataRow } from '../ResultSection'
 import { HeartPulse } from 'lucide-react'
+import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { ProgressBar as AstryxProgressBar } from '@astryxdesign/core/ProgressBar'
 
 export function RiskResults({ risk }) {
   if (!risk || Object.keys(risk).length === 0) return null
@@ -8,52 +13,70 @@ export function RiskResults({ risk }) {
   const hasScore = factorsAssessed > 0 && risk.overall_risk_score != null
   const riskScore = hasScore ? Number(risk.overall_risk_score) : null
   const scoreColor = riskScore == null
-    ? 'text-foreground-muted'
+    ? 'text-muted'
     : riskScore < 30
-      ? 'text-emerald-500 dark:text-emerald-400'
+      ? 'text-risk-low'
       : riskScore < 65
-        ? 'text-amber-500 dark:text-amber-400'
-        : 'text-rose-500 dark:text-rose-400'
+        ? 'text-risk-moderate'
+        : 'text-risk-high'
+  const scoreVariant = riskScore == null
+    ? 'neutral'
+    : riskScore < 30
+      ? 'success'
+      : riskScore < 65
+        ? 'warning'
+        : 'error'
 
   const categoryLabel = hasScore ? (risk.risk_category || risk.risk_label || 'Not available') : 'Not assessed'
   const categoryColor = categoryLabel.toLowerCase().includes('low') || categoryLabel.toLowerCase().includes('normal')
-    ? '#10b981'
+    ? 'text-risk-low'
     : categoryLabel.toLowerCase().includes('high')
-      ? '#ef4444'
-      : '#f59e0b'
+      ? 'text-risk-high'
+      : 'text-risk-moderate'
 
   return (
-    <Section icon={HeartPulse} title="Risk Factor Profile" color="#ef4444" defaultOpen={true}>
-      <div className="space-y-4">
-        <div className="p-4.5 rounded-xl bg-surface border border-border/80 space-y-3 text-base">
-          <div className="flex justify-between items-center font-bold">
-            <span className="text-foreground text-base">Rule-based factor score</span>
-            <span className={`font-extrabold text-base ${scoreColor}`}>
+    <Section icon={HeartPulse} title="Risk Factor Profile" color="text-danger" defaultOpen={true}>
+      <VStack gap={4}>
+        <VStack gap={3} padding={4} className="rounded-xl border border-border bg-surface">
+          <HStack gap={3} justify="between" wrap="wrap">
+            <Text type="body" weight="semibold" className="text-foreground">Rule-based factor score</Text>
+            <Text as="span" className={`font-mono text-base font-bold ${scoreColor}`}>
               {riskScore == null ? 'Not assessed' : `${riskScore}/100`}
-            </span>
-          </div>
-          <div className="w-full bg-background h-3.5 rounded-full overflow-hidden border border-border/60">
-            <div className="h-full bg-gradient-to-r from-emerald-500 via-amber-500 to-rose-500" style={{ width: `${riskScore ?? 0}%` }} />
-          </div>
-        </div>
+            </Text>
+          </HStack>
+          <AstryxProgressBar
+            label="Rule-based factor score"
+            value={riskScore ?? 0}
+            isLabelHidden
+            variant={scoreVariant}
+          />
+        </VStack>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
+        <Grid columns={{ minWidth: 180, max: 2 }} gap={3}>
           <DataRow label="Risk category" value={categoryLabel} color={categoryColor} />
-        </div>
+        </Grid>
 
         {risk.contributing_factors?.length > 0 && (
-          <div className="mt-4 space-y-2.5">
-            <p className="text-xs font-extrabold text-foreground-muted uppercase tracking-wider">Contributing factors</p>
-            <div className="flex flex-wrap gap-2">
+          <VStack gap={2}>
+            <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+              Contributing factors
+            </Text>
+            <HStack gap={2} wrap="wrap">
               {risk.contributing_factors.map(f => (
-                <span key={f} className="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-rose-500/10 text-rose-300 border border-rose-500/20">
-                  {f}
-                </span>
+                <VStack
+                  key={f}
+                  gap={0}
+                  paddingInline={3}
+                  paddingBlock={1.5}
+                  className="rounded-lg border border-risk-high-border bg-risk-high-bg"
+                >
+                  <Text type="supporting" className="font-semibold text-risk-high">{f}</Text>
+                </VStack>
               ))}
-            </div>
-          </div>
+            </HStack>
+          </VStack>
         )}
-      </div>
+      </VStack>
     </Section>
   )
 }

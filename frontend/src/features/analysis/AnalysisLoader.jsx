@@ -1,9 +1,22 @@
 import React, { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Brain, Loader2 } from 'lucide-react'
-import GlassCard from '../../shared/components/ui/GlassCard'
+import { Brain, Check } from 'lucide-react'
+import { Card as AstryxCard } from '@astryxdesign/core/Card'
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
+import { Divider } from '@astryxdesign/core/Divider'
+import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
+import { useReducedMotionPref } from '../../shared/motion'
 import { ANALYSIS_STAGE_LABELS } from './api/analysisApi'
-import { useTheme } from '../../providers/ThemeProvider'
+
+/* Motion wrapper around Astryx VStack: layout stays token-driven, motion only
+   supplies the overlay entrance and the honest progress fill. */
+const MotionVStack = motion.create(VStack)
+
+const EASE = [0.16, 1, 0.3, 1]
 
 /**
  * Honest analysis loader.
@@ -15,100 +28,108 @@ import { useTheme } from '../../providers/ThemeProvider'
  * The modality chips reflect the inputs the clinician actually submitted.
  */
 export function AnalysisLoader({ isLoading, patientName = 'Current patient', modalities = [], job = null }) {
-  const { isDark } = useTheme()
+  const reduced = useReducedMotionPref()
   const displayModalities = modalities.length ? modalities : ['Demographics', 'MRI', 'Cognition', 'Speech', 'Risk Factors']
   // Real pipeline position from the background job (stage + 0-100). When the
   // sync fallback is used there is no job — the bar falls back to easing.
   const stageLabel = job?.stage ? (ANALYSIS_STAGE_LABELS[job.stage] || 'Processing') : null
   const pct = typeof job?.progress === 'number' ? Math.min(job.progress, 99) : null
   const headline = stageLabel || 'Analyzing data…'
+  const progressWidth = pct !== null ? `${pct}%` : (isLoading ? '90%' : '100%')
+  const progressTransition = reduced
+    ? { duration: 0 }
+    : pct !== null
+      ? { duration: 0.4, ease: 'easeOut' }
+      : (isLoading ? { duration: 6, ease: 'easeOut' } : { duration: 0.3, ease: 'easeIn' })
 
   return (
     <AnimatePresence>
       {isLoading && (
-        <motion.div
+        <MotionVStack
           key="analysis-loader-overlay"
-          initial={{ opacity: 0 }}
+          gap={0}
+          hAlign="center"
+          vAlign="center"
+          initial={reduced ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.45 } }}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 transition-colors duration-300"
-          style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.85)' : 'rgba(241, 245, 249, 0.72)',
-            backdropFilter: 'blur(16px)',
-          }}
+          exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.22, ease: EASE } }}
+          className="fixed inset-0 z-50 bg-background/95 p-4"
         >
-          <div className="max-w-xl w-full relative z-10">
-            <motion.div
-              initial={{ scale: 0.95, y: 15 }}
-              animate={{ scale: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className="p-8 rounded-3xl bg-slate-900 border border-slate-800 text-white shadow-2xl space-y-6"
-            >
-              {/* Header */}
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-2xl bg-teal-500/15 border border-teal-400/30 flex items-center justify-center text-teal-400">
-                  <Brain size={28} className="animate-pulse" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Loader2 size={14} className="animate-spin text-teal-400" />
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-teal-400">Analysis Engine</span>
-                  </div>
-                  <h2 className="text-xl font-bold tracking-tight text-white mt-0.5">
-                    {headline}
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Processing examination for <span className="font-semibold text-white">{patientName}</span>
-                  </p>
-                </div>
-              </div>
+          <AstryxCard padding={8} elevation="low" className="w-full max-w-xl border border-border bg-card">
+            <VStack gap={6}>
+              <VStack className="h-px w-full bg-accent" gap={0} />
+
+              {/* Editorial heading with a single, quiet progress treatment */}
+              <VStack gap={2}>
+                <HStack gap={2} vAlign="center">
+                  <Brain size={14} className="shrink-0 text-accent" aria-hidden="true" />
+                  <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-accent">
+                    Analysis Engine
+                  </Text>
+                </HStack>
+                <Heading
+                  level={2}
+                  className="font-editorial text-3xl tracking-tight text-foreground"
+                  textWrap="balance"
+                >
+                  {headline}
+                </Heading>
+                <Text type="supporting" color="secondary">
+                  Processing examination for <Text weight="semibold" color="primary">{patientName}</Text>
+                </Text>
+              </VStack>
 
               {/* Progress bar: eases to ~90% while the request is in flight,
                   completes when the real response arrives */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center text-xs font-semibold">
-                  <span className="text-slate-400">Analysis Progress</span>
-                  <span className="text-teal-400 font-mono font-bold flex items-center gap-1.5">
-                    {pct !== null ? `${Math.round(pct)}%` : (
-                      <>
-                        <Loader2 size={11} className="animate-spin" /> in progress
-                      </>
-                    )}
-                  </span>
-                </div>
-                <div className="h-3 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
-                  <motion.div
-                    initial={{ width: '0%' }}
-                    animate={{
-                      // Real percentage when the job reports it; otherwise ease
-                      // to 90% and complete on the actual response.
-                      width: pct !== null ? `${pct}%` : (isLoading ? '90%' : '100%'),
-                    }}
-                    transition={pct !== null ? { duration: 0.4, ease: 'easeOut' } : (isLoading ? { duration: 6, ease: 'easeOut' } : { duration: 0.3, ease: 'easeIn' })}
-                    className="h-full rounded-full bg-gradient-to-r from-teal-500 via-cyan-400 to-emerald-400"
+              <VStack gap={2}>
+                <HStack gap={3} justify="between" vAlign="center">
+                  <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">
+                    Analysis Progress
+                  </Text>
+                  <Text type="code" weight="semibold" className="text-accent">
+                    {pct !== null ? `${Math.round(pct)}%` : 'In progress'}
+                  </Text>
+                </HStack>
+                <VStack
+                  className="h-1 w-full overflow-hidden rounded-full bg-border"
+                  gap={0}
+                  role="progressbar"
+                  aria-label="Analysis progress"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={pct !== null ? Math.round(pct) : undefined}
+                >
+                  <MotionVStack
+                    className="h-full rounded-full bg-accent"
+                    gap={0}
+                    initial={reduced ? false : { width: '0%' }}
+                    animate={{ width: progressWidth }}
+                    transition={progressTransition}
                   />
-                </div>
-              </div>
+                </VStack>
+              </VStack>
+
+              <Divider />
 
               {/* Submitted inputs — factual chips only, no staged step claims */}
-              <GlassCard className="p-4 space-y-2.5 bg-slate-800/40 border-slate-700/60">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+              <VStack gap={3}>
+                <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">
                   Inputs submitted for this assessment
-                </span>
-                <div className="flex flex-wrap gap-1.5">
+                </Text>
+                <Grid columns={{ minWidth: 120, max: 4 }} gap={2}>
                   {displayModalities.map((m) => (
-                    <span
+                    <AstryxBadge
                       key={m}
-                      className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/25"
-                    >
-                      ✓ {m}
-                    </span>
+                      variant="neutral"
+                      icon={<Check size={12} className="text-accent" aria-hidden="true" />}
+                      label={m}
+                    />
                   ))}
-                </div>
-              </GlassCard>
-            </motion.div>
-          </div>
-        </motion.div>
+                </Grid>
+              </VStack>
+            </VStack>
+          </AstryxCard>
+        </MotionVStack>
       )}
     </AnimatePresence>
   )

@@ -5,10 +5,17 @@ import {
   ArrowRight, Star, Plus, CheckCircle, FileUp
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { List, ListItem } from '@astryxdesign/core/List'
+import { Button as AstryxButton } from '@astryxdesign/core/Button'
 import { useAuth } from '../../providers/AuthProvider'
 import { patientsApi } from '../../features/patients/api/patientsApi'
+import { useReducedMotionPref } from '../motion'
 
-// Simple fuzzy matching function using character subsequence matching
+const MotionVStack = motion.create(VStack)
+
 function fuzzyMatch(text, query) {
   if (!text) return false
   if (!query) return true
@@ -27,6 +34,7 @@ function fuzzyMatch(text, query) {
 export default function CommandPalette({ isOpen, onClose }) {
   const navigate = useNavigate()
   const { isAdmin } = useAuth()
+  const reduced = useReducedMotionPref()
   const [query, setQuery] = useState('')
   const [patients, setPatients] = useState([])
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -34,14 +42,12 @@ export default function CommandPalette({ isOpen, onClose }) {
   const [favorites, setFavorites] = useState([])
   const resultsContainerRef = useRef(null)
 
-  // Load favorites & recents on mount/open
   useEffect(() => {
     if (isOpen) {
       // Reset-on-open is intentional.
-       
       setQuery('')
       setSelectedIndex(0)
-      
+
       const storedFavorites = JSON.parse(localStorage.getItem('ns_favorite_commands') || '[]')
       setFavorites(isAdmin ? storedFavorites : storedFavorites.filter(id => id !== 'admin'))
 
@@ -50,7 +56,6 @@ export default function CommandPalette({ isOpen, onClose }) {
         isAdmin ? storedRecents : storedRecents.filter(s => s !== 'System Admin Workstation')
       )
 
-      // Fetch patients using unified service layer
       patientsApi.getAll()
         .then(data => {
           setPatients(data.patients || [])
@@ -61,30 +66,20 @@ export default function CommandPalette({ isOpen, onClose }) {
     }
   }, [isOpen, isAdmin])
 
-  // Save/manage favorites
   const toggleFavorite = (cmdId, e) => {
     e.stopPropagation()
-    let updated
-    if (favorites.includes(cmdId)) {
-      updated = favorites.filter(id => id !== cmdId)
-    } else {
-      updated = [...favorites, cmdId]
-    }
+    const updated = favorites.includes(cmdId)
+      ? favorites.filter(id => id !== cmdId)
+      : [...favorites, cmdId]
     setFavorites(updated)
     localStorage.setItem('ns_favorite_commands', JSON.stringify(updated))
   }
 
-  // Keyboard navigation & keybinds
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault()
-      }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') e.preventDefault()
       if (!isOpen) return
-
-      if (e.key === 'Escape') {
-        onClose()
-      }
+      if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
@@ -103,7 +98,6 @@ export default function CommandPalette({ isOpen, onClose }) {
     { id: 'generate-report', label: 'Generate Clinical Report', category: 'Analysis actions', icon: CheckCircle, path: '/results' }
   ]
 
-  // Combine commands and patients into search items
   const searchItems = useMemo(() => {
     const matchedCommands = COMMANDS.map(cmd => ({
       ...cmd,
@@ -113,12 +107,11 @@ export default function CommandPalette({ isOpen, onClose }) {
     }))
 
     const patientItems = patients.map(p => {
-      // Find diagnosis, biomarkers info for search matching
       const diagnosis = p.stage || p.status || 'Unknown Stage'
-      const biomarkersList = p.biomarkers 
-        ? `Abeta: ${p.biomarkers.abeta42||p.biomarkers.abeta||'N/A'} Tau: ${p.biomarkers.tau||'N/A'} pTau: ${p.biomarkers.ptau181||'N/A'} NfL: ${p.biomarkers.nfl||'N/A'}`
+      const biomarkersList = p.biomarkers
+        ? `Abeta: ${p.biomarkers.abeta42 || p.biomarkers.abeta || 'N/A'} Tau: ${p.biomarkers.tau || 'N/A'} pTau: ${p.biomarkers.ptau181 || 'N/A'} NfL: ${p.biomarkers.nfl || 'N/A'}`
         : ''
-      const mriInfo = p.mriMetrics ? `MRI Brain Volume: ${p.mriMetrics.brainVolume||'N/A'} Hippocampal: ${p.mriMetrics.hippocampalVolume||'N/A'}` : ''
+      const mriInfo = p.mriMetrics ? `MRI Brain Volume: ${p.mriMetrics.brainVolume || 'N/A'} Hippocampal: ${p.mriMetrics.hippocampalVolume || 'N/A'}` : ''
       const recentActivity = p.scanDate || p.lastAnalysis || ''
 
       return {
@@ -130,14 +123,13 @@ export default function CommandPalette({ isOpen, onClose }) {
         diagnosis,
         path: `/history/${p.patient_id}`,
         icon: Users,
-        searchKey: `${p.name} ${p.patient_id} ${p.mrn||''} ${diagnosis} ${biomarkersList} ${mriInfo} ${recentActivity}`
+        searchKey: `${p.name} ${p.patient_id} ${p.mrn || ''} ${diagnosis} ${biomarkersList} ${mriInfo} ${recentActivity}`
       }
     })
 
     const allItems = [...matchedCommands, ...patientItems]
 
     if (!query.trim()) {
-      // If query is empty: sort commands with favorites first, then patients
       return allItems.sort((a, b) => {
         if (a.type === 'command' && b.type === 'command') {
           if (a.isFavorite && !b.isFavorite) return -1
@@ -149,22 +141,18 @@ export default function CommandPalette({ isOpen, onClose }) {
       })
     }
 
-    // Filter using subsequence fuzzy match
     return allItems
       .filter(item => fuzzyMatch(item.searchKey, query))
       .sort((a, b) => {
-        // Boost favorites to the top
         if (a.isFavorite && !b.isFavorite) return -1
         if (!a.isFavorite && b.isFavorite) return 1
         return 0
       })
-    // COMMANDS is a stable module-level constant.
+    // COMMANDS is recreated per render; query/patients/favorites are the real inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, patients, favorites])
 
-  // Handle select execution
   const handleSelect = (item) => {
-    // Add to recents
     if (query.trim()) {
       const updatedRecents = [query, ...recentSearches.filter(q => q !== query)].slice(0, 5)
       setRecentSearches(updatedRecents)
@@ -172,7 +160,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     }
 
     onClose()
-    
+
     if (item.action === 'new-patient') {
       navigate('/patients?add=true')
     } else if (item.action === 'high-risk') {
@@ -182,8 +170,8 @@ export default function CommandPalette({ isOpen, onClose }) {
     }
   }
 
-  // Handle keyboard event on container
   const handleInputKeyDown = (e) => {
+    if (!searchItems.length) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       setSelectedIndex(prev => (prev + 1) % searchItems.length)
@@ -192,37 +180,50 @@ export default function CommandPalette({ isOpen, onClose }) {
       setSelectedIndex(prev => (prev - 1 + searchItems.length) % searchItems.length)
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      if (searchItems[selectedIndex]) {
-        handleSelect(searchItems[selectedIndex])
-      }
+      if (searchItems[selectedIndex]) handleSelect(searchItems[selectedIndex])
     }
   }
 
-  // Scroll active item into view
   useEffect(() => {
-    if (resultsContainerRef.current) {
-      const activeEl = resultsContainerRef.current.children[selectedIndex]
-      if (activeEl) {
-        activeEl.scrollIntoView({ block: 'nearest' })
-      }
-    }
+    if (!resultsContainerRef.current) return
+    const rows = resultsContainerRef.current.querySelectorAll('li')
+    const activeEl = rows[selectedIndex]
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' })
   }, [selectedIndex])
 
   if (!isOpen) return null
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 p-4 bg-slate-950/75 backdrop-blur-xl transition-all">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: -10 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: -10 }}
-          transition={{ duration: 0.15 }}
-          className="w-full max-w-xl bg-card border border-border rounded-2xl shadow-2xl overflow-hidden text-foreground"
+      <motion.button
+        type="button"
+        aria-label="Close command palette"
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: reduced ? 0 : 0.16, ease: 'easeOut' }}
+        onClick={onClose}
+        className="fixed inset-0 z-60 bg-foreground/40"
+      />
+
+      <HStack
+        gap={0}
+        hAlign="center"
+        className="pointer-events-none fixed inset-0 z-60 items-start justify-center p-4 pt-20"
+      >
+        <MotionVStack
+          gap={0}
+          initial={reduced ? false : { opacity: 0, y: -10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.99 }}
+          transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
+          className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lg"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Command palette"
         >
-          {/* Input Bar */}
-          <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border bg-surface-secondary/60 font-sans">
-            <Search size={18} className="text-primary shrink-0" aria-hidden="true" />
+          <HStack gap={3} padding={4} className="border-b border-border bg-surface-secondary/60">
+            <Search size={18} className="flex-shrink-0 text-accent" aria-hidden="true" />
             <input
               autoFocus
               value={query}
@@ -232,112 +233,115 @@ export default function CommandPalette({ isOpen, onClose }) {
               }}
               onKeyDown={handleInputKeyDown}
               placeholder="Search patients, reports, biomarkers, studies..."
-              className="w-full bg-transparent text-xs font-semibold placeholder:text-muted text-foreground focus:outline-none"
+              aria-label="Search clinical commands and patient records"
+              className="w-full bg-transparent text-sm text-foreground placeholder:text-muted focus-visible:outline-none"
             />
-            <div className="flex items-center gap-1 shrink-0">
-              <kbd className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-surface-secondary text-foreground-muted border border-border shadow-xs">
-                ESC
-              </kbd>
-            </div>
-          </div>
+            <kbd className="flex-shrink-0 rounded-md border border-border bg-card px-2 py-0.5 font-mono text-xs text-muted">
+              ESC
+            </kbd>
+          </HStack>
 
-          {/* Recents Helper row */}
           {recentSearches.length > 0 && !query && (
-            <div className="px-4 py-2 bg-surface-secondary/40 border-b border-border text-[10px] text-muted flex items-center gap-2 font-sans">
-              <span className="font-semibold text-foreground">Recent:</span>
-              <div className="flex gap-2.5 overflow-x-auto">
+            <HStack gap={2} padding={2} className="border-b border-border bg-surface-secondary/40">
+              <Text weight="semibold" className="whitespace-nowrap text-muted">Recent:</Text>
+              <HStack gap={2} className="overflow-x-auto">
                 {recentSearches.map((s, idx) => (
-                  <button
+                  <AstryxButton
                     key={idx}
-                    type="button"
+                    label={s}
+                    variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setQuery(s)
                       setSelectedIndex(0)
                     }}
-                    className="hover:underline text-primary hover:text-primary-hover focus:outline-none focus-visible:ring-1 focus-visible:ring-primary rounded px-1 transition-colors"
-                  >
-                    {s}
-                  </button>
+                  />
                 ))}
-              </div>
-            </div>
+              </HStack>
+            </HStack>
           )}
 
-          {/* Results list */}
-          <div
-            ref={resultsContainerRef}
-            className="max-h-80 overflow-y-auto p-2 space-y-1 font-sans"
-          >
+          <VStack ref={resultsContainerRef} gap={0} padding={2} className="max-h-96 overflow-y-auto">
             {searchItems.length === 0 ? (
-              <div className="py-8 text-center text-xs text-muted">
-                No matching clinical command or patient records found
-              </div>
+              <VStack gap={0} padding={8} className="text-center">
+                <Text type="supporting">No matching clinical command or patient records found</Text>
+              </VStack>
             ) : (
-              searchItems.map((item, idx) => {
-                const Icon = item.icon || Users
-                const isFocused = idx === selectedIndex
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelect(item)}
-                    className={`w-full flex items-center justify-between p-2.5 rounded-xl text-left transition-colors group cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                      isFocused ? 'bg-primary/10 border border-primary/20 text-foreground font-semibold' : 'hover:bg-surface-hover text-foreground border border-transparent'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors shrink-0 ${
-                        isFocused 
-                          ? 'bg-primary border-primary text-primary-foreground' 
-                          : 'bg-surface-secondary border-border text-foreground-muted'
-                      }`}>
-                        <Icon size={16} aria-hidden="true" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <p className="text-xs font-bold truncate">
-                            {item.label}
-                          </p>
-                          {item.patientId && (
-                            <span className="text-[10px] font-mono px-1 rounded bg-surface-secondary text-muted">
-                              {item.patientId}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-muted truncate">
-                          {item.type === 'patient' ? `${item.diagnosis} · Patient record` : item.category}
-                        </p>
-                      </div>
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                      {item.type === 'command' && (
-                        <button
-                          type="button"
-                          onClick={(e) => toggleFavorite(item.id, e)}
-                          title={item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-                          className={`p-1.5 rounded-lg hover:bg-surface-hover transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-primary ${
-                            item.isFavorite ? 'text-amber-500' : 'text-muted'
+              <List density="compact" edge="padded">
+                {searchItems.map((item, idx) => {
+                  const Icon = item.icon || Users
+                  const isFocused = idx === selectedIndex
+                  return (
+                    <ListItem
+                      key={item.id}
+                      itemKey={item.id}
+                      isSelected={isFocused}
+                      onClick={() => handleSelect(item)}
+                      label={
+                        <Text className="truncate text-sm font-medium text-foreground">
+                          {item.label}
+                        </Text>
+                      }
+                      description={
+                        <Text type="supporting" className="truncate">
+                          {item.type === 'patient'
+                            ? `${item.diagnosis} · Patient record`
+                            : item.category}
+                        </Text>
+                      }
+                      startContent={
+                        <HStack
+                          gap={0}
+                          hAlign="center"
+                          vAlign="center"
+                          className={`h-8 w-8 flex-shrink-0 rounded-lg border transition-colors ${
+                            isFocused
+                              ? 'border-accent bg-accent text-primary-foreground'
+                              : 'border-border bg-surface-secondary text-muted'
                           }`}
                         >
-                          <Star size={14} fill={item.isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />
-                        </button>
-                      )}
-                      <ArrowRight size={14} className={`text-muted transition-opacity ${isFocused ? 'opacity-100 text-primary' : 'opacity-0 group-hover:opacity-100'}`} aria-hidden="true" />
-                    </div>
-                  </button>
-                )
-              })
+                          <Icon size={16} aria-hidden="true" />
+                        </HStack>
+                      }
+                      endContent={
+                        <HStack gap={1} className="flex-shrink-0">
+                          {item.type === 'command' && (
+                            <AstryxButton
+                              label={item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                              icon={<Star size={14} fill={item.isFavorite ? 'currentColor' : 'none'} aria-hidden="true" />}
+                              variant="ghost"
+                              size="sm"
+                              isIconOnly
+                              onClick={(e) => toggleFavorite(item.id, e)}
+                              className={item.isFavorite ? 'text-warning' : 'text-muted'}
+                            />
+                          )}
+                          <ArrowRight
+                            size={14}
+                            aria-hidden="true"
+                            className={`transition-opacity ${
+                              isFocused ? 'text-accent opacity-100' : 'text-muted opacity-0 group-hover:opacity-100'
+                            }`}
+                          />
+                        </HStack>
+                      }
+                    />
+                  )
+                })}
+              </List>
             )}
-          </div>
+          </VStack>
 
-          {/* Keyboard Hints */}
-          <div className="px-4 py-2.5 bg-surface-secondary/60 border-t border-border flex items-center justify-between text-[10px] text-muted font-sans">
-            <span>Press <kbd className="font-bold text-foreground font-mono">↑↓</kbd> to navigate</span>
-            <span>Press <kbd className="font-bold text-foreground font-mono">Enter</kbd> to execute</span>
-          </div>
-        </motion.div>
-      </div>
+          <HStack gap={4} padding={3} hAlign="between" className="border-t border-border bg-surface-secondary/60">
+            <Text type="supporting">
+              Press <kbd className="font-mono font-semibold text-foreground">↑↓</kbd> to navigate
+            </Text>
+            <Text type="supporting">
+              Press <kbd className="font-mono font-semibold text-foreground">Enter</kbd> to execute
+            </Text>
+          </HStack>
+        </MotionVStack>
+      </HStack>
     </AnimatePresence>
   )
 }

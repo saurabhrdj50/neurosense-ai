@@ -1,23 +1,28 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAnalysisResults, setAnalysisResults } from '../../../context/ResultsStore'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
-  Users, Search, Download, Eye, Plus, ArrowUpDown, ChevronUp, ChevronDown,
-  Activity, FileText, Brain, Sparkles, MessageSquare, HeartPulse, ShieldCheck,
-  CheckCircle2, Clock, Calendar, User, Filter, X, ArrowRight, ChevronRight,
-  Trash2, Mic
+  Search, Download, Plus, Activity, FileText, Brain, HeartPulse,
+  Clock, Calendar, User, X, Trash2, Mic
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useNavigate, useLocation } from 'react-router-dom'
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
-} from 'recharts'
 import { Button as AstryxButton } from '@astryxdesign/core/Button'
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
+import { Card as AstryxCard } from '@astryxdesign/core/Card'
+import { TabList as AstryxTabList, Tab as AstryxTab } from '@astryxdesign/core/TabList'
+import { List as AstryxList, ListItem as AstryxListItem } from '@astryxdesign/core/List'
+import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Divider } from '@astryxdesign/core/Divider'
 import Button from '../../../shared/components/ui/Button'
 import Badge from '../../../shared/components/ui/Badge'
 import Modal from '../../../shared/components/ui/Modal'
-import Card from '../../../shared/components/ui/Card'
 import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
 import { useReducedMotionPref } from '../../../shared/motion'
 import { patientsApi } from '../api/patientsApi'
@@ -30,19 +35,34 @@ import {
   doctorDisplayName,
 } from '../../../shared/utils/clinicalMappers'
 
+/* Motion wrapper around Astryx VStack: layout stays token-driven, motion only
+   supplies a short, reduced-motion-aware entrance for above-the-fold chrome. */
+const MotionVStack = motion.create(VStack)
+const EASE = [0.16, 1, 0.3, 1]
+
+/* Stage labels keep their clinical meaning; colour is expressed only through
+   semantic badge variants backed by the app's clinical risk tokens. */
 const STAGE_CONFIG = {
-  'Cognitively Normal (CN)': { label: 'Typical / Normal Cognition (CN)', variant: 'success', color: '#10B981' },
-  'Non-Demented':       { label: 'Typical / Normal Cognition', variant: 'success', color: '#10B981' },
-  'Non Demented':       { label: 'Typical / Normal Cognition', variant: 'success', color: '#10B981' },
-  'Very Mild Demented': { label: 'Subtle Variations Observed', variant: 'purple',  color: '#7C3AED' },
-  'Mild Cognitive Impairment (MCI)': { label: 'Mild Cognitive Changes (MCI)', variant: 'warning', color: '#F59E0B' },
-  'Mild Demented':      { label: 'Mild Cognitive Changes (MCI)', variant: 'warning', color: '#F59E0B' },
-  "Alzheimer's Disease (AD)": { label: "Alzheimer's Disease (AD)", variant: 'danger',  color: '#EF4444' },
-  'Moderate Demented':  { label: 'Notable Cognitive Decline', variant: 'danger',  color: '#EF4444' },
-  'Severe Demented':    { label: 'Significant Impairment', variant: 'danger',  color: '#EF4444' },
-  'Unassessed':         { label: 'Under Clinical Evaluation', variant: 'neutral', color: '#94A3B8' },
-  'Unknown':            { label: 'Under Clinical Evaluation', variant: 'neutral', color: '#94A3B8' },
+  'Cognitively Normal (CN)': { label: 'Typical / Normal Cognition (CN)', variant: 'low' },
+  'Non-Demented':       { label: 'Typical / Normal Cognition', variant: 'low' },
+  'Non Demented':       { label: 'Typical / Normal Cognition', variant: 'low' },
+  'Very Mild Demented': { label: 'Subtle Variations Observed', variant: 'moderate' },
+  'Mild Cognitive Impairment (MCI)': { label: 'Mild Cognitive Changes (MCI)', variant: 'moderate' },
+  'Mild Demented':      { label: 'Mild Cognitive Changes (MCI)', variant: 'moderate' },
+  "Alzheimer's Disease (AD)": { label: "Alzheimer's Disease (AD)", variant: 'high' },
+  'Moderate Demented':  { label: 'Notable Cognitive Decline', variant: 'high' },
+  'Severe Demented':    { label: 'Significant Impairment', variant: 'critical' },
+  'Unassessed':         { label: 'Under Clinical Evaluation', variant: 'neutral' },
+  'Unknown':            { label: 'Under Clinical Evaluation', variant: 'neutral' },
 }
+
+const STAGE_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'normal', label: 'Typical' },
+  { id: 'mci', label: 'Mild Changes' },
+  { id: 'ad', label: 'Notable' },
+  { id: 'unassessed', label: 'Awaiting' },
+]
 
 /* Biological sex display helper — 'Other' must not render as 'Female' */
 const formatSex = (sex) => (sex === 'M' ? 'Male' : sex === 'F' ? 'Female' : (sex || '—'))
@@ -60,6 +80,7 @@ const escapeCsvCell = (value) => {
 function UndoDeleteToast({ toastId, patientName, onUndo, duration = 7 }) {
   const [secondsLeft, setSecondsLeft] = useState(duration)
   const buttonRef = useRef(null)
+  const reduced = useReducedMotionPref()
 
   useEffect(() => {
     // Focus the undo action button so keyboard users can hit Enter or Space immediately
@@ -72,26 +93,28 @@ function UndoDeleteToast({ toastId, patientName, onUndo, duration = 7 }) {
   }, [])
 
   return (
-    <div
+    <VStack
       role="status"
       aria-live="polite"
-      className="flex flex-col gap-2.5 w-full max-w-sm font-sans"
+      gap={2}
+      className="w-full max-w-sm font-sans"
     >
-      <div className="flex items-start gap-3">
-        <span
-          className="w-9 h-9 rounded-xl bg-danger/10 border border-danger/20 text-danger flex items-center justify-center shrink-0 mt-0.5"
+      <HStack gap={3} vAlign="start">
+        <VStack
+          gap={0}
+          className="mt-0.5 h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-danger/20 bg-danger/10 text-danger"
           aria-hidden="true"
         >
           <Trash2 size={16} />
-        </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-xs font-bold text-foreground">
+        </VStack>
+        <VStack gap={0.5} className="min-w-0 flex-1">
+          <Text type="body" weight="bold" className="text-foreground">
             Patient {patientName} deleted
-          </p>
-          <p className="text-[11px] text-foreground-muted font-medium mt-0.5">
+          </Text>
+          <Text type="supporting" color="secondary" className="font-medium">
             Dossier &amp; test history queued for permanent deletion.
-          </p>
-        </div>
+          </Text>
+        </VStack>
         <button
           ref={buttonRef}
           type="button"
@@ -100,27 +123,25 @@ function UndoDeleteToast({ toastId, patientName, onUndo, duration = 7 }) {
             toast.dismiss(toastId)
             onUndo()
           }}
-          className="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold text-primary bg-primary/10 border border-primary/30 hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[40px] transition-colors cursor-pointer flex items-center gap-1.5"
+          className="flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary transition-colors duration-150 hover:bg-primary/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label={`Undo deletion of patient ${patientName}. Automatically deletes in ${secondsLeft} seconds.`}
         >
-          <span>Undo</span>
-          <span className="font-mono text-[10px] bg-primary/20 px-1.5 py-0.5 rounded text-primary font-extrabold">
-            {secondsLeft}s
-          </span>
+          <Text type="label" weight="bold">Undo</Text>
+          <Text type="label" className="rounded bg-primary/20 px-1.5 py-0.5 font-mono text-primary">{secondsLeft}s</Text>
         </button>
-      </div>
+      </HStack>
 
       {/* Accessible visual countdown indicator */}
-      <div
-        className="w-full bg-border/50 h-1 rounded-full overflow-hidden"
-        aria-hidden="true"
-      >
-        <div
-          className="h-full bg-primary transition-all duration-1000 ease-linear rounded-full"
-          style={{ width: `${(secondsLeft / duration) * 100}%` }}
+      <VStack gap={0} className="h-1 w-full overflow-hidden rounded-full bg-border/50" aria-hidden="true">
+        <MotionVStack
+          gap={0}
+          className="h-full w-full origin-left rounded-full bg-primary"
+          initial={false}
+          animate={{ scaleX: secondsLeft / duration }}
+          transition={{ duration: reduced ? 0 : 1, ease: 'linear' }}
         />
-      </div>
-    </div>
+      </VStack>
+    </VStack>
   )
 }
 
@@ -470,271 +491,270 @@ export default function PatientsPage() {
   const activeStageInfo = STAGE_CONFIG[activePatient?.stage] || STAGE_CONFIG['Unknown']
 
   return (
-    <div className="max-w-[1600px] mx-auto space-y-5 pb-10 font-sans">
+    <VStack gap={0} className="mx-auto w-full max-w-7xl pb-10 font-sans">
+      {/* ── Top Bar Header ────────────────────────────────────────────────── */}
+      <MotionVStack
+        as="header"
+        gap={0}
+        className="border-b border-border pb-6"
+        initial={reduced ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: reduced ? 0 : 0.28, ease: EASE }}
+      >
+        <HStack gap={4} justify="between" vAlign="center" wrap="wrap">
+          <VStack gap={1}>
+            <HStack gap={3} vAlign="center" wrap="wrap">
+              <Heading level={1} className="font-editorial text-3xl tracking-tight text-foreground">
+                Patient Workspace
+              </Heading>
+              <AstryxBadge variant="neutral" label={`${patientsQuery.data?.total ?? enrichedPatients.length} Active Patients`} />
+            </HStack>
+            <Text type="supporting" color="secondary">
+              All patient records, test history, and health reports in one simple view
+            </Text>
+          </VStack>
 
-      {/* ── Top Bar Header (Stitch Patient Workspace) ────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-border/70">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight flex items-center gap-2.5 flex-wrap">
-            Patient Workspace
-            <span className="text-xs font-mono font-bold text-accent bg-accent/10 px-3 py-1 rounded-full border border-accent/25">
-              {patientsQuery.data?.total ?? enrichedPatients.length} Active Patients
-            </span>
-          </h1>
-          <p className="text-xs text-muted font-medium mt-1">
-            All patient records, test history, and health reports in one simple view
-          </p>
-        </div>
+          <HStack gap={2} vAlign="center" wrap="wrap">
+            <AstryxButton
+              size="sm"
+              variant="secondary"
+              label="Export All CSV"
+              icon={<Download size={14} />}
+              onClick={() => patientsApi.exportAll()}
+            />
+            <AstryxButton
+              size="sm"
+              variant="primary"
+              label="New Patient"
+              icon={<Plus size={14} />}
+              onClick={() => { setFormErrors({}); setAddOpen(true) }}
+            />
+          </HStack>
+        </HStack>
+      </MotionVStack>
 
-        <div className="flex items-center gap-2.5">
-          <AstryxButton
-            size="sm"
-            variant="secondary"
-            label="Export All CSV"
-            icon={<Download size={14} />}
-            onClick={() => patientsApi.exportAll()}
-          />
-
-          <AstryxButton
-            size="sm"
-            variant="primary"
-            label="New Patient"
-            icon={<Plus size={14} />}
-            onClick={() => { setFormErrors({}); setAddOpen(true) }}
-          />
-        </div>
-      </div>
-
-      {/* ── Split-Pane Grid Layout (Left Registry 4-Cols, Right Dossier 8-Cols) ─ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        {/* ── LEFT SIDEBAR: Master Patient Registry ────────── */}
-        <div className="lg:col-span-4 space-y-3">
-          
-          {/* Search Box & Quick Filter Chips */}
-          <div className="bg-card border border-border/80 rounded-xl p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] space-y-3">
-            <div className="relative">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-muted pointer-events-none" />
+      {/* ── Registry / dossier split ─────────────────────────────────────── */}
+      <Grid columns={12} gap={6} className="items-start pt-6">
+        {/* ── Left: master patient registry ─────────────────────────────── */}
+        <VStack gap={3} className="col-span-12 lg:col-span-4">
+          <VStack gap={3} padding={4} className="rounded-2xl border border-border bg-card">
+            <HStack gap={0} vAlign="center" className="relative">
+              <Search size={16} className="pointer-events-none absolute left-3.5 text-subtle" aria-hidden="true" />
               <input
                 id="patient-search-input"
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search patient name or ID..."
-                className="w-full pl-9 pr-8 py-2.5 rounded-xl text-xs bg-background border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 font-medium"
+                aria-label="Search patient name or ID"
+                className="w-full rounded-xl border border-border bg-background py-2.5 pl-9 pr-8 text-xs font-medium text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30"
               />
               {search && (
-                <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-foreground-muted hover:text-foreground">
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear patient search"
+                  className="absolute right-3 text-subtle transition-colors duration-150 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
                   <X size={14} />
                 </button>
               )}
-            </div>
+            </HStack>
 
-            {/* Quick Filter Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 pb-0.5 text-xs select-none">
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'normal', label: 'Typical' },
-                { id: 'mci', label: 'Mild Changes' },
-                { id: 'ad', label: 'Notable' },
-                { id: 'unassessed', label: 'Awaiting' },
-              ].map(f => (
+            <HStack gap={1.5} vAlign="center" wrap="wrap" role="group" aria-label="Filter patients by stage">
+              {STAGE_FILTERS.map(f => (
                 <button
                   key={f.id}
                   type="button"
                   onClick={() => setStageFilter(f.id)}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors shrink-0 cursor-pointer ${
+                  aria-pressed={stageFilter === f.id}
+                  className={`min-h-8 shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     stageFilter === f.id
-                      ? 'bg-primary text-primary-foreground shadow-2xs'
-                      : 'bg-surface border border-border text-foreground-muted hover:text-foreground'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'border border-border bg-surface text-muted hover:text-foreground'
                   }`}
                 >
                   {f.label}
                 </button>
               ))}
-            </div>
-          </div>
+            </HStack>
+          </VStack>
 
-          {/* Patient Card List — rows animate in, reflow on filter, and
-              fade-collapse out when a delete (or search) removes them */}
-          <div className="space-y-2.5 max-h-[calc(100vh-230px)] overflow-y-auto pr-1">
-            {patientsQuery.isError ? (
-              <div role="alert" className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-6 text-center space-y-3">
-                <p className="text-xs font-semibold text-foreground">
-                  Could not load the patient registry.
-                </p>
-                <button
+          {/* Records reflow as a disciplined row list rather than card soup */}
+          {patientsQuery.isError ? (
+            <AstryxBanner
+              status="error"
+              title="Could not load the patient registry."
+              endContent={
+                <AstryxButton
+                  size="sm"
+                  variant="secondary"
+                  label="Retry"
                   onClick={() => patientsQuery.refetch()}
-                  className="text-xs font-bold text-primary hover:underline"
-                >
-                  Retry
-                </button>
-              </div>
-            ) : loading ? (
-              <SectionSkeleton rows={5} />
-            ) : filteredPatients.length === 0 ? (
-              <div className="bg-card border border-border rounded-2xl p-6 text-center text-xs text-foreground-muted font-medium">
-                No patients match search criteria.
-              </div>
-            ) : (
-              <AnimatePresence initial={false} mode="popLayout">
-                {filteredPatients.map((pat) => {
-                  const isSelected = activePatient?.patient_id === pat.patient_id
-                  const stageInfo = STAGE_CONFIG[pat.stage] || STAGE_CONFIG['Unknown']
-                  const isEvaluated = Boolean(pat.lastAnalysis)
-
-                  return (
-                    <motion.div
-                      key={pat.patient_id}
-                      layout={!reduced}
-                      initial={reduced ? false : { opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.96, transition: { duration: 0.18 } }}
-                      transition={{ duration: 0.2, ease: 'easeOut' }}
-                      onClick={() => setSelectedPatientId(pat.patient_id)}
-                      className={`relative p-4 rounded-2xl border cursor-pointer space-y-2.5 overflow-hidden ${
-                        isSelected
-                          ? 'bg-primary/5 border-2 border-primary shadow-sm ring-2 ring-primary/20'
-                          : 'bg-card border-border hover:border-primary/40 hover:shadow-2xs'
-                      }`}
-                    >
-                    {isSelected && (
-                      <span className="absolute left-0 top-0 bottom-0 w-1.5 bg-primary rounded-l-2xl" />
-                    )}
-
-                    <div className="flex flex-wrap items-start justify-between gap-2 pl-1">
-                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-extrabold shrink-0 ${
-                          isSelected ? 'bg-primary text-primary-foreground shadow-xs' : 'bg-primary/10 border border-primary/20 text-primary'
-                        }`}>
-                          {(pat.name || '?')[0].toUpperCase()}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h4 className="font-extrabold text-foreground text-sm truncate leading-tight">{pat.name}</h4>
-                          <span className="text-xs font-mono font-semibold text-foreground-muted block mt-0.5 truncate">{pat.patient_id}</span>
-                        </div>
-                      </div>
-
-                      <Badge variant={isEvaluated ? stageInfo.variant : 'neutral'} className="shrink-0 max-w-full">
-                        {isEvaluated ? stageInfo.label : 'Awaiting Assessment'}
-                      </Badge>
-                    </div>
-
-                    <div className="flex items-center justify-between text-xs font-medium pt-2 border-t border-border/70 pl-1 text-foreground-muted">
-                      <span>{pat.age ? `${pat.age}y` : '—'} · {formatSex(pat.sex)}</span>
-                      <span className={`font-semibold ${isEvaluated ? 'text-primary' : 'text-foreground-muted'}`}>
-                        {formatDate(pat.lastAnalysis)}
-                      </span>
-                    </div>
-                    </motion.div>
-                  )
-                })}
-              </AnimatePresence>
-            )}
-          </div>
-
-        </div>
-
-        {/* ── RIGHT PANEL: Patient Diagnostic Dossier & Results (8 Cols) ─ */}
-        <div className="lg:col-span-8 space-y-5">
-          {!activePatient ? (
-            <div className="bg-card border border-border rounded-2xl py-20 text-center text-foreground-muted font-medium">
-              Select a patient from the left registry to view diagnostic dossier.
-            </div>
+                />
+              }
+            />
+          ) : loading ? (
+            <SectionSkeleton rows={5} />
+          ) : filteredPatients.length === 0 ? (
+            <AstryxCard padding={6} elevation="none" className="border border-border text-center">
+              <Text type="supporting" color="secondary" justify="center">No patients match search criteria.</Text>
+            </AstryxCard>
           ) : (
-            <>
-              {/* Active Patient Clinical Banner */}
-              <div className="bg-card border border-border rounded-2xl p-5 space-y-4 shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-primary text-primary-foreground font-extrabold text-lg flex items-center justify-center shadow-xs">
-                      {(activePatient.name || '?')[0].toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-xl font-extrabold text-foreground tracking-tight">{activePatient.name}</h2>
-                        <Badge variant={activeStageInfo.variant}>{activeStageInfo.label}</Badge>
-                      </div>
-                      <p className="text-xs text-foreground-muted font-medium mt-1">
-                        Patient ID: <span className="font-mono font-bold text-foreground">{activePatient.patient_id}</span> · {activePatient.age}y {formatSex(activePatient.sex)} · Education: {activePatient.education_years != null ? `${activePatient.education_years} yrs` : 'not recorded'}
-                      </p>
-                    </div>
-                  </div>
+            <AstryxList
+              density="balanced"
+              hasDividers
+              aria-label="Patient registry"
+              className="max-h-screen overflow-y-auto rounded-2xl border border-border bg-card pr-1"
+            >
+              {filteredPatients.map((pat) => {
+                const isSelected = activePatient?.patient_id === pat.patient_id
+                const stageInfo = STAGE_CONFIG[pat.stage] || STAGE_CONFIG['Unknown']
+                const isEvaluated = Boolean(pat.lastAnalysis)
 
-                  <div className="flex items-center gap-2.5">
-                    <AstryxButton
-                      size="sm"
-                      variant="destructive"
-                      label="Delete Patient"
-                      icon={<Trash2 size={14} />}
-                      onClick={() => handleDeletePatient(activePatient)}
-                    />
-
-                    <AstryxButton
-                      size="sm"
-                      variant="primary"
-                      label="Start New Assessment"
-                      icon={<Activity size={14} />}
-                      onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })}
-                    />
-                  </div>
-                </div>
-
-                {/* Dossier Navigation Tabs (2 Streamlined Tabs) — active pill slides between tabs */}
-                <div className="flex items-center gap-2 border-t border-border pt-3">
-                  {[
-                    { id: 'history', label: `Test History & Reports (${activePatient.history.length})`, icon: Clock },
-                    { id: 'profile', label: 'Patient Details', icon: User },
-                  ].map((tab) => {
-                    const TabIcon  = tab.icon
-                    const isActive = activeTab === tab.id
-                    return (
-                      <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        aria-pressed={isActive}
-                        className={`relative flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors min-h-[36px] ${
-                          isActive
-                            ? 'text-primary-foreground'
-                            : 'bg-surface border border-border text-foreground-muted hover:text-foreground'
+                return (
+                  <AstryxListItem
+                    key={pat.patient_id}
+                    itemKey={pat.patient_id}
+                    isSelected={isSelected}
+                    onClick={() => setSelectedPatientId(pat.patient_id)}
+                    startContent={
+                      <VStack
+                        gap={0}
+                        className={`h-9 w-9 items-center justify-center rounded-xl text-xs font-bold ${
+                          isSelected ? 'bg-accent text-primary-foreground' : 'border border-accent/20 bg-accent/10 text-accent'
                         }`}
                       >
-                        {isActive && (
-                          <motion.span
-                            layoutId="dossier-tab-pill"
-                            transition={{ type: 'spring', damping: 30, stiffness: 420 }}
-                            className="absolute inset-0 rounded-xl bg-primary shadow-xs"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <TabIcon size={14} className="relative z-1" />
-                        <span className="relative z-1">{tab.label}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
+                        {(pat.name || '?')[0].toUpperCase()}
+                      </VStack>
+                    }
+                    label={
+                      <VStack gap={0.5} className="min-w-0">
+                        <Text type="body" weight="bold" className="truncate text-foreground">{pat.name}</Text>
+                        <Text type="code" color="secondary" className="block truncate">{pat.patient_id}</Text>
+                      </VStack>
+                    }
+                    description={
+                      <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
+                        <Text type="supporting" color="secondary">{pat.age ? `${pat.age}y` : '—'} · {formatSex(pat.sex)}</Text>
+                        <Text type="supporting" color={isEvaluated ? 'accent' : 'secondary'} weight="semibold">
+                          {formatDate(pat.lastAnalysis)}
+                        </Text>
+                      </HStack>
+                    }
+                    endContent={
+                      <Badge variant={isEvaluated ? stageInfo.variant : 'neutral'} className="max-w-full shrink-0">
+                        {isEvaluated ? stageInfo.label : 'Awaiting Assessment'}
+                      </Badge>
+                    }
+                  />
+                )
+              })}
+            </AstryxList>
+          )}
+        </VStack>
+
+        {/* ── Right: patient diagnostic dossier & results ──────────────── */}
+        <VStack gap={5} className="col-span-12 lg:col-span-8">
+          {!activePatient ? (
+            <AstryxCard padding={10} elevation="none" className="border border-border text-center">
+              <Text type="supporting" color="secondary" justify="center">
+                Select a patient from the left registry to view diagnostic dossier.
+              </Text>
+            </AstryxCard>
+          ) : (
+            <>
+              {/* Active patient clinical banner */}
+              <AstryxCard padding={5} elevation="none" className="border border-border">
+                <VStack gap={4}>
+                  <HStack gap={4} justify="between" vAlign="start" wrap="wrap">
+                    <HStack gap={3} vAlign="center" wrap="wrap">
+                      <VStack gap={0} className="h-12 w-12 items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">
+                        {(activePatient.name || '?')[0].toUpperCase()}
+                      </VStack>
+                      <VStack gap={1}>
+                        <HStack gap={2} vAlign="center" wrap="wrap">
+                          <Heading level={2} className="font-editorial text-2xl tracking-tight text-foreground">{activePatient.name}</Heading>
+                          <Badge variant={activeStageInfo.variant}>{activeStageInfo.label}</Badge>
+                        </HStack>
+                        <Text type="supporting" color="secondary">
+                          Patient ID: <Text type="code" weight="bold" className="text-foreground">{activePatient.patient_id}</Text> · {activePatient.age}y {formatSex(activePatient.sex)} · Education: {activePatient.education_years != null ? `${activePatient.education_years} yrs` : 'not recorded'}
+                        </Text>
+                      </VStack>
+                    </HStack>
+
+                    <HStack gap={2} vAlign="center" wrap="wrap">
+                      <AstryxButton
+                        size="sm"
+                        variant="destructive"
+                        label="Delete Patient"
+                        icon={<Trash2 size={14} />}
+                        onClick={() => handleDeletePatient(activePatient)}
+                      />
+                      <AstryxButton
+                        size="sm"
+                        variant="primary"
+                        label="Start New Assessment"
+                        icon={<Activity size={14} />}
+                        onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })}
+                      />
+                    </HStack>
+                  </HStack>
+
+                  <Divider />
+
+                  {/* Dossier navigation — a quiet tab strip, no spring pill */}
+                  <AstryxTabList
+                    value={activeTab}
+                    onChange={setActiveTab}
+                    hasDivider
+                    role="tablist"
+                    aria-label="Patient dossier sections"
+                  >
+                    <AstryxTab
+                      id="patient-history-tab"
+                      value="history"
+                      label={`Test History & Reports (${activePatient.history.length})`}
+                      icon={<Clock size={14} />}
+                      panelId="patient-history-panel"
+                    />
+                    <AstryxTab
+                      id="patient-profile-tab"
+                      value="profile"
+                      label="Patient Details"
+                      icon={<User size={14} />}
+                      panelId="patient-profile-panel"
+                    />
+                  </AstryxTabList>
+                </VStack>
+              </AstryxCard>
 
               {/* TAB 1: ALL TEST HISTORY & INDIVIDUAL DOWNLOADABLE REPORTS */}
-              {activeTab === 'history' && (
-                <div className="space-y-4">
-                  {/* Health Trend Timeline Chart */}
-                  <LongitudinalTimeline history={activePatient.history} patientId={activePatient.patient_id} />
+              <VStack
+                id="patient-history-panel"
+                role="tabpanel"
+                aria-labelledby="patient-history-tab"
+                gap={0}
+              >
+                {activeTab === 'history' && (
+                  <VStack gap={4}>
+                    <LongitudinalTimeline history={activePatient.history} patientId={activePatient.patient_id} />
 
-                  {/* Individual Analysis Records & Download Cards */}
-                  <div className="space-y-3 pt-2">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-extrabold text-foreground uppercase tracking-wider flex items-center gap-2">
-                        <FileText size={16} className="text-primary" />
-                        Diagnostic Evaluation Records ({activePatient.history.length})
-                      </h4>
-                      <span className="text-xs text-foreground-muted font-medium">Sorted by most recent</span>
-                    </div>
+                  <VStack gap={3}>
+                    <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
+                      <HStack gap={2} vAlign="center" wrap="wrap">
+                        <FileText size={16} className="text-accent" aria-hidden="true" />
+                        <Heading level={3} className="font-editorial text-lg text-foreground">
+                          Diagnostic Evaluation Records ({activePatient.history.length})
+                        </Heading>
+                      </HStack>
+                      <Text type="supporting" color="secondary">Sorted by most recent</Text>
+                    </HStack>
 
                     {activePatient.history.length === 0 ? (
-                      <div className="p-8 rounded-2xl bg-card border border-border text-center space-y-3">
-                        <Clock size={32} className="mx-auto text-foreground-muted" />
-                        <p className="text-sm text-foreground-muted font-medium">No test evaluations recorded for this patient yet.</p>
+                      <VStack gap={3} padding={8} hAlign="center" className="rounded-2xl border border-border bg-card text-center">
+                        <Clock size={32} className="text-subtle" aria-hidden="true" />
+                        <Text type="body" color="secondary" justify="center">No test evaluations recorded for this patient yet.</Text>
                         <Button
                           size="sm"
                           variant="primary"
@@ -743,179 +763,204 @@ export default function PatientsPage() {
                         >
                           Perform First Assessment
                         </Button>
-                      </div>
+                      </VStack>
                     ) : (
-                      activePatient.history.map((item, idx) => {
-                        const itemStage = STAGE_CONFIG[item.stage] || { label: item.stage || 'Unassessed', variant: 'neutral' }
-                        const res       = item.results || {}
-                        /* Use ONLY this item's own results — falling back to the
-                           currently selected patient's latest analysis made older
-                           cards display values from the newest one. */
-                        const itemMri   = res.mri || {}
-                        const itemCog   = res.cognitive || {}
-                        const itemSp    = res.speech || res.sentiment || {}
-                        const itemRisk  = res.risk_profile || {}
+                      <AstryxList density="balanced" hasDividers className="overflow-hidden rounded-2xl border border-border bg-card">
+                        {activePatient.history.map((item, idx) => {
+                          const itemStage = STAGE_CONFIG[item.stage] || { label: item.stage || 'Unassessed', variant: 'neutral' }
+                          const res       = item.results || {}
+                          /* Use ONLY this item's own results — falling back to the
+                             currently selected patient's latest analysis made older
+                             cards display values from the newest one. */
+                          const itemMri   = res.mri || {}
+                          const itemCog   = res.cognitive || {}
+                          const itemSp    = res.speech || res.sentiment || {}
+                          const itemRisk  = res.risk_profile || {}
 
-                        return (
-                          <div key={item.session_id || idx} className="bg-card border border-border rounded-2xl p-4 space-y-3 shadow-2xs">
-                            <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-border">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground bg-surface px-2.5 py-1 rounded-lg border border-border">
-                                  <Calendar size={13} className="text-primary" aria-hidden="true" />
-                                  <span>{formatDate(item.timestamp || item.date)}</span>
-                                </span>
-                                <Badge variant={itemStage.variant}>{itemStage.label}</Badge>
-                                <span className="text-xs font-mono font-bold text-accent bg-accent/10 px-2.5 py-1 rounded-lg border border-accent/20">
-                                  {item.conf ?? item.confidence ?? 'N/A'} Reported Score
-                                </span>
-                              </div>
+                          return (
+                            <AstryxListItem
+                              key={item.session_id || idx}
+                              itemKey={item.session_id || idx}
+                              label={
+                                <VStack gap={3} className="min-w-0 py-1">
+                                  <HStack gap={2} vAlign="center" wrap="wrap">
+                                    <HStack gap={1.5} vAlign="center" className="rounded-lg border border-border bg-surface px-2.5 py-1">
+                                      <Calendar size={13} className="text-accent" aria-hidden="true" />
+                                      <Text type="label" weight="semibold">{formatDate(item.timestamp || item.date)}</Text>
+                                    </HStack>
+                                    <Badge variant={itemStage.variant}>{itemStage.label}</Badge>
+                                    <HStack gap={0} className="rounded-lg border border-accent/20 bg-accent/10 px-2.5 py-1">
+                                      <Text type="label" weight="bold" className="font-mono text-accent">
+                                        {item.conf ?? item.confidence ?? 'N/A'} Reported Score
+                                      </Text>
+                                    </HStack>
+                                  </HStack>
 
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                icon={Download}
-                                onClick={() => handleDownloadAnalysis(item)}
-                                className="min-h-[34px] text-xs font-bold px-3 border-primary/30 text-primary hover:bg-primary/10"
-                              >
-                                Download Report (CSV)
-                              </Button>
-                            </div>
+                                  <Grid columns={{ minWidth: 150, max: 4 }} gap={2}>
+                                    <VStack gap={1} padding={3} className="rounded-xl border border-accent/20 bg-accent/10">
+                                      <HStack gap={1.5} vAlign="center" className="text-accent">
+                                        <Brain size={13} aria-hidden="true" />
+                                        <Text type="label" weight="bold">Brain Scan (MRI)</Text>
+                                      </HStack>
+                                      <Text type="body" weight="bold" className="text-foreground">
+                                        {itemMri.stage || item.mri_stage || 'Not available'}
+                                      </Text>
+                                    </VStack>
 
-                            {/* Key Pillar Badges with Soft Color-Coded Background Tints */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                              <div className="p-2.5 rounded-xl bg-accent/10 border border-accent/20">
-                                <div className="flex items-center gap-1.5 text-accent text-[11px] font-extrabold mb-1">
-                                  <Brain size={13} aria-hidden="true" />
-                                  <span>Brain Scan (MRI)</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {itemMri.stage || item.mri_stage || 'Not available'}
-                                </strong>
-                              </div>
+                                    <VStack gap={1} padding={3} className="rounded-xl border border-warning/20 bg-warning/10">
+                                      <HStack gap={1.5} vAlign="center" className="text-warning">
+                                        <FileText size={13} aria-hidden="true" />
+                                        <Text type="label" weight="bold">Memory Test</Text>
+                                      </HStack>
+                                      <Text type="body" weight="bold" className="text-foreground">
+                                        {(itemCog.composite_score ?? item.cognitive_score) != null ? `${itemCog.composite_score ?? item.cognitive_score}/100` : 'Not available'}
+                                      </Text>
+                                    </VStack>
 
-                              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                                <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-[11px] font-extrabold mb-1">
-                                  <FileText size={13} aria-hidden="true" />
-                                  <span>Memory Test</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {(itemCog.composite_score ?? item.cognitive_score) != null ? `${itemCog.composite_score ?? item.cognitive_score}/100` : 'Not available'}
-                                </strong>
-                              </div>
+                                    <VStack gap={1} padding={3} className="rounded-xl border border-info/20 bg-info/10">
+                                      <HStack gap={1.5} vAlign="center" className="text-info">
+                                        <Mic size={13} aria-hidden="true" />
+                                        <Text type="label" weight="bold">Speech Check</Text>
+                                      </HStack>
+                                      <Text type="body" weight="bold" className="text-foreground">
+                                        {itemSp.pause_frequency || itemSp.pitch_variation || (res.audio_transcription?.text ? 'Transcript available (not fused)' : (item.sentiment_risk != null ? 'Assessed' : 'Not available'))}
+                                      </Text>
+                                    </VStack>
 
-                              <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
-                                <div className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400 text-[11px] font-extrabold mb-1">
-                                  <Mic size={13} aria-hidden="true" />
-                                  <span>Speech Check</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {itemSp.pause_frequency || itemSp.pitch_variation || (res.audio_transcription?.text ? 'Transcript available (not fused)' : (item.sentiment_risk != null ? 'Assessed' : 'Not available'))}
-                                </strong>
-                              </div>
+                                    <VStack
+                                      gap={1}
+                                      padding={3}
+                                      className={`rounded-xl border ${
+                                        itemRisk.risk_category === 'High Risk'
+                                          ? 'border-danger/20 bg-danger/10'
+                                          : 'border-success/20 bg-success/10'
+                                      }`}
+                                    >
+                                      <HStack gap={1.5} vAlign="center" className={itemRisk.risk_category === 'High Risk' ? 'text-danger' : 'text-muted'}>
+                                        <HeartPulse size={13} aria-hidden="true" />
+                                        <Text type="label" weight="bold">Health Factors</Text>
+                                      </HStack>
+                                      <Text type="body" weight="bold" className="text-foreground">
+                                        {itemRisk.risk_category || ((itemRisk.overall_risk_score ?? item.risk_score) != null ? `${Math.round(itemRisk.overall_risk_score ?? item.risk_score)}/100 (rule-based)` : 'Not assessed')}
+                                      </Text>
+                                    </VStack>
+                                  </Grid>
 
-                              <div className={`p-2.5 rounded-xl border ${
-                                itemRisk.risk_category === 'High Risk'
-                                  ? 'bg-rose-500/10 border-rose-500/20'
-                                  : 'bg-emerald-500/10 border-emerald-500/20'
-                              }`}>
-                                <div className={`flex items-center gap-1.5 text-[11px] font-extrabold mb-1 ${
-                                  itemRisk.risk_category === 'High Risk' ? 'text-rose-600 dark:text-rose-400' : 'text-foreground-muted'
-                                }`}>
-                                  <HeartPulse size={13} aria-hidden="true" />
-                                  <span>Health Factors</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {itemRisk.risk_category || ((itemRisk.overall_risk_score ?? item.risk_score) != null ? `${Math.round(itemRisk.overall_risk_score ?? item.risk_score)}/100 (rule-based)` : 'Not assessed')}
-                                </strong>
-                              </div>
-                            </div>
-
-                            {/* Summary Note */}
-                            <p className="text-xs text-foreground-muted font-medium bg-surface/50 p-2.5 rounded-xl border border-border/60">
-                              Backend stage label <strong className="text-foreground font-bold">{itemStage.label}</strong>; reported score {item.conf ?? item.confidence ?? 'N/A'} (uncalibrated). This is not a diagnosis.
-                            </p>
-                          </div>
-                        )
-                      })
+                                  <Text type="supporting" color="secondary" className="rounded-xl border border-border bg-surface p-2.5">
+                                    Backend stage label <Text weight="bold" className="text-foreground">{itemStage.label}</Text>; reported score {item.conf ?? item.confidence ?? 'N/A'} (uncalibrated). This is not a diagnosis.
+                                  </Text>
+                                </VStack>
+                              }
+                              endContent={
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  icon={Download}
+                                  onClick={() => handleDownloadAnalysis(item)}
+                                  className="min-h-9 text-xs font-bold"
+                                >
+                                  Download Report (CSV)
+                                </Button>
+                              }
+                            />
+                          )
+                        })}
+                      </AstryxList>
                     )}
-                  </div>
-                </div>
-              )}
+                    </VStack>
+                  </VStack>
+                )}
+              </VStack>
 
               {/* TAB 2: PATIENT DETAILS & CLINICAL PROFILE */}
-              {activeTab === 'profile' && (
-                <div className="bg-card border border-border rounded-2xl p-5 space-y-5 shadow-2xs text-xs">
-                  <div className="flex items-center justify-between pb-3 border-b border-border">
-                    <div>
-                      <h3 className="text-base font-extrabold text-foreground tracking-tight">Patient Demographic Details</h3>
-                      <p className="text-xs text-foreground-muted font-medium mt-0.5">Primary medical file information and background notes.</p>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      icon={Download}
-                      onClick={() => patientsApi.export(activePatient.patient_id)}
-                      className="min-h-[36px] text-xs font-bold px-3.5"
-                    >
-                      Export Patient File
-                    </Button>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
-                      <span className="text-foreground-muted font-bold block text-[11px] uppercase tracking-wider">Patient Identifier</span>
-                      <strong className="text-foreground font-mono text-sm">{activePatient.patient_id}</strong>
-                    </div>
+              <VStack
+                id="patient-profile-panel"
+                role="tabpanel"
+                aria-labelledby="patient-profile-tab"
+                gap={0}
+              >
+                {activeTab === 'profile' && (
+                  <AstryxCard padding={5} elevation="none" className="border border-border">
+                  <VStack gap={5}>
+                    <HStack gap={3} justify="between" vAlign="start" wrap="wrap">
+                      <VStack gap={0.5}>
+                        <Heading level={3} className="font-editorial text-xl text-foreground">
+                          Patient Demographic Details
+                        </Heading>
+                        <Text type="supporting" color="secondary">
+                          Primary medical file information and background notes.
+                        </Text>
+                      </VStack>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        icon={Download}
+                        onClick={() => patientsApi.export(activePatient.patient_id)}
+                        className="min-h-9 text-xs font-bold"
+                      >
+                        Export Patient File
+                      </Button>
+                    </HStack>
 
-                    <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
-                      <span className="text-foreground-muted font-bold block text-[11px] uppercase tracking-wider">Full Legal Name</span>
-                      <strong className="text-foreground text-sm font-bold">{activePatient.name}</strong>
-                    </div>
+                    <Divider />
 
-                    <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
-                      <span className="text-foreground-muted font-bold block text-[11px] uppercase tracking-wider">Age & Biological Sex</span>
-                      <strong className="text-foreground text-sm">{activePatient.age} years · {formatSex(activePatient.sex)}</strong>
-                    </div>
+                    <AstryxList density="balanced" hasDividers edge="flush">
+                      <AstryxListItem
+                        label={<Text type="label" weight="bold" className="uppercase tracking-wider text-subtle">Patient Identifier</Text>}
+                        endContent={<Text type="body" className="font-mono text-foreground">{activePatient.patient_id}</Text>}
+                      />
+                      <AstryxListItem
+                        label={<Text type="label" weight="bold" className="uppercase tracking-wider text-subtle">Full Legal Name</Text>}
+                        endContent={<Text type="body" weight="bold" className="text-foreground">{activePatient.name}</Text>}
+                      />
+                      <AstryxListItem
+                        label={<Text type="label" weight="bold" className="uppercase tracking-wider text-subtle">Age &amp; Biological Sex</Text>}
+                        endContent={<Text type="body" className="text-foreground">{activePatient.age} years · {formatSex(activePatient.sex)}</Text>}
+                      />
+                      <AstryxListItem
+                        label={<Text type="label" weight="bold" className="uppercase tracking-wider text-subtle">Education Level</Text>}
+                        endContent={<Text type="body" className="text-foreground">{activePatient.education_years != null ? `${activePatient.education_years} years of formal education` : 'Not recorded'}</Text>}
+                      />
+                      <AstryxListItem
+                        label={<Text type="label" weight="bold" className="uppercase tracking-wider text-subtle">Attending Physician</Text>}
+                        endContent={<Text type="body" className="text-foreground">{doctorDisplayName(activePatient.doctor_username)}</Text>}
+                      />
+                      <AstryxListItem
+                        label={<Text type="label" weight="bold" className="uppercase tracking-wider text-subtle">Total Evaluated Sessions</Text>}
+                        endContent={<Text type="body" className="text-foreground">{activePatient.history.length} completed diagnostic assessment(s)</Text>}
+                      />
+                    </AstryxList>
 
-                    <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
-                      <span className="text-foreground-muted font-bold block text-[11px] uppercase tracking-wider">Education Level</span>
-                      <strong className="text-foreground text-sm">{activePatient.education_years != null ? `${activePatient.education_years} years of formal education` : 'Not recorded'}</strong>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
-                      <span className="text-foreground-muted font-bold block text-[11px] uppercase tracking-wider">Attending Physician</span>
-                      <strong className="text-foreground text-sm">{doctorDisplayName(activePatient.doctor_username)}</strong>
-                    </div>
-
-                    <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
-                      <span className="text-foreground-muted font-bold block text-[11px] uppercase tracking-wider">Total Evaluated Sessions</span>
-                      <strong className="text-foreground text-sm">{activePatient.history.length} completed diagnostic assessment(s)</strong>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-xl bg-surface border border-border space-y-1.5">
-                    <span className="text-foreground-muted font-bold block text-[11px] uppercase tracking-wider">Clinical Intake & Referral Notes</span>
-                    <p className="text-foreground leading-relaxed font-medium text-xs">
-                      {activePatient.notes || 'No intake or referral notes recorded for this patient.'}
-                    </p>
-                  </div>
-                </div>
-              )}
+                    <VStack gap={1.5} padding={4} className="rounded-xl border border-border bg-surface">
+                      <Text type="label" weight="bold" className="uppercase tracking-wider text-subtle">
+                        Clinical Intake &amp; Referral Notes
+                      </Text>
+                      <Text type="body" color="secondary" className="leading-relaxed">
+                        {activePatient.notes || 'No intake or referral notes recorded for this patient.'}
+                      </Text>
+                    </VStack>
+                    </VStack>
+                  </AstryxCard>
+                )}
+              </VStack>
             </>
           )}
-        </div>
-
-      </div>
+        </VStack>
+      </Grid>
 
       {/* ── New Patient Modal (real form with client-side validation) ───── */}
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Register New Patient File" maxWidth={500}>
-        <form onSubmit={handleAddPatient} noValidate className="space-y-4 text-xs font-sans">
+        <VStack as="form" onSubmit={handleAddPatient} noValidate gap={4} className="font-sans">
           {Object.keys(formErrors).length > 0 && (
-            <div role="alert" aria-live="assertive" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs space-y-1">
-              <p className="font-bold flex items-center gap-1.5">
-                <span>Please complete the required intake fields:</span>
-              </p>
-              <ul className="list-disc list-inside space-y-0.5 font-medium pl-1">
+            <VStack
+              role="alert"
+              aria-live="assertive"
+              gap={1}
+              padding={3}
+              className="rounded-xl border border-danger/25 bg-danger/10 text-danger"
+            >
+              <Text type="body" weight="bold">Please complete the required intake fields:</Text>
+              <ul className="list-disc space-y-0.5 pl-4 text-xs font-medium">
                 {Object.entries(formErrors).map(([key, msg]) => (
                   <li key={key}>
                     <a href={`#patient-${key.replace('_', '-')}`} className="underline hover:opacity-80">
@@ -924,14 +969,14 @@ export default function PatientsPage() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </VStack>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="patient-id" className="block font-semibold text-foreground mb-1 uppercase tracking-wider">
-                Patient ID <span className="text-rose-400">*</span>
-              </label>
+          <Grid columns={2} gap={3}>
+            <VStack gap={1}>
+              <Text as="label" htmlFor="patient-id" type="label" weight="semibold" className="cursor-pointer uppercase tracking-wider text-foreground">
+                Patient ID <Text className="text-danger">*</Text>
+              </Text>
               <input
                 id="patient-id"
                 type="text"
@@ -939,17 +984,17 @@ export default function PatientsPage() {
                 onChange={setField('patient_id')}
                 placeholder="P-XXXX"
                 aria-invalid={Boolean(formErrors.patient_id)}
-                className={`w-full px-3 py-2 rounded-lg text-xs bg-background border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-                  formErrors.patient_id ? 'border-rose-500/60 bg-rose-500/5' : 'border-border'
+                className={`w-full rounded-lg border bg-background px-3 py-2 text-xs text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30 ${
+                  formErrors.patient_id ? 'border-danger/60 bg-danger/5' : 'border-border'
                 }`}
               />
-              {formErrors.patient_id && <p className="text-[11px] font-medium text-rose-500 mt-1">{formErrors.patient_id}</p>}
-            </div>
+              {formErrors.patient_id && <Text type="supporting" className="text-danger">{formErrors.patient_id}</Text>}
+            </VStack>
 
-            <div>
-              <label htmlFor="patient-name" className="block font-semibold text-foreground mb-1 uppercase tracking-wider">
-                Full Name <span className="text-rose-400">*</span>
-              </label>
+            <VStack gap={1}>
+              <Text as="label" htmlFor="patient-name" type="label" weight="semibold" className="cursor-pointer uppercase tracking-wider text-foreground">
+                Full Name <Text className="text-danger">*</Text>
+              </Text>
               <input
                 id="patient-name"
                 type="text"
@@ -957,17 +1002,17 @@ export default function PatientsPage() {
                 onChange={setField('name')}
                 placeholder="Jane Smith"
                 aria-invalid={Boolean(formErrors.name)}
-                className={`w-full px-3 py-2 rounded-lg text-xs bg-background border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-                  formErrors.name ? 'border-rose-500/60 bg-rose-500/5' : 'border-border'
+                className={`w-full rounded-lg border bg-background px-3 py-2 text-xs text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30 ${
+                  formErrors.name ? 'border-danger/60 bg-danger/5' : 'border-border'
                 }`}
               />
-              {formErrors.name && <p className="text-[11px] font-medium text-rose-500 mt-1">{formErrors.name}</p>}
-            </div>
+              {formErrors.name && <Text type="supporting" className="text-danger">{formErrors.name}</Text>}
+            </VStack>
 
-            <div>
-              <label htmlFor="patient-age" className="block font-semibold text-foreground mb-1 uppercase tracking-wider">
-                Age <span className="text-rose-400">*</span>
-              </label>
+            <VStack gap={1}>
+              <Text as="label" htmlFor="patient-age" type="label" weight="semibold" className="cursor-pointer uppercase tracking-wider text-foreground">
+                Age <Text className="text-danger">*</Text>
+              </Text>
               <input
                 id="patient-age"
                 type="number"
@@ -977,73 +1022,73 @@ export default function PatientsPage() {
                 min="1"
                 max="120"
                 aria-invalid={Boolean(formErrors.age)}
-                className={`w-full px-3 py-2 rounded-lg text-xs bg-background border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 ${
-                  formErrors.age ? 'border-rose-500/60 bg-rose-500/5' : 'border-border'
+                className={`w-full rounded-lg border bg-background px-3 py-2 text-xs text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30 ${
+                  formErrors.age ? 'border-danger/60 bg-danger/5' : 'border-border'
                 }`}
               />
-              {formErrors.age && <p className="text-[11px] font-medium text-rose-500 mt-1">{formErrors.age}</p>}
-            </div>
+              {formErrors.age && <Text type="supporting" className="text-danger">{formErrors.age}</Text>}
+            </VStack>
 
-            <div>
-              <label htmlFor="patient-education" className="block font-semibold text-foreground mb-1 uppercase tracking-wider">
+            <VStack gap={1}>
+              <Text as="label" htmlFor="patient-education" type="label" weight="semibold" className="cursor-pointer uppercase tracking-wider text-foreground">
                 Education (Years)
-              </label>
+              </Text>
               <input
                 id="patient-education"
                 type="number"
                 value={form.education_years}
                 onChange={setField('education_years')}
                 placeholder="16"
-                className="w-full px-3 py-2 rounded-lg text-xs bg-background border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30"
               />
-            </div>
-          </div>
+            </VStack>
+          </Grid>
 
-          <div>
-            <label className="block font-semibold text-foreground mb-1.5 uppercase tracking-wider">Biological Sex</label>
-            <div className="flex gap-2" role="group" aria-label="Biological sex selection">
+          <VStack gap={1.5}>
+            <Text type="label" weight="semibold" className="uppercase tracking-wider text-foreground">Biological Sex</Text>
+            <HStack gap={2} role="group" aria-label="Biological sex selection">
               {['M', 'F', 'Other'].map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, sex: s }))}
                   aria-pressed={form.sex === s}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                  className={`min-h-9 flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                     form.sex === s
-                      ? 'bg-primary border-primary text-primary-foreground shadow-2xs'
-                      : 'bg-background border-border text-foreground-muted hover:text-foreground'
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-background text-muted hover:text-foreground'
                   }`}
                 >
                   {s === 'M' ? 'Male' : s === 'F' ? 'Female' : 'Other'}
                 </button>
               ))}
-            </div>
-          </div>
+            </HStack>
+          </VStack>
 
-          <div>
-            <label htmlFor="patient-notes" className="block font-semibold text-foreground mb-1 uppercase tracking-wider">
+          <VStack gap={1}>
+            <Text as="label" htmlFor="patient-notes" type="label" weight="semibold" className="cursor-pointer uppercase tracking-wider text-foreground">
               Clinical Intake Notes
-            </label>
+            </Text>
             <textarea
               id="patient-notes"
               value={form.notes}
               onChange={setField('notes')}
               rows={3}
               placeholder="Primary clinical observations, comorbidities, or referral notes..."
-              className="w-full px-3 py-2 rounded-lg text-xs bg-background border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 resize-none"
+              className="w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30"
             />
-          </div>
+          </VStack>
 
-          <div className="flex gap-2 pt-2">
-            <div className="flex-1">
+          <HStack gap={2} className="pt-2">
+            <VStack gap={0} className="flex-1">
               <AstryxButton
                 variant="secondary"
                 width="100%"
                 label="Cancel"
                 onClick={() => setAddOpen(false)}
               />
-            </div>
-            <div className="flex-1">
+            </VStack>
+            <VStack gap={0} className="flex-1">
               <AstryxButton
                 variant="primary"
                 type="submit"
@@ -1051,14 +1096,13 @@ export default function PatientsPage() {
                 isLoading={saving}
                 label="Register Patient"
               />
-            </div>
-          </div>
-        </form>
+            </VStack>
+          </HStack>
+        </VStack>
       </Modal>
 
       {/* Deletion is now a Gmail-style optimistic delete with a 7s undo toast
           (see handleDeletePatient) instead of a blocking confirm modal. */}
-
-    </div>
+    </VStack>
   )
 }

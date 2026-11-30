@@ -5,18 +5,12 @@
     {
       "id": "accent",
       "name": "Accent",
-      "seed": "#0284c7",
+      "seed": "#006a61",
       "anchors": [
         {
           "mode": "light",
-          "stop": 50,
-          "color": "#0284c7",
-          "policy": "exact"
-        },
-        {
-          "mode": "dark",
-          "stop": 50,
-          "color": "#0284c7",
+          "stop": 40,
+          "color": "#006a61",
           "policy": "exact"
         }
       ]
@@ -43,18 +37,18 @@
     {
       "id": "warning",
       "name": "Warning",
-      "seed": "#d97706",
+      "seed": "#d27306",
       "anchors": [
         {
           "mode": "light",
           "stop": 60,
-          "color": "#d97706",
+          "color": "#d27306",
           "policy": "exact"
         },
         {
           "mode": "dark",
           "stop": 60,
-          "color": "#d97706",
+          "color": "#d27306",
           "policy": "exact"
         }
       ]

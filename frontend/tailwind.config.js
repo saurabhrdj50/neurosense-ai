@@ -64,11 +64,16 @@ export default {
         }
       },
       fontFamily: {
-        heading: ['Geist', 'Inter', 'system-ui', 'sans-serif'],
-        body:    ['Geist', 'Inter', 'system-ui', 'sans-serif'],
-        sans:    ['Geist', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        display: ['Geist', 'Inter', 'system-ui', 'sans-serif'],
-        mono:    ['JetBrains Mono', 'monospace'],
+        heading:   ['var(--font-family-heading, Newsreader)', 'Georgia', 'serif'],
+        body:      ['var(--font-family-body, Figtree)', 'Inter', 'system-ui', 'sans-serif'],
+        sans:      ['var(--font-family-body, Figtree)', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        display:   ['var(--font-family-heading, Newsreader)', 'Georgia', 'serif'],
+        editorial: ['Newsreader', 'Georgia', 'serif'],
+        mono:      ['JetBrains Mono', 'monospace'],
+      },
+      zIndex: {
+        60: '60',
+        loader: '9999',
       },
     },
   },

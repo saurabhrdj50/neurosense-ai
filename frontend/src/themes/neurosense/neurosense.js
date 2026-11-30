@@ -32,22 +32,22 @@ export const neurosenseTheme = {
     "--font-size-4xl": "2.1875rem",
     "--font-size-5xl": "2.625rem",
     "--text-heading-1-size": "var(--font-size-2xl)",
-    "--text-heading-1-weight": "var(--font-weight-semibold)",
+    "--text-heading-1-weight": "500",
     "--text-heading-1-leading": "1.3333",
     "--text-heading-2-size": "var(--font-size-xl)",
-    "--text-heading-2-weight": "var(--font-weight-semibold)",
+    "--text-heading-2-weight": "500",
     "--text-heading-2-leading": "1.4",
     "--text-heading-3-size": "var(--font-size-lg)",
-    "--text-heading-3-weight": "var(--font-weight-bold)",
+    "--text-heading-3-weight": "500",
     "--text-heading-3-leading": "1.4118",
     "--text-heading-4-size": "var(--font-size-base)",
-    "--text-heading-4-weight": "var(--font-weight-bold)",
+    "--text-heading-4-weight": "500",
     "--text-heading-4-leading": "1.4286",
     "--text-heading-5-size": "var(--font-size-sm)",
-    "--text-heading-5-weight": "var(--font-weight-semibold)",
+    "--text-heading-5-weight": "500",
     "--text-heading-5-leading": "1.6667",
     "--text-heading-6-size": "var(--font-size-xs)",
-    "--text-heading-6-weight": "var(--font-weight-semibold)",
+    "--text-heading-6-weight": "500",
     "--text-heading-6-leading": "1.6",
     "--text-body-size": "var(--font-size-base)",
     "--text-body-weight": "var(--font-weight-normal)",
@@ -65,13 +65,13 @@ export const neurosenseTheme = {
     "--text-supporting-weight": "var(--font-weight-normal)",
     "--text-supporting-leading": "1.6667",
     "--text-display-1-size": "var(--font-size-5xl)",
-    "--text-display-1-weight": "var(--font-weight-normal)",
+    "--text-display-1-weight": "500",
     "--text-display-1-leading": "1.2381",
     "--text-display-2-size": "var(--font-size-4xl)",
-    "--text-display-2-weight": "var(--font-weight-normal)",
+    "--text-display-2-weight": "500",
     "--text-display-2-leading": "1.2571",
     "--text-display-3-size": "var(--font-size-3xl)",
-    "--text-display-3-weight": "var(--font-weight-normal)",
+    "--text-display-3-weight": "500",
     "--text-display-3-leading": "1.3793",
     "--duration-fast-min": "95ms",
     "--duration-fast": "125ms",
@@ -93,7 +93,7 @@ export const neurosenseTheme = {
     "--_astryx-pre-tempo-duration-slow-max": "935ms",
     "--_astryx-motion-tempo": "1",
     "--font-family-body": "Figtree, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
-    "--font-family-heading": "Figtree, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+    "--font-family-heading": "Newsreader, Georgia, serif",
     "--font-family-code": "ui-monospace, \"SF Mono\", Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
     "--color-syntax-keyword": "light-dark(#6b187c, #efa8ff)",
     "--color-syntax-string": "light-dark(#0b5615, #a4d6a3)",
@@ -119,8 +119,8 @@ export const neurosenseTheme = {
     "--color-background-card": "light-dark(#ffffff, #1b1b1b)",
     "--color-background-popover": "light-dark(#ffffff, #1b1b1b)",
     "--color-background-muted": "light-dark(#f1f1f1, #1b1b1b)",
-    "--color-accent": "light-dark(#0284c7, #0284c7)",
-    "--color-accent-muted": "light-dark(#c5d7e6, #004c76)",
+    "--color-accent": "light-dark(#006a61, #66bdb2)",
+    "--color-accent-muted": "light-dark(#a9e2d9, #00534c)",
     "--color-neutral": "light-dark(#0000000F, #ffffff1A)",
     "--color-overlay": "light-dark(#00000080, #000000CC)",
     "--color-overlay-hover": "light-dark(#0000000D, #ffffff0D)",
@@ -128,10 +128,10 @@ export const neurosenseTheme = {
     "--color-text-primary": "light-dark(#000000, #ffffff)",
     "--color-text-secondary": "light-dark(#474747, #9e9e9e)",
     "--color-text-disabled": "light-dark(#919191, #525252)",
-    "--color-text-accent": "light-dark(#005a8a, #71c2fd)",
+    "--color-text-accent": "light-dark(#006a61, #99d4cb)",
     "--color-on-dark": "#ffffff",
     "--color-on-light": "#111111",
-    "--color-on-accent": "light-dark(#000000, #000000)",
+    "--color-on-accent": "light-dark(#ffffff, #000000)",
     "--color-on-success": "light-dark(#000000, #000000)",
     "--color-on-error": "light-dark(#ffffff, #ffffff)",
     "--color-on-warning": "light-dark(#000000, #000000)",
@@ -140,22 +140,22 @@ export const neurosenseTheme = {
     "--color-on-info": "light-dark(#ffffff, #111111)",
     "--color-text-info": "light-dark(#0067ce, #a1caff)",
     "--color-text-success": "light-dark(#006243, #84caa9)",
-    "--color-text-warning": "light-dark(#924700, #f8a35e)",
+    "--color-text-warning": "light-dark(#914700, #ffb478)",
     "--color-text-error": "light-dark(#b6000f, #f5b4ac)",
     "--color-on-info-muted": "light-dark(#003978, #a1caff)",
     "--color-on-success-muted": "light-dark(#004830, #9cd6b9)",
-    "--color-on-warning-muted": "light-dark(#602a00, #ffb47a)",
+    "--color-on-warning-muted": "light-dark(#602a00, #ffb478)",
     "--color-on-error-muted": "light-dark(#760004, #f5b4ac)",
-    "--color-icon-accent": "light-dark(#005a8a, #71c2fd)",
+    "--color-icon-accent": "light-dark(#006a61, #99d4cb)",
     "--color-icon-primary": "light-dark(#000000, #ffffff)",
     "--color-icon-secondary": "light-dark(#6a6a6a, #9e9e9e)",
     "--color-icon-disabled": "light-dark(#919191, #525252)",
     "--color-success": "light-dark(#059669, #059669)",
-    "--color-warning": "light-dark(#d97706, #d97706)",
+    "--color-warning": "light-dark(#d27306, #d27306)",
     "--color-error": "light-dark(#dc2626, #dc2626)",
     "--color-success-muted": "light-dark(#aae4c7, #84caa93d)",
     "--color-error-muted": "light-dark(#edcbc7, #ff988d3d)",
-    "--color-warning-muted": "light-dark(#e9cfbc, #f8a35e3d)",
+    "--color-warning-muted": "light-dark(#e8cfbc, #f6a25e3d)",
     "--color-border": "light-dark(#00000014, #ffffff1A)",
     "--color-border-emphasized": "light-dark(#d4d4d4, #525252)",
     "--color-skeleton": "light-dark(#d4d4d4, #525252)",
@@ -202,11 +202,11 @@ export const neurosenseTheme = {
     "--color-icon-gray": "light-dark(#474747, #9e9e9e)",
     "--color-text-gray": "light-dark(#1b1b1b, #d4d4d4)",
     "--radius-none": "0px",
-    "--radius-inner": "0.375rem",
-    "--radius-element": "0.625rem",
-    "--radius-container": "0.75rem",
-    "--radius-page": "1.75rem",
-    "--radius-chat": "28px",
+    "--radius-inner": "5px",
+    "--radius-element": "8px",
+    "--radius-container": "10px",
+    "--radius-page": "22px",
+    "--radius-chat": "var(--radius-container)",
     "--radius-full": "9999px",
     "--shadow-low": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 25%)), 0 4px 8px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 40%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 8%))",
     "--shadow-med": "0 2px 4px light-dark(oklch(0 0 0 / 5%), oklch(0 0 0 / 35%)), 0 4px 12px light-dark(oklch(0 0 0 / 10%), oklch(0 0 0 / 50%)), inset 0 0 0 1px light-dark(transparent, oklch(1 0 0 / 12%))",
@@ -216,11 +216,11 @@ export const neurosenseTheme = {
     "--shadow-inset-success": "inset 0px 0px 0px 2px #2f7d334D",
     "--shadow-inset-warning": "inset 0px 0px 0px 2px #f8d36a4D",
     "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D",
-    "--focus-outline-color": "light-dark(#0284c7, #0284c7)",
+    "--focus-outline-color": "light-dark(#006a61, #66bdb2)",
     "--color-icon-success": "light-dark(#006243, #84caa9)",
     "--color-border-success": "light-dark(#93d8b7, #4cb187)",
-    "--color-icon-warning": "light-dark(#924700, #f8a35e)",
-    "--color-border-warning": "light-dark(#f5b88a, #e5862c)",
+    "--color-icon-warning": "light-dark(#914700, #ffb478)",
+    "--color-border-warning": "light-dark(#f4b88b, #e0822b)",
     "--color-icon-error": "light-dark(#b6000f, #f5b4ac)",
     "--color-border-error": "light-dark(#e9b9b3, #f86d60)"
   },
@@ -351,6 +351,12 @@ export const neurosenseTheme = {
       "variant:destructive": {
         "backgroundColor": "var(--color-error-muted)",
         "color": "var(--color-on-error-muted)"
+      },
+      "variant:primary": {
+        ":is(:disabled,[aria-disabled=\"true\"])": {
+          "backgroundColor": "var(--color-neutral)",
+          "color": "var(--color-text-primary)"
+        }
       }
     },
     "badge": {
@@ -418,7 +424,8 @@ export const neurosenseTheme = {
         "height": "calc(var(--size-element-lg) - 8px)"
       },
       "selected": {
-        "boxShadow": "none"
+        "boxShadow": "none",
+        "backgroundColor": "var(--color-accent-muted)"
       }
     },
     "switch": {
@@ -435,10 +442,10 @@ export const neurosenseTheme = {
       "variant:neutral": {
         "backgroundColor": "light-dark(var(--color-text-secondary), #b9b9b9)",
         "@light": {
-          "backgroundColor": "#027dbd"
+          "backgroundColor": "var(--color-accent)"
         },
         "@dark": {
-          "backgroundColor": "#50aad8"
+          "backgroundColor": "var(--color-accent)"
         }
       },
       "variant:disabled": {
@@ -447,34 +454,34 @@ export const neurosenseTheme = {
       "base": {},
       "variant:accent": {
         "@light": {
-          "backgroundColor": "#027dbd"
+          "backgroundColor": "var(--color-accent)"
         },
         "@dark": {
-          "backgroundColor": "#50aad8"
+          "backgroundColor": "var(--color-accent)"
         }
       },
       "variant:success": {
         "@light": {
-          "backgroundColor": "#027dbd"
+          "backgroundColor": "var(--color-accent)"
         },
         "@dark": {
-          "backgroundColor": "#50aad8"
+          "backgroundColor": "var(--color-accent)"
         }
       },
       "variant:warning": {
         "@light": {
-          "backgroundColor": "#027dbd"
+          "backgroundColor": "var(--color-accent)"
         },
         "@dark": {
-          "backgroundColor": "#50aad8"
+          "backgroundColor": "var(--color-accent)"
         }
       },
       "variant:error": {
         "@light": {
-          "backgroundColor": "#027dbd"
+          "backgroundColor": "var(--color-accent)"
         },
         "@dark": {
-          "backgroundColor": "#50aad8"
+          "backgroundColor": "var(--color-accent)"
         }
       }
     },
@@ -513,6 +520,46 @@ export const neurosenseTheme = {
     "section": {
       "base": {
         "padding": "var(--spacing-3)"
+      }
+    },
+    "side-nav-item": {
+      "selected": {
+        "backgroundColor": "var(--color-accent-muted)"
+      }
+    },
+    "pagination-item": {
+      "selected": {
+        "backgroundColor": "var(--color-accent-muted)"
+      }
+    },
+    "number-input-stepper": {
+      "direction": {
+        "backgroundColor": "var(--color-accent-muted)",
+        "@light": {
+          "--color-icon-secondary": "#5d5d5d"
+        },
+        "@dark": {
+          "--color-icon-secondary": "#b8b8b8"
+        }
+      }
+    },
+    "top-nav-item": {
+      "selected": {
+        "backgroundColor": "var(--color-accent-muted)"
+      }
+    },
+    "toast": {
+      "type:error": {
+        "@light": {
+          "--color-background-error-inverted": "#dc2626",
+          "--color-on-dark": "#ffffff",
+          "--color-on-light": "#ffffff",
+          "--color-text-primary": "#ffffff",
+          "color": "#ffffff"
+        },
+        "@dark": {
+          "--color-background-error-inverted": "#dc2626"
+        }
       }
     }
   },
@@ -556,6 +603,27 @@ export const neurosenseTheme = {
             }
           }
         }
+      },
+      {
+        "when": {
+          "pointer": "coarse",
+          "width": {
+            "below": "lg"
+          }
+        },
+        "value": {
+          "tokens": {
+            "--text-heading-1-weight": "500",
+            "--text-heading-2-weight": "500",
+            "--text-heading-3-weight": "500",
+            "--text-heading-4-weight": "500",
+            "--text-heading-5-weight": "500",
+            "--text-heading-6-weight": "500",
+            "--text-display-1-weight": "500",
+            "--text-display-2-weight": "500",
+            "--text-display-3-weight": "500"
+          }
+        }
       }
     ]
   },
@@ -570,8 +638,8 @@ export const neurosenseTheme = {
         "fallbacks": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif"
       },
       "heading": {
-        "family": "Figtree",
-        "fallbacks": "-apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif",
+        "family": "Newsreader",
+        "fallbacks": "Georgia, serif",
         "weights": {
           "3": "bold",
           "4": "bold"

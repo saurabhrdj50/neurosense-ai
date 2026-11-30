@@ -1,47 +1,44 @@
 /**
- * @fileoverview Full-screen page loader for initial auth verification and route chunks.
- * Enterprise clinical loading state — no neon gradients or rotating rings.
+ * @fileoverview Full-screen editorial page loader for auth verification and route chunks.
  */
 import React from 'react'
 import { Activity } from 'lucide-react'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
 
-/**
- * Full-screen loading overlay (used as Suspense fallback and auth-wait state).
- * Uses neutral slate colors aligned with the enterprise design system.
- */
 export default function PageLoader() {
   return (
-    <div
-      className="fixed inset-0 flex flex-col items-center justify-center bg-background z-[9999]"
+    <VStack
+      gap={0}
       role="status"
       aria-label="Loading NeuroSense AI"
+      className="fixed inset-0 z-loader items-center justify-center bg-background"
     >
-      {/* Logo mark */}
-      <div className="mb-6 w-14 h-14 rounded-xl bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center shadow-lg shadow-primary/30">
-        <Activity size={28} color="white" strokeWidth={2} aria-hidden="true" />
-      </div>
+      <VStack
+        gap={0}
+        hAlign="center"
+        vAlign="center"
+        className="mb-6 h-14 w-14 rounded-lg bg-primary text-primary-foreground"
+      >
+        <Activity size={28} strokeWidth={2} aria-hidden="true" />
+      </VStack>
 
-      {/* Brand name */}
-      <h2 className="text-lg font-bold text-foreground tracking-tight mb-1">
+      <Heading level={2} className="font-editorial text-lg tracking-tight">
         NeuroSense AI
-      </h2>
-      <p className="text-xs text-muted">Initializing clinical modules…</p>
+      </Heading>
+      <Text type="supporting" className="mt-1">Initializing clinical modules…</Text>
 
-      {/* Progress bar */}
-      <div className="mt-8 w-44 h-0.5 rounded-full overflow-hidden bg-surface-secondary">
-        <div className="h-full w-1/3 rounded-full bg-primary animate-[loading-bar_1.2s_ease-in-out_infinite]" />
-      </div>
+      <VStack gap={0} className="mt-8 h-0.5 w-44 overflow-hidden rounded-full bg-surface-secondary">
+        <VStack gap={0} className="loading-bar h-full w-1/3 rounded-full bg-primary" />
+      </VStack>
 
-      {/* Dot indicators */}
-      <div className="flex gap-1.5 mt-4" aria-hidden="true">
+      <HStack gap={1.5} className="mt-4" aria-hidden="true">
         {[0, 1, 2].map(i => (
-          <div
-            key={i}
-            className="w-1.5 h-1.5 rounded-full bg-border-strong"
-            style={{ animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }}
-          />
+          <VStack key={i} gap={0} className="loader-dot h-1.5 w-1.5 rounded-full bg-border-strong" />
         ))}
-      </div>
-    </div>
+      </HStack>
+    </VStack>
   )
 }

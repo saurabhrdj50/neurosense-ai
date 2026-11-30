@@ -2,11 +2,16 @@ import React, { useState, useEffect } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, X } from 'lucide-react'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
 import Sidebar from '../shared/components/layout/Sidebar'
 import TopBar from '../shared/components/layout/TopBar'
 import OnboardingTour from '../shared/components/OnboardingTour'
 import { useAuth } from '../providers/AuthProvider'
 import { useDataSync } from '../shared/utils/dataSync'
+import { useReducedMotionPref } from '../shared/motion'
+
+const MotionVStack = motion.create(VStack)
 
 const ONBOARDING_KEY = 'neurosense_onboarding_done'
 
@@ -20,55 +25,40 @@ const ROUTE_TITLES = {
   '/login': 'Sign In',
 }
 
-function ROUTE_TITLE_DEFAULTS() {
+function routeTitleDefault() {
   if (window.location.pathname.startsWith('/history')) return 'Patient History'
   return 'Clinical Workspace'
 }
 
-/**
- * AppLayout — Main dashboard shell wrapping all protected pages.
- *
- * Provides a responsive clinical shell with sticky desktop {@link Sidebar},
- * glassmorphic {@link TopBar}, slide-in mobile navigation drawer, and an
- * accessible Floating Action Button (FAB) for starting new analysis workflows.
- *
- * @returns {JSX.Element}
- */
+/** AppLayout — Main dashboard shell wrapping all protected pages. */
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
-  // Delete/analysis propagation: invalidates all caches when clinical data
-  // changes in any session (doctor, admin, or another tab).
+  const reduced = useReducedMotionPref()
   useDataSync()
+
   const navigate = useNavigate()
   const location = useLocation()
   const { isAdmin } = useAuth()
 
-  // Close mobile drawer on route change (intentional state reset)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setMobileDrawerOpen(false)
   }, [location.pathname])
 
-  // Scroll to top + document title on route change
   useEffect(() => {
     window.scrollTo(0, 0)
-    document.title = `${ROUTE_TITLES[location.pathname] || ROUTE_TITLE_DEFAULTS()} · NeuroSense AI`
+    document.title = `${ROUTE_TITLES[location.pathname] || routeTitleDefault()} · NeuroSense AI`
   }, [location.pathname])
 
-  // Close mobile drawer on Escape key
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setMobileDrawerOpen(false)
-      }
+      if (e.key === 'Escape') setMobileDrawerOpen(false)
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  // First-run guided tour: only for clinicians, only on the dashboard,
-  // only on wide viewports (the sidebar anchor is hidden below lg).
   const [tourOpen, setTourOpen] = useState(false)
   useEffect(() => {
     if (isAdmin || location.pathname !== '/dashboard') return undefined
@@ -91,93 +81,91 @@ export default function AppLayout() {
     }
   }
 
-  // Full-screen workspace mode for assessment workflow
   const isAssessmentPage = location.pathname === '/analysis'
 
   if (isAssessmentPage) {
     return (
-      <div className="h-screen w-screen overflow-hidden bg-background text-foreground relative z-1 flex flex-col">
+      <VStack className="relative z-1 h-screen w-screen overflow-hidden bg-background text-foreground">
         <Outlet />
-      </div>
+      </VStack>
     )
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground relative z-1">
-      {/* ── Desktop Sidebar (lg+) ──────────────────────────────────────── */}
-      <div className="hidden lg:block h-full">
+    <HStack className="relative z-1 h-screen overflow-hidden bg-background text-foreground">
+      {/* Desktop sidebar */}
+      <VStack className="hidden h-full lg:block">
         <Sidebar open={sidebarOpen} onToggle={() => setSidebarOpen(o => !o)} />
-      </div>
+      </VStack>
 
-      {/* ── Mobile Navigation Drawer & Sheet (lg:hidden) ────────────────── */}
+      {/* Mobile drawer */}
       <AnimatePresence>
         {mobileDrawerOpen && (
           <>
-            {/* Backdrop Blur Overlay */}
-            <motion.div
-              initial={{ opacity: 0 }}
+            <motion.button
+              type="button"
+              aria-label="Close navigation menu"
+              initial={reduced ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.15 }}
-              className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 lg:hidden"
+              transition={{ duration: reduced ? 0 : 0.16, ease: 'easeOut' }}
               onClick={() => setMobileDrawerOpen(false)}
-              aria-hidden="true"
+              className="fixed inset-0 z-40 bg-foreground/40 lg:hidden"
             />
 
-            {/* Slide-In Navigation Sheet */}
-            <motion.div
-              initial={{ x: -280 }}
+            <MotionVStack
+              gap={0}
+              initial={reduced ? false : { x: -280 }}
               animate={{ x: 0 }}
               exit={{ x: -280 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 280 }}
-              className="fixed inset-y-0 left-0 z-50 lg:hidden flex"
+              transition={{ duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
+              className="fixed inset-y-0 left-0 z-50 flex lg:hidden"
               role="dialog"
               aria-modal="true"
               aria-label="Navigation Menu"
             >
-              <div className="relative h-full flex">
-                <Sidebar open={true} isMobile={true} />
+              <HStack gap={0} className="relative h-full">
+                <Sidebar open isMobile />
                 <button
+                  type="button"
                   onClick={() => setMobileDrawerOpen(false)}
-                  className="absolute top-4 right-3 p-1.5 rounded-lg bg-surface-secondary text-muted hover:text-foreground border border-border"
+                  className="absolute right-3 top-4 rounded-lg border border-border bg-surface-secondary p-1.5 text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
                   aria-label="Close menu"
                 >
                   <X size={16} />
                 </button>
-              </div>
-            </motion.div>
+              </HStack>
+            </MotionVStack>
           </>
         )}
       </AnimatePresence>
 
-      {/* ── Main Content Workstation Area ─────────────────────────────── */}
-      <div className="flex flex-col flex-1 overflow-hidden min-w-0">
+      {/* Workstation */}
+      <VStack gap={0} className="min-w-0 flex-1 overflow-hidden">
         <TopBar onMenuClick={() => setMobileDrawerOpen(o => !o)} />
-        <main
-          className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-[1600px] w-full mx-auto"
-          style={{ scrollbarGutter: 'stable' }}
-        >
+        <VStack as="main" gap={0} className="mx-auto w-full max-w-screen-2xl flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-6 lg:px-8">
           <Outlet />
-        </main>
-      </div>
+        </VStack>
+      </VStack>
 
-      {/* ── Accessible Floating Action Button (Mobile — Clinicians only) ── */}
+      {/* Mobile new-assessment action */}
       {!isAdmin && (
         <motion.button
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
+          initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          whileHover={reduced ? undefined : { scale: 1.03 }}
+          whileTap={reduced ? undefined : { scale: 0.98 }}
+          transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
           aria-label="Start new analysis intake"
+          data-tour="new-assessment"
           onClick={() => navigate('/analysis')}
-          className="fixed bottom-5 right-5 z-30 lg:hidden w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-lg shadow-primary/30 border border-primary/20 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="fixed bottom-5 right-5 z-30 flex h-12 w-12 items-center justify-center rounded-lg border border-primary/20 bg-primary text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:hidden"
         >
-          <Plus size={22} strokeWidth={2.5} />
+          <Plus size={22} strokeWidth={2} />
         </motion.button>
       )}
 
-      {/* ── First-run guided tour ─────────────────────────────────────────── */}
       {!isAdmin && <OnboardingTour open={tourOpen} onClose={closeTour} />}
-    </div>
+    </HStack>
   )
 }

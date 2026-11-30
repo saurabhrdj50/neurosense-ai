@@ -1,5 +1,10 @@
 import React from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Button } from '@astryxdesign/core/Button'
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -30,33 +35,40 @@ export class ErrorBoundary extends React.Component {
       }
 
       return (
-        <div className="p-6 my-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-foreground">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-400">
-              <AlertTriangle size={20} />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-danger">
+        <VStack
+          gap={4}
+          padding={6}
+          className="my-4 rounded-lg border border-danger/20 bg-danger/10 text-foreground"
+        >
+          <HStack gap={3}>
+            <HStack
+              gap={0}
+              hAlign="center"
+              vAlign="center"
+              className="h-10 w-10 flex-shrink-0 rounded-lg bg-danger/20 text-danger"
+            >
+              <AlertTriangle size={20} aria-hidden="true" />
+            </HStack>
+            <VStack gap={0} className="min-w-0">
+              <Heading level={3} className="font-editorial text-base text-danger">
                 {this.props.title || 'Component Rendering Error'}
-              </h3>
-              <p className="text-xs text-muted">
-                An unexpected error occurred while rendering this section.
-              </p>
-            </div>
-          </div>
+              </Heading>
+              <Text type="supporting">An unexpected error occurred while rendering this section.</Text>
+            </VStack>
+          </HStack>
 
-          <div className="p-3 bg-surface-secondary rounded-xl font-mono text-xs text-danger mb-4 overflow-x-auto">
+          <VStack gap={0} padding={3} className="overflow-x-auto rounded-lg bg-surface-secondary font-mono text-xs text-danger">
             {this.state.error?.toString() || 'Unknown error'}
-          </div>
+          </VStack>
 
-          <button
+          <Button
+            label="Retry Section"
+            icon={<RefreshCw size={14} aria-hidden="true" />}
+            variant="primary"
+            size="sm"
             onClick={this.handleReset}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-danger hover:bg-danger/90 text-white text-xs font-semibold transition"
-          >
-            <RefreshCw size={14} />
-            Retry Section
-          </button>
-        </div>
+          />
+        </VStack>
       )
     }
 

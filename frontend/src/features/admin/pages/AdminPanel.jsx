@@ -1,19 +1,48 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { motion } from 'framer-motion'
 import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown } from 'lucide-react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { Button as AstryxButton } from '@astryxdesign/core/Button'
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
+import { Card as AstryxCard } from '@astryxdesign/core/Card'
+import { Grid } from '@astryxdesign/core/Grid'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Divider } from '@astryxdesign/core/Divider'
 import Tabs from '../../../shared/components/ui/Tabs'
-import Badge from '../../../shared/components/ui/Badge'
 import DataTable from '../../../shared/components/ui/DataTable'
 import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
-import Card from '../../../shared/components/ui/Card'
 import { adminApi } from '../api/adminApi'
 import ConfirmModal from '../../../shared/components/ui/ConfirmModal'
 import { doctorDisplayName } from '../../../shared/utils/clinicalMappers'
 import { patientsApi } from '../../patients/api/patientsApi'
 import API_URL from '../../../config/api'
 import { DATA_CHANGED_EVENT } from '../../../shared/utils/dataSync'
+import { useReducedMotionPref } from '../../../shared/motion'
+
+/* Motion wrapper around Astryx VStack: layout stays token-driven, motion only
+   supplies a short, reduced-motion-aware entrance for above-the-fold chrome. */
+const MotionVStack = motion.create(VStack)
+const EASE = [0.16, 1, 0.3, 1]
+
+function Enter({ children, delay = 0, className = '', y = 8 }) {
+  const reduced = useReducedMotionPref()
+  return (
+    <MotionVStack
+      gap={0}
+      className={className}
+      initial={reduced ? false : { opacity: 0, y }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduced ? 0 : 0.28, delay: reduced ? 0 : delay, ease: EASE }}
+    >
+      {children}
+    </MotionVStack>
+  )
+}
 
 export default function AdminPanel() {
   const navigate = useNavigate()
@@ -123,14 +152,16 @@ export default function AdminPanel() {
   }, [patients, selectedDoctorId])
 
   const patientExtraExportOptions = useMemo(() => (
-    <button
+    <HStack
+      as="button"
       type="button"
+      gap={2.5}
       onClick={() => window.open(`${API_URL}/api/patients/export/reports`, '_blank')}
-      className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
+      className="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground transition-colors duration-150 hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
-      <FileText size={14} className="text-amber-500 shrink-0" />
-      <span>Download All Reports (.zip)</span>
-    </button>
+      <FileText size={14} className="shrink-0 text-accent" aria-hidden="true" />
+      <Text type="supporting" weight="semibold">Download All Reports (.zip)</Text>
+    </HStack>
   ), [])
 
   const TABS = [
@@ -147,7 +178,7 @@ export default function AdminPanel() {
       accessor: 'id',
       sortable: true,
       width: 100,
-      render: (val) => <span className="font-mono text-xs text-foreground-subtle">{val}</span>
+      render: (val) => <Text type="code" className="text-xs text-subtle">{val}</Text>
     },
     {
       id: 'avatar',
@@ -155,12 +186,13 @@ export default function AdminPanel() {
       sortable: false,
       width: 60,
       render: (_, row) => (
-        <div
-          className="w-7 h-7 rounded bg-surface-secondary border border-border text-foreground-muted flex items-center justify-center text-xs font-semibold shrink-0"
+        <VStack
+          gap={0}
+          className="h-7 w-7 shrink-0 items-center justify-center rounded border border-border bg-surface text-xs font-semibold text-muted"
           aria-hidden="true"
         >
-          {(row.full_name || row.username || '?')[0].toUpperCase()}
-        </div>
+          <Text type="label" weight="bold">{(row.full_name || row.username || '?')[0].toUpperCase()}</Text>
+        </VStack>
       )
     },
     {
@@ -170,9 +202,9 @@ export default function AdminPanel() {
       sortable: true,
       width: 180,
       render: (val, row) => (
-        <span className="font-semibold text-foreground text-xs">
+        <Text type="body" weight="semibold" className="text-xs text-foreground">
           {val || row.username}
-        </span>
+        </Text>
       )
     },
     {
@@ -189,9 +221,7 @@ export default function AdminPanel() {
       sortable: true,
       width: 120,
       render: (val) => (
-        <Badge variant={val === 'Doctor' ? 'info' : 'neutral'}>
-          {val || 'Clinician'}
-        </Badge>
+        <AstryxBadge variant={val === 'Doctor' ? 'info' : 'neutral'} label={val || 'Clinician'} />
       )
     },
     {
@@ -201,9 +231,9 @@ export default function AdminPanel() {
       sortable: true,
       width: 140,
       render: (val) => (
-        <span className="font-semibold text-foreground-muted text-xs">
+        <Text type="label" weight="semibold" className="text-xs text-muted">
           {val ?? 0} patients
-        </span>
+        </Text>
       )
     },
     {
@@ -212,29 +242,29 @@ export default function AdminPanel() {
       sortable: false,
       width: 110,
       render: (_, row) => (
-        <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
-          <button
-            type="button"
+        <HStack gap={1.5} vAlign="center" onClick={e => e.stopPropagation()}>
+          <AstryxButton
+            variant="secondary"
+            size="sm"
+            isIconOnly
+            label={`View patients managed by ${row.full_name || row.username}`}
+            tooltip="View patients managed by this doctor"
+            icon={<Users size={13} />}
             onClick={() => {
               setSelectedDoctorId(row.id)
               setSelectedDoctorName(row.full_name || row.username)
               setActiveTab('patients')
             }}
-            title="View patients managed by this doctor"
-            aria-label={`View patients managed by ${row.full_name || row.username}`}
-            className="p-1.5 rounded-md text-primary bg-primary-subtle border border-primary/20 hover:bg-primary/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] min-w-[32px] flex items-center justify-center"
-          >
-            <Users size={13} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
+          />
+          <AstryxButton
+            variant="destructive"
+            size="sm"
+            isIconOnly
+            label={`Delete doctor ${row.full_name || row.username}`}
+            icon={<Trash2 size={13} />}
             onClick={() => requestDelete('doctor', row.id, row.full_name || row.username)}
-            aria-label={`Delete doctor ${row.full_name || row.username}`}
-            className="p-1.5 rounded-md text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
-          >
-            <Trash2 size={13} aria-hidden="true" />
-          </button>
-        </div>
+          />
+        </HStack>
       )
     }
   ], [requestDelete, setSelectedDoctorId, setSelectedDoctorName, setActiveTab])
@@ -246,7 +276,7 @@ export default function AdminPanel() {
       accessor: 'patient_id',
       sortable: true,
       width: 120,
-      render: (val) => <span className="font-mono text-xs text-primary font-semibold">{val}</span>
+      render: (val) => <Text type="code" weight="semibold" className="text-xs text-primary">{val}</Text>
     },
     {
       id: 'name',
@@ -255,15 +285,16 @@ export default function AdminPanel() {
       sortable: true,
       width: 180,
       render: (val) => (
-        <div className="flex items-center gap-2">
-          <div
-            className="w-7 h-7 rounded bg-surface-secondary border border-border text-foreground-muted flex items-center justify-center text-xs font-bold shrink-0"
+        <HStack gap={2} vAlign="center">
+          <VStack
+            gap={0}
+            className="h-7 w-7 shrink-0 items-center justify-center rounded border border-border bg-surface text-xs font-bold text-muted"
             aria-hidden="true"
           >
-            {(val || '?')[0].toUpperCase()}
-          </div>
-          <span className="font-semibold text-foreground text-xs">{val}</span>
-        </div>
+            <Text type="label" weight="bold">{(val || '?')[0].toUpperCase()}</Text>
+          </VStack>
+          <Text type="body" weight="semibold" className="text-xs text-foreground">{val}</Text>
+        </HStack>
       )
     },
     {
@@ -289,9 +320,9 @@ export default function AdminPanel() {
       sortable: true,
       width: 140,
       render: (val, row) => (
-        <span className="text-xs text-foreground-muted">
+        <Text type="supporting" className="text-xs text-muted">
           {val ? doctorDisplayName(val) : row.created_by ? `ID ${row.created_by}` : '—'}
-        </span>
+        </Text>
       )
     },
     {
@@ -303,10 +334,10 @@ export default function AdminPanel() {
       render: (val, row) => {
         const d = val || row.created_at
         return d ? (
-          <span className="flex items-center gap-1 text-xs text-foreground-subtle">
-            <Clock size={10} className="shrink-0" />
-            {new Date(d).toLocaleDateString()}
-          </span>
+          <HStack gap={1} vAlign="center">
+            <Clock size={10} className="shrink-0 text-subtle" aria-hidden="true" />
+            <Text type="supporting" className="text-xs text-subtle">{new Date(d).toLocaleDateString()}</Text>
+          </HStack>
         ) : '—'
       }
     },
@@ -316,34 +347,34 @@ export default function AdminPanel() {
       sortable: false,
       width: 120,
       render: (_, row) => (
-        <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
-          <button
-            type="button"
+        <HStack gap={1.5} vAlign="center" onClick={e => e.stopPropagation()}>
+          <AstryxButton
+            variant="ghost"
+            size="sm"
+            isIconOnly
+            label={`View history for patient ${row.name}`}
+            tooltip="View Patient History"
+            icon={<Eye size={13} />}
             onClick={() => navigate(`/history/${row.patient_id}`)}
-            title="View Patient History"
-            aria-label={`View history for patient ${row.name}`}
-            className="p-1.5 rounded-md bg-surface-secondary border border-border text-foreground-muted hover:text-primary hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] min-w-[32px] flex items-center justify-center"
-          >
-            <Eye size={13} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
+          />
+          <AstryxButton
+            variant="ghost"
+            size="sm"
+            isIconOnly
+            label={`Export CSV for patient ${row.name}`}
+            tooltip="Export CSV"
+            icon={<Download size={13} />}
             onClick={() => patientsApi.export(row.patient_id)}
-            title="Export CSV"
-            aria-label={`Export CSV for patient ${row.name}`}
-            className="p-1.5 rounded-md bg-surface-secondary border border-border text-foreground-muted hover:text-emerald-500 hover:border-emerald-500/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
-          >
-            <Download size={13} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
+          />
+          <AstryxButton
+            variant="destructive"
+            size="sm"
+            isIconOnly
+            label={`Delete patient ${row.name}`}
+            icon={<Trash2 size={13} />}
             onClick={() => requestDelete('patient', row.patient_id, row.name)}
-            aria-label={`Delete patient ${row.name}`}
-            className="p-1.5 rounded-md text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
-          >
-            <Trash2 size={13} aria-hidden="true" />
-          </button>
-        </div>
+          />
+        </HStack>
       )
     }
   ], [requestDelete, navigate])
@@ -354,7 +385,7 @@ export default function AdminPanel() {
       label: 'Session ID',
       sortable: true,
       width: 80,
-      render: (_, row) => <span className="font-mono text-xs text-foreground-subtle">#{row.id || row.session_id}</span>
+      render: (_, row) => <Text type="code" className="text-xs text-subtle">#{row.id || row.session_id}</Text>
     },
     {
       id: 'patient_name',
@@ -362,9 +393,9 @@ export default function AdminPanel() {
       sortable: true,
       width: 160,
       render: (_, row) => (
-        <span className="font-semibold text-foreground text-xs">
+        <Text type="body" weight="semibold" className="text-xs text-foreground">
           {row.patient_name || row.patient_info?.name || 'Unknown'}
-        </span>
+        </Text>
       )
     },
     {
@@ -374,7 +405,7 @@ export default function AdminPanel() {
       width: 110,
       render: (_, row) => {
         const pid = row.patient_id || row.patient_info?.patient_id || 'N/A'
-        return <span className="font-mono text-xs text-primary font-semibold">{pid}</span>
+        return <Text type="code" weight="semibold" className="text-xs text-primary">{pid}</Text>
       }
     },
     {
@@ -387,8 +418,8 @@ export default function AdminPanel() {
         let variant = 'neutral'
         if (stage === 'Normal' || stage.toLowerCase().includes('non')) variant = 'success'
         else if (stage === 'Mild' && !stage.toLowerCase().includes('moderate')) variant = 'warning'
-        else if (stage.toLowerCase().includes('moderate') || stage.toLowerCase().includes('severe')) variant = 'danger'
-        return <Badge variant={variant}>{stage}</Badge>
+        else if (stage.toLowerCase().includes('moderate') || stage.toLowerCase().includes('severe')) variant = 'error'
+        return <AstryxBadge variant={variant} label={stage} />
       }
     },
     {
@@ -398,7 +429,7 @@ export default function AdminPanel() {
       width: 110,
       render: (_, row) => {
         const conf = Number(row.confidence || row.final_confidence || row.mri_confidence || 0)
-        return <span className="font-semibold text-xs text-foreground-muted">{conf.toFixed(1)}%</span>
+        return <Text type="label" weight="semibold" className="text-xs text-muted">{conf.toFixed(1)}%</Text>
       }
     },
     {
@@ -410,10 +441,10 @@ export default function AdminPanel() {
       render: (val, row) => {
         const d = val || row.timestamp
         return d ? (
-          <span className="flex items-center gap-1 text-xs text-foreground-subtle">
-            <Clock size={10} className="shrink-0" />
-            {new Date(d).toLocaleDateString()}
-          </span>
+          <HStack gap={1} vAlign="center">
+            <Clock size={10} className="shrink-0 text-subtle" aria-hidden="true" />
+            <Text type="supporting" className="text-xs text-subtle">{new Date(d).toLocaleDateString()}</Text>
+          </HStack>
         ) : '—'
       }
     },
@@ -423,26 +454,26 @@ export default function AdminPanel() {
       sortable: false,
       width: 90,
       render: (_, row) => (
-        <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
-          <button
-            type="button"
+        <HStack gap={1.5} vAlign="center" onClick={e => e.stopPropagation()}>
+          <AstryxButton
+            variant="ghost"
+            size="sm"
+            isIconOnly
+            label={`View history for session #${row.id || row.session_id}`}
+            tooltip="View Patient History"
+            icon={<Eye size={13} />}
             onClick={() => navigate(`/history/${row.patient_id || row.patient_info?.patient_id}`)}
-            title="View Patient History"
-            aria-label={`View history for session #${row.id || row.session_id}`}
-            className="p-1.5 rounded-md bg-surface-secondary border border-border text-foreground-muted hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] min-w-[32px] flex items-center justify-center"
-          >
-            <Eye size={13} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
+          />
+          <AstryxButton
+            variant="destructive"
+            size="sm"
+            isIconOnly
+            label={`Delete session #${row.id || row.session_id}`}
+            tooltip="Delete Session"
+            icon={<Trash2 size={13} />}
             onClick={() => requestDelete('session', row.id || row.session_id, row.patient_name || row.patient_id)}
-            title="Delete Session"
-            aria-label={`Delete session #${row.id || row.session_id}`}
-            className="p-1.5 rounded-md text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
-          >
-            <Trash2 size={13} aria-hidden="true" />
-          </button>
-        </div>
+          />
+        </HStack>
       )
     }
   ], [requestDelete, navigate])
@@ -455,10 +486,10 @@ export default function AdminPanel() {
       sortable: true,
       width: 140,
       render: (val) => val ? (
-        <span className="flex items-center gap-1 text-xs text-foreground-subtle font-mono">
-          <Clock size={10} className="shrink-0" />
-          {new Date(val).toLocaleString()}
-        </span>
+        <HStack gap={1} vAlign="center">
+          <Clock size={10} className="shrink-0 text-subtle" aria-hidden="true" />
+          <Text type="code" className="text-xs text-subtle">{new Date(val).toLocaleString()}</Text>
+        </HStack>
       ) : '—'
     },
     {
@@ -467,9 +498,9 @@ export default function AdminPanel() {
       sortable: true,
       width: 130,
       render: (_, row) => (
-        <span className="font-bold text-xs text-foreground">
+        <Text type="body" weight="bold" className="text-xs text-foreground">
           {row.actor_username || `ID ${row.actor_id}` || 'System'}
-        </span>
+        </Text>
       )
     },
     {
@@ -478,7 +509,9 @@ export default function AdminPanel() {
       accessor: 'action',
       sortable: true,
       width: 130,
-      render: (val) => <Badge variant="danger">{val}</Badge>
+      render: (val) => (
+        <Text type="label" weight="semibold" className="font-mono text-xs text-danger">{val}</Text>
+      )
     },
     {
       id: 'resource',
@@ -486,167 +519,197 @@ export default function AdminPanel() {
       sortable: true,
       width: 200,
       render: (_, row) => (
-        <div className="text-xs">
-          <span className="font-semibold text-foreground">{row.resource_name || row.resource_id}</span>
-          <span className="text-[10px] text-foreground-subtle font-mono block">Type: {row.resource_type} · ID: {row.resource_id}</span>
-        </div>
+        <VStack gap={0.5}>
+          <Text type="body" weight="semibold" className="text-xs text-foreground">{row.resource_name || row.resource_id}</Text>
+          <Text type="label" className="font-mono text-subtle">Type: {row.resource_type} · ID: {row.resource_id}</Text>
+        </VStack>
       )
     }
   ], [])
 
   if (loading) {
-    return <div className="max-w-6xl mx-auto"><SectionSkeleton rows={4} /></div>
+    return (
+      <VStack className="mx-auto w-full max-w-6xl" gap={0}>
+        <SectionSkeleton rows={4} />
+      </VStack>
+    )
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 font-sans">
-      {/* Header (Stitch Governance Banner) */}
-      <div className="bg-card rounded-xl border border-border/80 p-4 flex items-center justify-between flex-wrap gap-3 shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-lg bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center font-bold">
-            <Shield size={20} aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-bold text-foreground tracking-tight font-heading">Admin Panel &amp; Access Governance</h1>
-            <p className="text-xs font-medium text-muted mt-0.5">Manage clinician accounts, patient rosters &amp; audit logs</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <AstryxButton
-            variant="secondary"
-            size="sm"
-            label="System Overview"
-            icon={<Activity size={14} />}
-            onClick={() => navigate('/admin/dashboard')}
-          />
-          <AstryxButton
-            variant="primary"
-            size="sm"
-            label="Clinical Workspace"
-            icon={<Users size={14} />}
-            onClick={() => navigate('/dashboard')}
-          />
-        </div>
-      </div>
+    <VStack gap={5} className="mx-auto w-full max-w-6xl font-sans">
+      {/* Governance banner */}
+      <Enter delay={0.02}>
+        <AstryxCard padding={5} elevation="none" className="border border-border bg-card">
+          <VStack gap={0}>
+            <VStack gap={0} className="h-px w-full bg-accent" aria-hidden="true" />
+            <HStack gap={4} justify="between" vAlign="center" wrap="wrap" className="pt-5">
+              <HStack gap={3.5} vAlign="center">
+                <VStack
+                  gap={0}
+                  className="h-10 w-10 shrink-0 items-center justify-center border border-accent/25 bg-accent/10 text-accent"
+                  aria-hidden="true"
+                >
+                  <Shield size={20} />
+                </VStack>
+                <VStack gap={0.5} className="min-w-0">
+                  <Heading level={1} className="font-editorial text-xl tracking-tight text-foreground sm:text-2xl">
+                    Admin Panel &amp; Access Governance
+                  </Heading>
+                  <Text type="supporting" color="secondary" className="font-medium">
+                    Manage clinician accounts, patient rosters &amp; audit logs
+                  </Text>
+                </VStack>
+              </HStack>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <AstryxButton
+                  variant="secondary"
+                  size="sm"
+                  label="System Overview"
+                  icon={<Activity size={14} />}
+                  onClick={() => navigate('/admin/dashboard')}
+                />
+                <AstryxButton
+                  variant="primary"
+                  size="sm"
+                  label="Clinical Workspace"
+                  icon={<Users size={14} />}
+                  onClick={() => navigate('/dashboard')}
+                />
+              </HStack>
+            </HStack>
+          </VStack>
+        </AstryxCard>
+      </Enter>
 
       {/* System health bar */}
       {health && (
-        <div className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl border text-xs font-medium ${
-          health.status === 'healthy'
-            ? 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-400'
-            : 'bg-amber-50  dark:bg-amber-950/20  border-amber-200  dark:border-amber-800/50  text-amber-700  dark:text-amber-400'
-        }`}>
-          <Activity size={15} aria-hidden="true" />
-          <span>
-            System: <strong>{health.status}</strong>
-            {' '}· MRI Model: {health.models?.['MRI Classification Model']?.loaded ? 'Loaded' : 'Offline'}
-            {' '}· Database: {health.services?.database || 'Connected'}
-          </span>
-        </div>
+        <Enter delay={0.06}>
+          <AstryxBanner
+            status={health.status === 'healthy' ? 'success' : 'warning'}
+            title={
+              <HStack gap={2.5} vAlign="center" wrap="wrap">
+                <Activity size={15} className="shrink-0" aria-hidden="true" />
+                <Text type="body" className="text-xs font-medium">
+                  System: <Text as="span" weight="bold">{health.status}</Text>
+                  {' · '}MRI Model: {health.models?.['MRI Classification Model']?.loaded ? 'Loaded' : 'Offline'}
+                  {' · '}Database: {health.services?.database || 'Connected'}
+                </Text>
+              </HStack>
+            }
+          />
+        </Enter>
       )}
 
       {/* Tab Navigation header with Layout switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
-        <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="segment" />
-        
-        {(activeTab === 'doctors' || activeTab === 'patients') && (
-          <div className="flex items-center self-end sm:self-auto gap-1 p-1 rounded-xl bg-surface-secondary border border-border">
-            <button
-              onClick={() => setViewMode('grid')}
-              type="button"
-              className={`p-2 rounded-lg transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-surface text-primary font-bold shadow-xs'
-                  : 'text-foreground-subtle hover:text-foreground'
-              }`}
-              title="Grid Cards View"
-              aria-label="Switch to Grid Cards View"
-            >
-              <LayoutGrid size={16} />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              type="button"
-              className={`p-2 rounded-lg transition-all ${
-                viewMode === 'list'
-                  ? 'bg-surface text-primary font-bold shadow-xs'
-                  : 'text-foreground-subtle hover:text-foreground'
-              }`}
-              title="Compact List View"
-              aria-label="Switch to Compact List View"
-            >
-              <List size={16} />
-            </button>
-          </div>
-        )}
-      </div>
+      <Enter delay={0.1}>
+        <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="pt-2">
+          <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="segment" />
+
+          {(activeTab === 'doctors' || activeTab === 'patients') && (
+            <HStack gap={1} vAlign="center" className="self-end rounded-xl border border-border bg-surface p-1 sm:self-auto">
+              <AstryxButton
+                variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
+                size="sm"
+                isIconOnly
+                label="Switch to Grid Cards View"
+                tooltip="Grid Cards View"
+                icon={<LayoutGrid size={16} />}
+                onClick={() => setViewMode('grid')}
+              />
+              <AstryxButton
+                variant={viewMode === 'list' ? 'secondary' : 'ghost'}
+                size="sm"
+                isIconOnly
+                label="Switch to Compact List View"
+                tooltip="Compact List View"
+                icon={<List size={16} />}
+                onClick={() => setViewMode('list')}
+              />
+            </HStack>
+          )}
+        </HStack>
+      </Enter>
 
       {/* Content panel */}
-      <div className="mt-2">
+      <VStack gap={0} className="mt-2">
         {activeTab === 'doctors' && (
           viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {doctors.map(doc => {
-                const initials = (doc.full_name || doc.username || '?')[0].toUpperCase();
+            <Grid columns={{ minWidth: 320, max: 3 }} gap={4}>
+              {doctors.map((doc, index) => {
+                const initials = (doc.full_name || doc.username || '?')[0].toUpperCase()
                 return (
-                  <Card
-                    key={doc.id}
-                    className="relative group flex flex-col justify-between p-5 transition-all duration-200 rounded-2xl"
-                  >
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-accent rounded-t-2xl" />
-                    
-                    <div>
-                      <div className="flex items-start justify-between gap-3 mt-1.5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-xl bg-surface-secondary border border-border text-foreground flex items-center justify-center text-base font-bold shadow-inner">
-                            {initials}
-                          </div>
-                          <div>
-                            <h3 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors font-heading">
-                              {doctorDisplayName(doc.full_name || doc.username)}
-                            </h3>
-                            <span className="text-xs text-foreground-subtle font-mono block mt-0.5">{doc.email}</span>
-                          </div>
-                        </div>
-                        <Badge variant={doc.role === 'Doctor' ? 'info' : 'neutral'}>
-                          {doc.role || 'Clinician'}
-                        </Badge>
-                      </div>
+                  <Enter key={doc.id} delay={0.04 + Math.min(index, 8) * 0.03}>
+                    <VStack
+                      gap={0}
+                      className="group flex h-full flex-col justify-between rounded-xl border border-border bg-card transition-colors duration-200 hover:border-accent/40"
+                    >
+                      <VStack gap={0} className="h-px w-full bg-accent" aria-hidden="true" />
+                      <VStack gap={4} padding={5}>
+                        <HStack gap={3} justify="between" vAlign="start" wrap="wrap">
+                          <HStack gap={3} vAlign="center" className="min-w-0">
+                            <VStack
+                              gap={0}
+                              className="h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-base font-bold text-foreground"
+                              aria-hidden="true"
+                            >
+                              <Text type="body" weight="bold">{initials}</Text>
+                            </VStack>
+                            <VStack gap={0.5} className="min-w-0">
+                              <Heading level={3} className="font-editorial text-base leading-snug text-foreground transition-colors duration-200 group-hover:text-accent">
+                                {doctorDisplayName(doc.full_name || doc.username)}
+                              </Heading>
+                              <Text type="code" display="block" className="truncate text-xs text-subtle">{doc.email}</Text>
+                            </VStack>
+                          </HStack>
+                          <AstryxBadge variant={doc.role === 'Doctor' ? 'info' : 'neutral'} label={doc.role || 'Clinician'} />
+                        </HStack>
 
-                      <div className="mt-4 pt-3.5 border-t border-border flex items-center justify-between text-xs font-medium">
-                        <span className="text-foreground-subtle">ID: <span className="font-mono text-foreground font-bold">{doc.id}</span></span>
-                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-subtle border border-primary/20 text-primary font-bold text-xs">
-                          <Users size={13} />
-                          <span>{doc.patient_count ?? 0} Patients</span>
-                        </div>
-                      </div>
-                    </div>
+                        <Divider />
 
-                    <div className="mt-5 pt-3.5 border-t border-border flex items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
-                      <button
-                        onClick={() => {
-                          setSelectedDoctorId(doc.id)
-                          setSelectedDoctorName(doc.full_name || doc.username)
-                          setActiveTab('patients')
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary-subtle hover:bg-primary/20 border border-primary/20 text-primary transition-colors min-h-[40px]"
+                        <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
+                          <Text type="supporting" color="secondary" className="text-xs">
+                            ID: <Text as="span" className="font-mono font-semibold text-foreground">{doc.id}</Text>
+                          </Text>
+                          <Text type="label" weight="semibold" className="text-xs text-accent">
+                            {doc.patient_count ?? 0} Patients
+                          </Text>
+                        </HStack>
+                      </VStack>
+
+                      <HStack
+                        gap={2}
+                        justify="end"
+                        vAlign="center"
+                        wrap="wrap"
+                        className="border-t border-border px-5 py-3"
+                        onClick={e => e.stopPropagation()}
                       >
-                        <Users size={14} />
-                        View Patients
-                      </button>
-                      <button
-                        onClick={() => requestDelete('doctor', doc.id, doc.full_name || doc.username)}
-                        className="p-2.5 rounded-xl text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200 dark:hover:border-red-900/30 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                        title="Delete Doctor"
-                        aria-label={`Delete doctor ${doc.full_name || doc.username}`}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </Card>
+                        <AstryxButton
+                          variant="secondary"
+                          size="sm"
+                          label="View Patients"
+                          icon={<Users size={14} />}
+                          onClick={() => {
+                            setSelectedDoctorId(doc.id)
+                            setSelectedDoctorName(doc.full_name || doc.username)
+                            setActiveTab('patients')
+                          }}
+                        />
+                        <AstryxButton
+                          variant="destructive"
+                          size="sm"
+                          isIconOnly
+                          label={`Delete doctor ${doc.full_name || doc.username}`}
+                          tooltip="Delete Doctor"
+                          icon={<Trash2 size={15} />}
+                          onClick={() => requestDelete('doctor', doc.id, doc.full_name || doc.username)}
+                        />
+                      </HStack>
+                    </VStack>
+                  </Enter>
                 )
               })}
-            </div>
+            </Grid>
           ) : (
             <DataTable
               tableId="admin_doctors"
@@ -657,149 +720,182 @@ export default function AdminPanel() {
             />
           )
         )}
+
         {activeTab === 'patients' && (
-          <div className="space-y-3">
+          <VStack gap={3}>
             {selectedDoctorId && (
-              <div className="flex items-center justify-between px-4 py-2.5 bg-primary-subtle border border-primary/20 rounded-xl text-xs text-primary font-medium">
-                <span>
-                  Filtering patients managed by: <strong className="font-bold text-foreground text-sm">{doctorDisplayName(selectedDoctorName)}</strong>
-                </span>
-                <button
+              <HStack
+                gap={2}
+                justify="between"
+                vAlign="center"
+                wrap="wrap"
+                className="rounded-xl border border-accent/25 bg-accent/10 px-4 py-2.5"
+              >
+                <Text type="body" className="text-xs font-medium text-accent">
+                  Filtering patients managed by:{' '}
+                  <Text as="span" weight="bold" className="text-foreground">{doctorDisplayName(selectedDoctorName)}</Text>
+                </Text>
+                <HStack
+                  as="button"
                   type="button"
                   onClick={() => {
                     setSelectedDoctorId(null)
                     setSelectedDoctorName('')
                   }}
-                  className="font-bold underline text-primary hover:text-primary-hover transition-colors"
+                  className="cursor-pointer text-xs font-bold text-accent underline transition-colors duration-150 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   Clear Filter
-                </button>
-              </div>
+                </HStack>
+              </HStack>
             )}
 
             {viewMode === 'grid' ? (
-              <div className="space-y-3">
-                <div className="flex justify-end">
-                  <div className="relative" ref={gridDownloadRef}>
-                    <button
-                      type="button"
+              <VStack gap={3}>
+                <HStack justify="end">
+                  <VStack gap={0} className="relative" ref={gridDownloadRef}>
+                    <AstryxButton
+                      variant="secondary"
+                      size="sm"
+                      label="Download / Export"
+                      icon={<Download size={14} />}
+                      endContent={<ChevronDown size={13} className="text-muted" />}
+                      aria-expanded={gridDownloadOpen}
                       onClick={() => setGridDownloadOpen(!gridDownloadOpen)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-surface border border-border text-foreground hover:bg-surface-hover transition-colors shadow-2xs"
-                    >
-                      <Download size={14} />
-                      <span>Download / Export</span>
-                      <ChevronDown size={13} className="text-foreground-muted" />
-                    </button>
+                    />
                     {gridDownloadOpen && (
-                      <div className="absolute right-0 mt-1.5 w-56 z-30 bg-card border border-border rounded-xl shadow-xl p-1.5 space-y-1 text-xs font-sans">
-                        <button
+                      <VStack gap={1} className="absolute right-0 z-30 mt-1.5 w-56 rounded-xl border border-border bg-card p-1.5">
+                        <HStack
+                          as="button"
                           type="button"
+                          gap={2.5}
                           onClick={() => { setGridDownloadOpen(false); patientsApi.export(); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg font-medium text-left"
+                          className="w-full cursor-pointer rounded-lg px-3 py-2 text-left transition-colors duration-150 hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
-                          <Download size={14} className="text-emerald-500 shrink-0" />
-                          <span>Export CSV Roster (.csv)</span>
-                        </button>
-                        <button
+                          <Download size={14} className="shrink-0 text-accent" aria-hidden="true" />
+                          <Text type="supporting" weight="semibold">Export CSV Roster (.csv)</Text>
+                        </HStack>
+                        <HStack
+                          as="button"
                           type="button"
+                          gap={2.5}
                           onClick={() => { setGridDownloadOpen(false); window.open(`${API_URL}/api/patients/export/reports`, '_blank'); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg font-medium text-left"
+                          className="w-full cursor-pointer rounded-lg px-3 py-2 text-left transition-colors duration-150 hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
-                          <FileText size={14} className="text-amber-500 shrink-0" />
-                          <span>Download All Reports (.zip)</span>
-                        </button>
-                      </div>
+                          <FileText size={14} className="shrink-0 text-primary" aria-hidden="true" />
+                          <Text type="supporting" weight="semibold">Download All Reports (.zip)</Text>
+                        </HStack>
+                      </VStack>
                     )}
-                  </div>
-                </div>
-                
+                  </VStack>
+                </HStack>
+
                 {filteredPatients.length === 0 ? (
                   <EmptyState icon={Users} msg="No patients found matching filter." />
                 ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                    {filteredPatients.map(pat => {
-                      const initials = (pat.name || '?')[0].toUpperCase();
-                      let statusVariant = 'neutral';
-                      const statusStr = pat.latest_status || pat.status || 'No Diagnosis';
-                      if (statusStr.toLowerCase().includes('normal')) statusVariant = 'success';
-                      else if (statusStr.toLowerCase().includes('mild')) statusVariant = 'warning';
-                      else if (statusStr.toLowerCase().includes('severe') || statusStr.toLowerCase().includes('high')) statusVariant = 'danger';
+                  <Grid columns={{ minWidth: 260, max: 4 }} gap={4}>
+                    {filteredPatients.map((pat, index) => {
+                      const initials = (pat.name || '?')[0].toUpperCase()
+                      let statusVariant = 'neutral'
+                      const statusStr = pat.latest_status || pat.status || 'No Diagnosis'
+                      if (statusStr.toLowerCase().includes('normal')) statusVariant = 'success'
+                      else if (statusStr.toLowerCase().includes('mild')) statusVariant = 'warning'
+                      else if (statusStr.toLowerCase().includes('severe') || statusStr.toLowerCase().includes('high')) statusVariant = 'error'
 
                       return (
-                        <div
-                          key={pat.patient_id}
-                          onClick={() => navigate(`/history/${pat.patient_id}`)}
-                          className="group p-5 rounded-2xl bg-card border border-border shadow-xs hover:shadow hover:border-accent/40 transition-all duration-200 cursor-pointer flex flex-col justify-between"
-                        >
-                          <div>
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-surface-secondary border border-border text-foreground flex items-center justify-center text-sm font-bold shadow-inner">
-                                  {initials}
-                                </div>
-                                <div>
-                                  <h3 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors leading-tight font-heading">
+                        <Enter key={pat.patient_id} delay={0.04 + Math.min(index, 8) * 0.03}>
+                          <VStack
+                            gap={0}
+                            className="group flex h-full cursor-pointer flex-col justify-between rounded-xl border border-border bg-card transition-colors duration-200 hover:border-accent/40"
+                            onClick={() => navigate(`/history/${pat.patient_id}`)}
+                          >
+                            <VStack gap={4} padding={5}>
+                              <HStack gap={3} vAlign="center" className="min-w-0">
+                                <VStack
+                                  gap={0}
+                                  className="h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-surface text-sm font-bold text-foreground"
+                                  aria-hidden="true"
+                                >
+                                  <Text type="body" weight="bold">{initials}</Text>
+                                </VStack>
+                                <VStack gap={0.5} className="min-w-0">
+                                  <Heading level={3} className="font-editorial text-base leading-snug text-foreground transition-colors duration-200 group-hover:text-accent">
                                     {pat.name}
-                                  </h3>
-                                  <span className="text-xs text-foreground-subtle font-mono block mt-0.5 font-semibold">{pat.patient_id}</span>
-                                </div>
-                              </div>
-                            </div>
+                                  </Heading>
+                                  <Text type="code" display="block" weight="semibold" className="truncate text-xs text-subtle">{pat.patient_id}</Text>
+                                </VStack>
+                              </HStack>
 
-                            <div className="mt-3.5 flex items-center gap-2">
-                              <span className="text-xs uppercase tracking-wider text-foreground-subtle font-bold block">Status:</span>
-                              <Badge variant={statusVariant}>{statusStr}</Badge>
-                            </div>
+                              <HStack gap={2} vAlign="center" wrap="wrap">
+                                <Text type="label" weight="bold" className="text-xs uppercase tracking-wider text-subtle">Status:</Text>
+                                <AstryxBadge variant={statusVariant} label={statusStr} />
+                              </HStack>
 
-                            <div className="mt-4 pt-3 border-t border-border grid grid-cols-2 gap-2 text-xs">
-                              <div>
-                                <span className="text-foreground-subtle text-xs block font-medium">Age / Sex</span>
-                                <span className="font-bold text-foreground">{pat.age ? `${pat.age} yrs` : '—'} · {pat.sex || '—'}</span>
-                              </div>
-                              <div>
-                                <span className="text-foreground-subtle text-xs block font-medium">Education</span>
-                                <span className="font-bold text-foreground">{pat.education_years ? `${pat.education_years} yrs` : '—'}</span>
-                              </div>
-                            </div>
-                          </div>
+                              <Divider />
 
-                          <div className="mt-4 pt-3 border-t border-border flex items-center justify-between" onClick={e => e.stopPropagation()}>
-                            <span className="text-xs text-foreground-subtle font-mono font-medium truncate max-w-[130px]">
-                              {pat.doctor_username ? doctorDisplayName(pat.doctor_username) : `ID: ${pat.created_by ?? '—'}`}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                onClick={() => navigate(`/history/${pat.patient_id}`)}
-                                className="p-2.5 rounded-xl bg-surface-secondary hover:bg-surface-hover border border-border text-foreground-muted hover:text-primary transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                                title="View History"
-                                aria-label={`View clinical history for ${pat.name}`}
-                              >
-                                <Eye size={14} />
-                              </button>
-                              <button
-                                onClick={() => patientsApi.export(pat.patient_id)}
-                                className="p-2.5 rounded-xl bg-surface-secondary hover:bg-surface-hover border border-border text-foreground-muted hover:text-emerald-500 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                                title="Export Patient Data CSV"
-                                aria-label={`Export CSV data for ${pat.name}`}
-                              >
-                                <Download size={14} />
-                              </button>
-                              <button
-                                onClick={() => requestDelete('patient', pat.patient_id, pat.name)}
-                                className="p-2.5 rounded-xl text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200 dark:hover:border-red-900/30 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                                title="Delete Patient"
-                                aria-label={`Delete patient record for ${pat.name}`}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
+                              <Grid columns={2} gap={2}>
+                                <VStack gap={0.5}>
+                                  <Text type="label" weight="medium" className="text-xs text-subtle">Age / Sex</Text>
+                                  <Text type="body" weight="bold" className="text-xs text-foreground">
+                                    {pat.age ? `${pat.age} yrs` : '—'} · {pat.sex || '—'}
+                                  </Text>
+                                </VStack>
+                                <VStack gap={0.5}>
+                                  <Text type="label" weight="medium" className="text-xs text-subtle">Education</Text>
+                                  <Text type="body" weight="bold" className="text-xs text-foreground">
+                                    {pat.education_years ? `${pat.education_years} yrs` : '—'}
+                                  </Text>
+                                </VStack>
+                              </Grid>
+                            </VStack>
+
+                            <HStack
+                              gap={2}
+                              justify="between"
+                              vAlign="center"
+                              wrap="wrap"
+                              className="border-t border-border px-5 py-3"
+                              onClick={e => e.stopPropagation()}
+                            >
+                              <Text type="code" display="block" className="max-w-32 truncate text-xs font-medium text-subtle">
+                                {pat.doctor_username ? doctorDisplayName(pat.doctor_username) : `ID: ${pat.created_by ?? '—'}`}
+                              </Text>
+                              <HStack gap={1.5}>
+                                <AstryxButton
+                                  variant="ghost"
+                                  size="sm"
+                                  isIconOnly
+                                  label={`View clinical history for ${pat.name}`}
+                                  tooltip="View History"
+                                  icon={<Eye size={14} />}
+                                  onClick={() => navigate(`/history/${pat.patient_id}`)}
+                                />
+                                <AstryxButton
+                                  variant="ghost"
+                                  size="sm"
+                                  isIconOnly
+                                  label={`Export CSV data for ${pat.name}`}
+                                  tooltip="Export Patient Data CSV"
+                                  icon={<Download size={14} />}
+                                  onClick={() => patientsApi.export(pat.patient_id)}
+                                />
+                                <AstryxButton
+                                  variant="destructive"
+                                  size="sm"
+                                  isIconOnly
+                                  label={`Delete patient record for ${pat.name}`}
+                                  tooltip="Delete Patient"
+                                  icon={<Trash2 size={14} />}
+                                  onClick={() => requestDelete('patient', pat.patient_id, pat.name)}
+                                />
+                              </HStack>
+                            </HStack>
+                          </VStack>
+                        </Enter>
                       )
                     })}
-                  </div>
+                  </Grid>
                 )}
-              </div>
+              </VStack>
             ) : (
               <DataTable
                 tableId="admin_patients"
@@ -810,10 +906,11 @@ export default function AdminPanel() {
                 extraExportOptions={patientExtraExportOptions}
               />
             )}
-          </div>
+          </VStack>
         )}
+
         {activeTab === 'analyses' && (
-            <DataTable
+          <DataTable
             tableId="admin_analyses"
             columns={analysisColumns}
             data={analyses}
@@ -822,7 +919,7 @@ export default function AdminPanel() {
           />
         )}
         {activeTab === 'audit' && (
-            <DataTable
+          <DataTable
             tableId="admin_audit"
             columns={auditColumns}
             data={auditLogs}
@@ -830,15 +927,14 @@ export default function AdminPanel() {
             selectable={false}
           />
         )}
-      </div>
+      </VStack>
 
       {/* Permanent deletion warning */}
-      <div className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-danger/10 border border-danger/20">
-        <AlertTriangle size={16} className="text-danger shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="text-xs text-danger font-medium leading-relaxed">
-          Administrative deletions are permanent. All associated clinical records and session histories will be unrecoverable.
-        </p>
-      </div>
+      <AstryxBanner
+        status="warning"
+        icon={<AlertTriangle size={16} />}
+        title="Administrative deletions are permanent. All associated clinical records and session histories will be unrecoverable."
+      />
 
       <ConfirmModal
         open={confirmRequest !== null}
@@ -853,15 +949,15 @@ export default function AdminPanel() {
             : `All clinical records and session histories for ${confirmRequest?.label} will be permanently removed.`
         }
       />
-    </div>
+    </VStack>
   )
 }
 
 function EmptyState({ icon: Icon, msg }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 py-12 text-center">
-      <Icon size={28} className="text-foreground-subtle" aria-hidden="true" />
-      <p className="text-sm font-medium text-foreground-muted">{msg}</p>
-    </div>
+    <VStack gap={2.5} hAlign="center" className="py-12 text-center">
+      <Icon size={28} className="text-subtle" aria-hidden="true" />
+      <Text type="body" weight="medium" color="secondary" justify="center">{msg}</Text>
+    </VStack>
   )
 }

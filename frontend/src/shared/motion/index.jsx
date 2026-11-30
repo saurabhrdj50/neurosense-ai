@@ -7,16 +7,24 @@
  * `prefers-reduced-motion` setting) by returning no-op variants / static
  * numbers when motion is reduced.
  */
-import { useEffect, useState, useRef } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 import { animate, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { HStack } from '@astryxdesign/core/HStack'
+import { Text } from '@astryxdesign/core/Text'
 
 const MOTION_STORAGE_KEY = 'neurosense_motion'
 const MOTION_CHANGE_EVENT = 'neurosense:motion-change'
 
+const MotionHStack = motion.create(HStack)
+const MotionText = motion.create(Text)
+
 /** Reads the effective motion preference without React (also used at module scope). */
 export function isReducedMotionPreferred() {
   try {
-    if (localStorage.getItem(MOTION_STORAGE_KEY) === 'reduced') return true
+    const stored = localStorage.getItem(MOTION_STORAGE_KEY)
+    // An explicit in-app choice always wins — including "full", which must not
+    // be silently overridden by the OS setting on every subsequent load.
+    if (stored === 'reduced' || stored === 'full') return stored === 'reduced'
   } catch {
     // Storage unavailable — fall through to the media query
   }
@@ -106,8 +114,6 @@ export function useStagger() {
 }
 
 /* ─── Count-up numbers ───────────────────────────────────────────────────── */
-const COUNT_UP_DEFAULTS = { duration: 0.8, decimals: 0 }
-
 /**
  * Animated numeric readout built entirely on framer-motion motion values —
  * no React state, so nothing re-renders per frame. Falls back to the plain
@@ -144,24 +150,29 @@ export function CountUp({ value, duration = 0.8, decimals = 0, suffix = '', clas
 
   if (reduced) {
     return (
-      <span className={className}>
+      <Text as="span" color="inherit" className={className}>
         {target.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
         {suffix}
-      </span>
+      </Text>
     )
   }
 
   return (
-    <span className={className}>
-      <motion.span>{display}</motion.span>
+    <Text as="span" color="inherit" className={className}>
+      {/* A motion-wrapped Text subscribes to the string MotionValue; plain
+          Text cannot bind it without a React re-render every frame. */}
+      <MotionText as="span" color="inherit">{display}</MotionText>
       {suffix}
-    </span>
+    </Text>
   )
 }
 
 /**
  * Pre-bound motion.div that animates as a staggered list item (or renders
  * statically when motion is reduced). Keeps list consumers one-liner simple.
+ *
+ * These stay polymorphic motion elements (rather than Astryx stacks) because
+ * consumers pass `as` and grid/flex classes that depend on a plain block box.
  */
 export function StaggerItem({ children, className = '', as = 'div', ...props }) {
   const { item } = useStagger()
@@ -213,7 +224,7 @@ export function Magnetic({ children, strength = 0.22, className = '' }) {
   const springY = useSpring(y, { stiffness: 260, damping: 20 })
 
   if (reduced) {
-    return <div className={className}>{children}</div>
+    return <HStack gap={0} className={`inline-flex ${className}`}>{children}</HStack>
   }
 
   const handleMove = (e) => {
@@ -228,14 +239,17 @@ export function Magnetic({ children, strength = 0.22, className = '' }) {
   }
 
   return (
-    <motion.div
+    <MotionHStack
       ref={ref}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      style={{ x: springX, y: springY, display: 'inline-flex' }}
-      className={className}
+      gap={0}
+      className={`inline-flex ${className}`}
+      // MotionValues can only reach the DOM through `style`; keep only x/y
+      // here — static geometry lives in className.
+      style={{ x: springX, y: springY }}
     >
       {children}
-    </motion.div>
+    </MotionHStack>
   )
 }

@@ -1,10 +1,14 @@
 import React, { Suspense, lazy } from 'react'
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
+import { VStack } from '@astryxdesign/core/VStack'
 import { useAuth } from '../providers/AuthProvider'
+import { usePageTransition } from '../shared/motion'
 import AppLayout from './AppLayout'
 import PageLoader from '../shared/components/ui/PageLoader'
 import ErrorBoundary from '../shared/components/common/ErrorBoundary'
+
+const MotionVStack = motion.create(VStack)
 
 const LandingPage     = lazy(() => import('../features/landing/LandingPage'))
 const LoginPage       = lazy(() => import('../features/auth/LoginPage'))
@@ -18,18 +22,20 @@ const AdminPanel      = lazy(() => import('../features/admin/pages/AdminPanel'))
 
 function PageTransition({ children }) {
   const location = useLocation()
+  const transition = usePageTransition()
   return (
     <AnimatePresence mode="wait">
-      <motion.div
+      <MotionVStack
         key={location.pathname}
-        initial={{ opacity: 0, y: 6 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -4 }}
-        transition={{ duration: 0.18, ease: 'easeOut' }}
-        className="h-full w-full flex flex-col flex-1"
+        gap={0}
+        variants={transition}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        className="h-full w-full flex-1"
       >
         {children}
-      </motion.div>
+      </MotionVStack>
     </AnimatePresence>
   )
 }

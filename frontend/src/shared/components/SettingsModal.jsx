@@ -1,11 +1,18 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import {
-  X, Sun, Moon, Laptop, SlidersHorizontal, User, Shield, Bell,
-  Info, Globe, Clock, Layers, Sparkles, Key, Smartphone, FileCode2
-} from 'lucide-react'
+import { X, Sun, Layers, SlidersHorizontal, User, Shield, Info } from 'lucide-react'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
+import { Badge } from '@astryxdesign/core/Badge'
+import { Banner } from '@astryxdesign/core/Banner'
+import { Button } from '@astryxdesign/core/Button'
 import { useTheme } from '../../providers/ThemeProvider'
 import { useAuth } from '../../providers/AuthProvider'
+import { useReducedMotionPref } from '../motion'
+
+const MotionVStack = motion.create(VStack)
 
 const TABS = [
   { id: 'general', label: 'General', icon: SlidersHorizontal },
@@ -15,12 +22,54 @@ const TABS = [
   { id: 'about', label: 'About', icon: Info },
 ]
 
+const controlClass = 'w-full rounded-lg border border-border bg-surface-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:text-muted'
+
+function Field({ label, children, className = '' }) {
+  return (
+    <VStack gap={1} className={className}>
+      <Text as="label" className="text-xs font-semibold text-muted">{label}</Text>
+      {children}
+    </VStack>
+  )
+}
+
+function ToggleCard({ title, description, isActive, onClick, icon }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isActive}
+      className={`flex min-h-14 items-center justify-between rounded-lg border p-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+        isActive
+          ? 'border-accent bg-accent-muted'
+          : 'border-border bg-card hover:bg-hover'
+      }`}
+    >
+      <VStack gap={0.5} className="min-w-0">
+        <Text className="text-sm font-semibold text-foreground">{title}</Text>
+        <Text type="supporting" className="truncate">{description}</Text>
+      </VStack>
+      <HStack gap={2} className="flex-shrink-0 text-accent">
+        {icon}
+        <input
+          type="checkbox"
+          checked={isActive}
+          readOnly
+          tabIndex={-1}
+          aria-hidden="true"
+          className="h-4 w-4"
+        />
+      </HStack>
+    </button>
+  )
+}
+
 export default function SettingsModal({ isOpen, onClose }) {
   const { fontSize, setFontSize, motion: motionPref, setMotion } = useTheme()
   const { user } = useAuth()
+  const reduced = useReducedMotionPref()
   const [activeTab, setActiveTab] = useState('general')
 
-  // Preferences State
   const [general, setGeneral] = useState({
     dateFormat: 'YYYY-MM-DD',
     timeZone: 'UTC-5 (EST)',
@@ -57,355 +106,342 @@ export default function SettingsModal({ isOpen, onClose }) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          transition={{ duration: 0.2 }}
-          className="w-full max-w-4xl max-h-[92vh] sm:h-[600px] bg-card border border-border rounded-3xl shadow-2xl text-foreground flex flex-col sm:flex-row overflow-hidden font-sans"
-        >
-          {/* ── Settings Left Sidebar — Responsive on mobile ─────────────── */}
-          <aside className="w-full sm:w-56 bg-surface-secondary/60 border-b sm:border-b-0 sm:border-r border-border p-3 sm:p-4 flex flex-col justify-between shrink-0 select-none">
-            <div>
-              <div className="flex items-center gap-2.5 px-2 sm:px-3 py-2 sm:py-3 mb-2 sm:mb-3 border-b border-border">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold shrink-0">
-                  <SlidersHorizontal size={16} aria-hidden="true" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold tracking-tight text-foreground font-heading">Settings Center</h2>
-                  <p className="text-[10px] text-muted">Enterprise Workstation</p>
-                </div>
-              </div>
+      <motion.button
+        type="button"
+        aria-label="Close settings dialog"
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
+        onClick={onClose}
+        className="fixed inset-0 z-60 bg-foreground/40"
+      />
 
-              <nav className="flex sm:flex-col gap-1 overflow-x-auto sm:overflow-x-visible pb-1 sm:pb-0">
+      <HStack
+        gap={0}
+        hAlign="center"
+        vAlign="center"
+        className="pointer-events-none fixed inset-0 z-60 p-3 sm:p-4"
+      >
+        <MotionVStack
+          gap={0}
+          initial={reduced ? false : { opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: 8, scale: 0.99 }}
+          transition={{ duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
+          className="pointer-events-auto flex max-h-full w-full max-w-4xl overflow-hidden rounded-lg border border-border bg-card text-foreground shadow-lg sm:flex-row"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Settings"
+        >
+          <VStack
+            as="aside"
+            gap={0}
+            padding={4}
+            className="max-h-full w-full flex-shrink-0 overflow-y-auto border-b border-border bg-surface-secondary/60 sm:w-56 sm:border-b-0 sm:border-r"
+          >
+            <VStack gap={0}>
+              <HStack gap={2} padding={2} className="mb-3 border-b border-border">
+                <HStack
+                  gap={0}
+                  hAlign="center"
+                  vAlign="center"
+                  className="h-8 w-8 flex-shrink-0 rounded-lg border border-accent/20 bg-accent-muted text-accent"
+                >
+                  <SlidersHorizontal size={16} aria-hidden="true" />
+                </HStack>
+                <VStack gap={0} className="min-w-0">
+                  <Heading level={3} className="font-editorial text-base tracking-tight">
+                    Settings Center
+                  </Heading>
+                  <Text type="supporting" className="truncate">Enterprise Workstation</Text>
+                </VStack>
+              </HStack>
+
+              <VStack as="nav" gap={1} className="overflow-x-auto pb-1 sm:overflow-x-visible sm:pb-0" aria-label="Settings sections">
                 {TABS.map(tab => {
                   const Icon = tab.icon
                   const active = activeTab === tab.id
                   return (
-                    <button
-                      key={tab.id}
+                    <HStack
+                      as="button"
                       type="button"
+                      key={tab.id}
+                      gap={2}
+                      padding={2}
                       onClick={() => setActiveTab(tab.id)}
-                      className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap sm:w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                      aria-current={active ? 'page' : undefined}
+                      className={`min-h-10 w-full flex-shrink-0 rounded-lg text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:w-full ${
                         active
-                          ? 'bg-primary text-primary-foreground shadow-xs font-bold'
-                          : 'text-muted hover:text-foreground hover:bg-surface-hover'
+                          ? 'border border-accent/20 bg-accent-muted font-semibold text-foreground'
+                          : 'border border-transparent text-muted hover:bg-hover hover:text-foreground'
                       }`}
                     >
-                      <Icon size={15} aria-hidden="true" className="shrink-0" />
-                      <span>{tab.label}</span>
-                    </button>
+                      <Icon size={15} aria-hidden="true" className="flex-shrink-0 text-accent" />
+                      <Text className="whitespace-nowrap sm:whitespace-normal">{tab.label}</Text>
+                    </HStack>
                   )
                 })}
-              </nav>
-            </div>
+              </VStack>
+            </VStack>
 
-            <div className="hidden sm:block p-3 rounded-2xl bg-surface-secondary border border-border text-[10px] text-muted space-y-0.5">
-              <p className="font-semibold text-foreground">NeuroSense AI Enterprise</p>
-              <p>v2.4.0 · Build #8849</p>
-            </div>
-          </aside>
+            <VStack gap={0.5} padding={3} className="mt-4 hidden rounded-lg border border-border bg-card sm:flex">
+              <Text className="text-xs font-semibold text-foreground">NeuroSense AI Enterprise</Text>
+              <Text type="supporting">v2.4.0 · Build #8849</Text>
+            </VStack>
+          </VStack>
 
-          {/* ── Settings Right Content Panel ─────────────────────────────── */}
-          <main className="flex-1 flex flex-col justify-between overflow-hidden bg-card">
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border">
-              <h3 className="text-base font-bold capitalize tracking-tight text-foreground font-heading">
+          <VStack as="main" gap={0} className="min-w-0 flex-1 overflow-hidden bg-card">
+            <HStack gap={3} padding={4} hAlign="between" className="flex-shrink-0 border-b border-border">
+              <Heading level={3} className="font-editorial text-lg capitalize tracking-tight">
                 {TABS.find(t => t.id === activeTab)?.label} Configuration
-              </h3>
-              <button
-                type="button"
+              </Heading>
+              <Button
+                label="Close settings dialog"
+                icon={<X size={18} aria-hidden="true" />}
+                variant="ghost"
+                size="sm"
+                isIconOnly
                 onClick={onClose}
-                aria-label="Close settings dialog"
-                className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-surface-hover text-muted hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
+              />
+            </HStack>
 
-            {/* Scrollable Tab Content */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
-              {/* 1. GENERAL */}
+            <VStack gap={5} padding={6} className="min-h-0 flex-1 overflow-y-auto">
               {activeTab === 'general' && (
-                <div className="space-y-5">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Application Version</label>
-                      <input disabled value="v2.4.0-enterprise" className="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-slate-500" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Language</label>
-                      <select disabled className="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">
+                <VStack gap={4}>
+                  <HStack gap={4}>
+                    <Field label="Application Version" className="flex-1">
+                      <input disabled value="v2.4.0-enterprise" className={controlClass} />
+                    </Field>
+                    <Field label="Language" className="flex-1">
+                      <select disabled className={controlClass}>
                         <option>English (US) — Clinical</option>
                       </select>
-                    </div>
-                  </div>
+                    </Field>
+                  </HStack>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Date Format</label>
+                  <HStack gap={4}>
+                    <Field label="Date Format" className="flex-1">
                       <select
                         value={general.dateFormat}
                         onChange={e => setGeneral({ ...general, dateFormat: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                        className={controlClass}
                       >
                         <option value="YYYY-MM-DD">YYYY-MM-DD (ISO 8601)</option>
                         <option value="MM/DD/YYYY">MM/DD/YYYY (US Clinical)</option>
                         <option value="DD/MM/YYYY">DD/MM/YYYY (EU)</option>
                       </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Time Zone</label>
+                    </Field>
+                    <Field label="Time Zone" className="flex-1">
                       <select
                         value={general.timeZone}
                         onChange={e => setGeneral({ ...general, timeZone: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                        className={controlClass}
                       >
                         <option value="UTC-5 (EST)">UTC-5 (Eastern Time)</option>
                         <option value="UTC-6 (CST)">UTC-6 (Central Time)</option>
                         <option value="UTC-8 (PST)">UTC-8 (Pacific Time)</option>
                         <option value="UTC+0 (GMT)">UTC+0 (London / GMT)</option>
                       </select>
-                    </div>
-                  </div>
+                    </Field>
+                  </HStack>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Default Landing Workspace</label>
+                  <HStack gap={4}>
+                    <Field label="Default Landing Workspace" className="flex-1">
                       <select
                         value={general.landingPage}
                         onChange={e => setGeneral({ ...general, landingPage: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                        className={controlClass}
                       >
                         <option value="/dashboard">Clinical Dashboard</option>
                         <option value="/analysis">Diagnostic Analysis Intake</option>
                         <option value="/patients">Patient Registry</option>
                       </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="text-xs font-semibold text-slate-500 dark:text-slate-400">Auto Save Draft Interval</label>
+                    </Field>
+                    <Field label="Auto Save Draft Interval" className="flex-1">
                       <select
                         value={general.autoSave}
                         onChange={e => setGeneral({ ...general, autoSave: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white"
+                        className={controlClass}
                       >
                         <option value="15s">Every 15 Seconds</option>
                         <option value="30s">Every 30 Seconds</option>
                         <option value="60s">Every 1 Minute</option>
                       </select>
-                    </div>
-                  </div>
-                </div>
+                    </Field>
+                  </HStack>
+                </VStack>
               )}
 
-              {/* 2. APPEARANCE */}
               {activeTab === 'appearance' && (
-                <div className="space-y-6">
-                  {/* High Contrast Standard Alert */}
-                  <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center justify-between">
-                    <div>
-                      <p className="font-bold">Clinical Workstation Light Theme Active</p>
-                      <p className="text-[11px] text-blue-700 mt-0.5">Optimized for high contrast and diagnostic readability across clinical environments.</p>
-                    </div>
-                  </div>
+                <VStack gap={5}>
+                  <Banner
+                    status="info"
+                    container="section"
+                    title="Clinical Workstation Light Theme Active"
+                    description="Optimized for high contrast and diagnostic readability across clinical environments."
+                  />
 
-                  {/* Font Size */}
-                  <div className="space-y-2">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Font Size & Typography</label>
-                    <div className="grid grid-cols-3 gap-3">
+                  <VStack gap={2}>
+                    <Text className="text-xs font-semibold uppercase tracking-wider text-muted">
+                      Font Size &amp; Typography
+                    </Text>
+                    <HStack gap={3}>
                       {[
                         { id: 'compact', label: 'Compact' },
                         { id: 'comfortable', label: 'Comfortable' },
                         { id: 'large', label: 'Large' },
-                      ].map(item => {
-                        const active = fontSize === item.id
-                        return (
-                          <button
-                            key={item.id}
-                            onClick={() => setFontSize(item.id)}
-                            className={`py-2.5 px-3 rounded-xl border text-xs font-medium transition-all ${
-                              active
-                                ? 'border-indigo-600 bg-indigo-600 text-white font-bold'
-                                : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-600 dark:text-slate-400'
-                            }`}
-                          >
-                            {item.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
+                      ].map(item => (
+                        <Button
+                          key={item.id}
+                          label={item.label}
+                          variant={fontSize === item.id ? 'primary' : 'secondary'}
+                          size="sm"
+                          className="flex-1"
+                          onClick={() => setFontSize(item.id)}
+                        />
+                      ))}
+                    </HStack>
+                  </VStack>
 
-                  {/* Motion & Effects */}
-                  <div className="space-y-3">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Visual Effects & Animations</label>
-                    <div className="grid grid-cols-2 gap-3">
-                      <button
+                  <VStack gap={3}>
+                    <Text className="text-xs font-semibold uppercase tracking-wider text-muted">
+                      Visual Effects &amp; Animations
+                    </Text>
+                    <HStack gap={3}>
+                      <ToggleCard
+                        title="Enable Animations"
+                        description="Smooth micro-interactions"
+                        isActive={motionPref === 'full'}
                         onClick={() => setMotion(motionPref === 'full' ? 'reduced' : 'full')}
-                        className={`p-3 rounded-xl border text-xs text-left flex items-center justify-between ${
-                          motionPref === 'full' ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-slate-800'
-                        }`}
-                      >
-                        <div>
-                          <p className="font-semibold">Enable Animations</p>
-                          <p className="text-[10px] text-slate-400">Smooth micro-interactions</p>
-                        </div>
-                        <input type="checkbox" checked={motionPref === 'full'} readOnly className="rounded text-indigo-600" />
-                      </button>
-
-                      <button
+                        icon={<Sun size={15} aria-hidden="true" />}
+                      />
+                      <ToggleCard
+                        title="Glassmorphism Effects"
+                        description="Backdrop blurred cards"
+                        isActive={appearance.glassEffects}
                         onClick={() => setAppearance({ ...appearance, glassEffects: !appearance.glassEffects })}
-                        className={`p-3 rounded-xl border text-xs text-left flex items-center justify-between ${
-                          appearance.glassEffects ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/30' : 'border-slate-200 dark:border-slate-800'
-                        }`}
-                      >
-                        <div>
-                          <p className="font-semibold">Glassmorphism Effects</p>
-                          <p className="text-[10px] text-slate-400">Backdrop blurred cards</p>
-                        </div>
-                        <input type="checkbox" checked={appearance.glassEffects} readOnly className="rounded text-indigo-600" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                        icon={<Layers size={15} aria-hidden="true" />}
+                      />
+                    </HStack>
+                  </VStack>
+                </VStack>
               )}
 
-
-
-              {/* 4. PROFILE */}
               {activeTab === 'profile' && (
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold shadow-md">
+                <VStack gap={4}>
+                  <HStack gap={4} padding={4} className="border-b border-border">
+                    <HStack
+                      gap={0}
+                      hAlign="center"
+                      vAlign="center"
+                      className="h-14 w-14 flex-shrink-0 rounded-lg bg-primary text-lg font-semibold text-primary-foreground"
+                    >
                       {initials}
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold">{profile.name || '—'}</h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">{profile.department || '—'}</p>
-                    </div>
-                  </div>
+                    </HStack>
+                    <VStack gap={0} className="min-w-0">
+                      <Heading level={4} className="font-editorial text-base">{profile.name || '—'}</Heading>
+                      <Text type="supporting" className="truncate">{profile.department || '—'}</Text>
+                    </VStack>
+                  </HStack>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-500">Clinician Name</label>
+                  <HStack gap={4}>
+                    <Field label="Clinician Name" className="flex-1">
                       <input
                         value={profile.name}
                         onChange={e => setProfile({ ...profile, name: e.target.value })}
                         placeholder="—"
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium"
+                        className={controlClass}
                       />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-500">Medical License No.</label>
+                    </Field>
+                    <Field label="Medical License No." className="flex-1">
                       <input
                         value={profile.license || '—'}
                         disabled={!profile.license}
                         onChange={e => setProfile({ ...profile, license: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className={controlClass}
                       />
-                    </div>
-                  </div>
+                    </Field>
+                  </HStack>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-500">Department</label>
+                  <HStack gap={4}>
+                    <Field label="Department" className="flex-1">
                       <input
                         value={profile.department || '—'}
                         disabled={!profile.department}
                         onChange={e => setProfile({ ...profile, department: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className={controlClass}
                       />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-500">Hospital / Affiliation</label>
+                    </Field>
+                    <Field label="Hospital / Affiliation" className="flex-1">
                       <input
                         value={profile.hospital || '—'}
                         disabled={!profile.hospital}
                         onChange={e => setProfile({ ...profile, hospital: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className={controlClass}
                       />
-                    </div>
-                  </div>
+                    </Field>
+                  </HStack>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-500">Email</label>
-                      <input
-                        value={profile.email || '—'}
-                        disabled
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium disabled:text-slate-400"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-xs font-semibold text-slate-500">Role</label>
+                  <HStack gap={4}>
+                    <Field label="Email" className="flex-1">
+                      <input value={profile.email || '—'} disabled className={controlClass} />
+                    </Field>
+                    <Field label="Role" className="flex-1">
                       <input
                         value={profile.role ? (profile.role.charAt(0).toUpperCase() + profile.role.slice(1)) : '—'}
                         disabled
-                        className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white font-medium disabled:text-slate-400"
+                        className={controlClass}
                       />
-                    </div>
-                  </div>
-                </div>
+                    </Field>
+                  </HStack>
+                </VStack>
               )}
 
-              {/* 5. SECURITY */}
               {activeTab === 'security' && (
-                <div className="space-y-5">
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3">
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">Change Credentials</h4>
-                    <div className="grid grid-cols-2 gap-3">
-                      <input type="password" placeholder="Current Password" className="px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
-                      <input type="password" placeholder="New Password" className="px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700" />
-                    </div>
-                  </div>
+                <VStack gap={5}>
+                  <VStack gap={3} padding={4} className="rounded-lg border border-border bg-surface-secondary/60">
+                    <Heading level={4} className="font-editorial text-base">Change Credentials</Heading>
+                    <HStack gap={3}>
+                      <input type="password" placeholder="Current Password" aria-label="Current Password" className={controlClass} />
+                      <input type="password" placeholder="New Password" aria-label="New Password" className={controlClass} />
+                    </HStack>
+                  </VStack>
 
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
-                    <div>
-                      <p className="text-xs font-bold">Two-Factor Authentication (2FA)</p>
-                      <p className="text-[11px] text-slate-500">Hardware token or authenticator app</p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
-                      Coming Soon
-                    </span>
-                  </div>
-                </div>
+                  <HStack gap={3} padding={3} hAlign="between" className="rounded-lg border border-border bg-card">
+                    <VStack gap={0.5} className="min-w-0">
+                      <Text className="text-sm font-semibold text-foreground">Two-Factor Authentication (2FA)</Text>
+                      <Text type="supporting">Hardware token or authenticator app</Text>
+                    </VStack>
+                    <Badge label="Coming Soon" variant="warning" />
+                  </HStack>
+                </VStack>
               )}
 
-              {/* 6. ABOUT */}
               {activeTab === 'about' && (
-                <div className="space-y-4 text-xs">
-                  <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <h4 className="font-bold text-sm text-indigo-600 dark:text-indigo-400">NeuroSense AI Enterprise</h4>
-                    <p className="text-slate-600 dark:text-slate-300">
-                      Multimodal Diagnostic Decision Support System for Neurodegenerative Disorders.
-                    </p>
-                    <div className="pt-2 text-[11px] text-slate-500 space-y-1 font-mono">
-                      <p>Version: 2.4.0-production</p>
-                      <p>Build: #8849-2026.07</p>
-                      <p>Engine: PyTorch 2.2 + Flask AI Orchestrator</p>
-                      <p>License: HIPAA Enterprise Certified</p>
-                    </div>
-                  </div>
-                </div>
+                <VStack gap={2} padding={4} className="rounded-lg border border-border bg-surface-secondary/60">
+                  <Heading level={4} className="font-editorial text-base text-accent">
+                    NeuroSense AI Enterprise
+                  </Heading>
+                  <Text type="supporting">
+                    Multimodal Diagnostic Decision Support System for Neurodegenerative Disorders.
+                  </Text>
+                  <VStack gap={0.5} padding={2} className="font-mono text-xs text-muted">
+                    <Text>Version: 2.4.0-production</Text>
+                    <Text>Build: #8849-2026.07</Text>
+                    <Text>Engine: PyTorch 2.2 + Flask AI Orchestrator</Text>
+                    <Text>License: HIPAA Enterprise Certified</Text>
+                  </VStack>
+                </VStack>
               )}
-            </div>
+            </VStack>
 
-            {/* Footer */}
-            <div className="p-4 border-t border-border flex justify-end gap-2 bg-surface-secondary/40">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2.5 min-h-[40px] rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary-hover transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
-              >
-                Save Preferences
-              </button>
-            </div>
-          </main>
-        </motion.div>
-      </div>
+            <HStack gap={2} padding={4} hAlign="end" className="flex-shrink-0 border-t border-border bg-surface-secondary/40">
+              <Button label="Save Preferences" variant="primary" size="sm" onClick={onClose} />
+            </HStack>
+          </VStack>
+        </MotionVStack>
+      </HStack>
     </AnimatePresence>
   )
 }

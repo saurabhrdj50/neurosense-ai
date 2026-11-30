@@ -3,16 +3,47 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Brain, Mail, Lock, User, Shield, Stethoscope, ArrowLeft,
-  AlertCircle, LockKeyhole, Eye, EyeOff, CalendarDays, CheckCircle2,
-  AtSign, Hospital, KeyRound, Terminal, ShieldCheck
+  LockKeyhole, Eye, EyeOff, CalendarDays, CheckCircle2,
+  AtSign, Hospital
 } from 'lucide-react';
 import { Button as AstryxButton } from '@astryxdesign/core/Button';
+import { Badge as AstryxBadge } from '@astryxdesign/core/Badge';
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner';
+import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
+import { Grid } from '@astryxdesign/core/Grid';
+import { HStack } from '@astryxdesign/core/HStack';
+import { VStack } from '@astryxdesign/core/VStack';
+import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl';
+import { Text } from '@astryxdesign/core/Text';
+import { Heading } from '@astryxdesign/core/Heading';
+import { Divider } from '@astryxdesign/core/Divider';
 import { useAuth } from '../../providers/AuthProvider';
-import BrainCanvas from './components/BrainCanvas';
-import Button from '../../shared/components/ui/Button';
+import { useReducedMotionPref } from '../../shared/motion';
 import API_URL from '../../config/api';
 
-/** Floating-label style tokenized input with icon, error state, and password reveal. */
+/* Motion wrapper around Astryx VStack: layout stays token-driven, motion only
+   supplies entrance choreography. */
+const MotionVStack = motion.create(VStack);
+
+const EASE = [0.16, 1, 0.3, 1];
+
+/** Immediate entrance for above-the-fold auth elements. */
+function Enter({ children, delay = 0, className = '', y = 12 }) {
+  const reduced = useReducedMotionPref();
+  return (
+    <MotionVStack
+      className={className}
+      initial={reduced ? false : { opacity: 0, y }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduced ? 0 : 0.5, delay: reduced ? 0 : delay, ease: EASE }}
+      gap={0}
+    >
+      {children}
+    </MotionVStack>
+  );
+}
+
+/** Tokenized, accessible input with icon, error state, and password reveal. */
 function AuthInput({ label, labelHint, id, icon: Icon, type = 'text', value, onChange, placeholder, error, required, ...props }) {
   const generatedId = React.useId();
   const inputId = id || (label ? `auth-${label.toLowerCase().replace(/[^a-z0-9]/g, '-')}` : generatedId);
@@ -21,24 +52,36 @@ function AuthInput({ label, labelHint, id, icon: Icon, type = 'text', value, onC
   const inputType = isPassword ? (showPassword ? 'text' : 'password') : type;
 
   return (
-    <div className="space-y-1.5">
+    <VStack gap={1}>
       {label && (
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor={inputId} className="block text-xs font-bold uppercase tracking-wider text-muted cursor-pointer">
+        <HStack gap={2} justify="between" vAlign="center">
+          <Text
+            as="label"
+            htmlFor={inputId}
+            type="label"
+            weight="semibold"
+            className="cursor-pointer font-mono uppercase tracking-widest text-muted"
+          >
             {label}
-          </label>
+          </Text>
           {labelHint && (
-            <span className="text-[11px] font-medium text-subtle">{labelHint}</span>
+            <Text type="supporting" className="text-subtle">
+              {labelHint}
+            </Text>
           )}
-        </div>
+        </HStack>
       )}
-      <div className={`relative flex items-center h-11 rounded-xl border bg-surface-secondary/40 transition-all duration-200 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 focus-within:bg-card focus-within:shadow-sm ${
-        error ? 'border-danger/80 ring-2 ring-danger/10' : 'border-border hover:border-border-strong'
-      }`}>
+      <HStack
+        gap={0}
+        vAlign="center"
+        className={`relative h-11 rounded-xl border bg-surface/60 transition-all duration-200 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20 focus-within:bg-card ${
+          error ? 'border-danger/80 ring-2 ring-danger/10' : 'border-border hover:border-border-strong'
+        }`}
+      >
         {Icon && (
-          <div className="pl-3.5 pr-2.5 text-subtle flex items-center justify-center pointer-events-none">
-            <Icon size={18} />
-          </div>
+          <HStack gap={0} className="pl-3.5 pr-2.5 text-subtle">
+            <Icon size={18} aria-hidden="true" />
+          </HStack>
         )}
         <input
           id={inputId}
@@ -47,60 +90,66 @@ function AuthInput({ label, labelHint, id, icon: Icon, type = 'text', value, onC
           onChange={onChange}
           placeholder={placeholder}
           required={required}
-          className="w-full h-full bg-transparent px-2.5 text-sm font-medium text-foreground placeholder:text-subtle placeholder:opacity-70 focus:outline-none"
+          aria-invalid={!!error}
+          className="h-full w-full flex-1 bg-transparent px-2.5 text-sm font-medium text-foreground placeholder:text-subtle placeholder:opacity-70 focus:outline-none"
           {...props}
         />
         {isPassword && (
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="pr-3.5 pl-2 text-subtle hover:text-foreground transition-colors"
+            className="flex h-full shrink-0 items-center px-3 text-subtle transition-colors hover:text-foreground focus:outline-none"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
           >
-            {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
           </button>
         )}
-      </div>
-      {error && <p className="text-[11px] font-medium text-danger mt-1">{error}</p>}
-    </div>
+      </HStack>
+      {error && (
+        <Text as="p" type="supporting" className="text-danger">
+          {error}
+        </Text>
+      )}
+    </VStack>
   );
 }
 
-/** Accessible custom checkbox (replaces the removed antd Checkbox). */
-function TermsCheckbox({ checked, onChange, error }) {
+/** Shared password rules — kept identical to the backend strength policy. */
+const PASSWORD_RULES = [
+  { label: '8+ characters', test: (pw) => pw.length >= 8 },
+  { label: 'Uppercase letter', test: (pw) => /[A-Z]/.test(pw) },
+  { label: 'Number', test: (pw) => /[0-9]/.test(pw) },
+  { label: 'Symbol', test: (pw) => /[^a-zA-Z0-9]/.test(pw) }
+];
+
+const isStrongPassword = (pw) => PASSWORD_RULES.every((rule) => rule.test(pw));
+
+/** Backend validation errors can arrive as Python dict strings — never show those raw. */
+const readableAuthError = (message, fallback) => {
+  if (typeof message !== 'string' || !message.trim() || message.trim().startsWith('{')) return fallback;
+  return message;
+};
+
+/** Live checklist shared by registration and password reset. */
+function PasswordChecklist({ password }) {
   return (
-    <div className="pt-1">
-      <label className="flex items-start gap-2.5 cursor-pointer select-none group">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={checked}
-          onClick={() => onChange({ target: { type: 'checkbox', checked: !checked } })}
-          className={`mt-0.5 w-[18px] h-[18px] rounded-md flex items-center justify-center border transition-all duration-150 shrink-0 ${
-            checked
-              ? 'bg-primary border-primary text-primary-foreground shadow-xs'
-              : `bg-surface-secondary border-border-strong group-hover:border-primary ${error ? 'border-danger' : ''}`
-          }`}
-        >
-          <AnimatePresence>
-            {checked && (
-              <motion.span
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0 }}
-                transition={{ duration: 0.15 }}
-              >
-                <CheckCircle2 size={13} strokeWidth={3} />
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </button>
-        <span className="text-xs text-muted group-hover:text-foreground transition-colors leading-relaxed">
-          I agree to the Terms of Service &amp; Privacy Policy
-        </span>
-      </label>
-      {error && <p className="text-[11px] font-medium text-danger mt-1">{error}</p>}
-    </div>
+    <Grid columns={2} gap={1}>
+      {PASSWORD_RULES.map(({ label, test }) => {
+        const met = test(password);
+        return (
+          <HStack key={label} gap={1} align="center">
+            <CheckCircle2
+              size={13}
+              className={met ? 'text-accent' : 'text-subtle opacity-60'}
+              aria-hidden="true"
+            />
+            <Text type="supporting" color={met ? 'accent' : 'secondary'}>
+              {label}
+            </Text>
+          </HStack>
+        );
+      })}
+    </Grid>
   );
 }
 
@@ -108,6 +157,7 @@ export default function LoginPage() {
   const { user, isAdmin, login, register, verifyIdentity, resetPassword } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const reduced = useReducedMotionPref();
 
   const [selectedRole, setSelectedRole] = useState('doctor'); // 'doctor' | 'admin'
   const [mode, setMode] = useState(() => (
@@ -118,6 +168,7 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [serverStatus, setServerStatus] = useState('checking'); // 'checking' | 'online' | 'offline'
+  const [healthRetry, setHealthRetry] = useState(0);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -146,7 +197,7 @@ export default function LoginPage() {
 
     checkBackendHealth();
     return () => { isMounted = false; };
-  }, []);
+  }, [healthRetry]);
 
   // Form states — registration captures the clinician identity: full name,
   // username (login ID), email, hospital, date of birth (the forgot-password
@@ -265,12 +316,11 @@ export default function LoginPage() {
           setForm(f => ({ ...f, username: form.username.trim() }));
           setErrors({});
         } else {
-          const msg = typeof res?.message === 'string' ? res.message : 'Could not create account. Please check your details.';
-          setErrors({ general: msg });
+          setErrors({ general: readableAuthError(res?.message, 'Could not create account. Please check your details.') });
         }
       }
     } catch (err) {
-      setErrors({ general: err.message || 'An error occurred during sign in.' });
+      setErrors({ general: readableAuthError(err.message, 'An error occurred during sign in.') });
     } finally {
       setLoading(false);
     }
@@ -278,308 +328,411 @@ export default function LoginPage() {
 
   const handleForgotSubmit = async (e) => {
     e.preventDefault();
+    setErrors({});
+
+    if (forgotStep === 1) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim())) {
+        setErrors({ forgot: 'Enter a valid clinical email address.' });
+        return;
+      }
+      if (!forgotDob) {
+        setErrors({ forgot: 'Enter your date of birth.' });
+        return;
+      }
+    } else {
+      if (!isStrongPassword(forgotNewPw)) {
+        setErrors({ forgot: 'Password needs 8+ characters with an uppercase letter, a number, and a symbol' });
+        return;
+      }
+      if (forgotNewPw !== forgotConfirmPw) {
+        setErrors({ forgot: 'Passwords do not match' });
+        return;
+      }
+    }
+
     setLoading(true);
     try {
       if (forgotStep === 1) {
-        const res = await verifyIdentity(forgotEmail, forgotDob);
-        if (res.success) setForgotStep(2);
-        else setErrors({ forgot: res.message || 'Could not verify identity' });
-      } else {
-        if (forgotNewPw !== forgotConfirmPw) {
-          setErrors({ forgot: 'Passwords do not match' });
-          setLoading(false);
-          return;
+        const res = await verifyIdentity(forgotEmail.trim(), forgotDob);
+        if (res.success) {
+          setErrors({});
+          setForgotStep(2);
+        } else {
+          setErrors({ forgot: readableAuthError(res.message, 'Could not verify those details. Please check your email and date of birth.') });
         }
-        const res = await resetPassword(forgotEmail, forgotNewPw, forgotDob);
+      } else {
+        const res = await resetPassword(forgotEmail.trim(), forgotNewPw, forgotDob);
         if (res.success) {
           setForgotMode(false);
           setForgotStep(1);
+          setForgotEmail('');
+          setForgotDob('');
+          setForgotNewPw('');
+          setForgotConfirmPw('');
+          setErrors({});
+        } else {
+          setErrors({ forgot: readableAuthError(res.message, 'Could not reset your password. Please try again.') });
         }
       }
     } catch (err) {
-      setErrors({ forgot: err.message || 'Password reset failed' });
+      setErrors({ forgot: readableAuthError(err.message, 'Password reset failed') });
     } finally {
       setLoading(false);
     }
   };
 
+  // One password field definition, reused by both the registration grid and
+  // the plain sign-in form so their behavior cannot drift apart.
+  const passwordField = (
+    <AuthInput
+      label="Password"
+      labelHint={mode === 'register' && selectedRole === 'doctor' ? '8+ chars, upper, num, symbol' : undefined}
+      icon={Lock}
+      type="password"
+      placeholder="••••••••"
+      value={form.password}
+      onChange={setField('password')}
+      error={errors.password}
+    />
+  );
+
+  const stepMotion = () => ({
+    initial: reduced ? false : { opacity: 0, x: 12 },
+    animate: { opacity: 1, x: 0 },
+    exit: reduced ? { opacity: 0 } : { opacity: 0, x: -12 },
+    transition: { duration: reduced ? 0 : 0.25, ease: EASE },
+  });
+
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row relative overflow-hidden font-sans bg-background text-foreground">
-
-      {/* Top Header Navigation */}
-      <div className="absolute top-5 left-6 right-6 z-30 flex items-center justify-between pointer-events-none">
-        <div className="pointer-events-auto">
-          <AstryxButton
-            variant="secondary"
-            size="sm"
-            label="Home"
-            icon={<ArrowLeft size={14} />}
-            onClick={() => navigate('/')}
-          />
-        </div>
+    <VStack
+      gap={0}
+      className="relative flex min-h-screen overflow-hidden bg-background font-sans text-foreground"
+    >
+      {/* Quiet top navigation */}
+      <HStack
+        as="header"
+        gap={0}
+        justify="between"
+        vAlign="center"
+        className="pointer-events-none absolute inset-x-6 top-5 z-30"
+      >
+        <AstryxButton
+          variant="secondary"
+          size="sm"
+          label="Home"
+          icon={<ArrowLeft size={14} />}
+          onClick={() => navigate('/')}
+          className="pointer-events-auto"
+        />
         {user && (
-          <div className="pointer-events-auto">
-            <AstryxButton
-              variant="primary"
-              size="sm"
-              label={isAdmin ? 'Open Admin Console' : 'Open Workspace'}
-              onClick={() => navigate(isAdmin ? '/admin/dashboard' : '/dashboard')}
-            />
-          </div>
+          <AstryxButton
+            variant="primary"
+            size="sm"
+            label={isAdmin ? 'Open Admin Console' : 'Open Workspace'}
+            onClick={() => navigate(isAdmin ? '/admin/dashboard' : '/dashboard')}
+            className="pointer-events-auto"
+          />
         )}
-      </div>
+      </HStack>
 
-      {/* ── LEFT HERO PANEL (Obsidian Clinical Showcase) ────────────────── */}
-      <div className="hidden lg:flex lg:w-[50%] relative p-12 lg:p-16 flex-col justify-between overflow-hidden border-r border-slate-800/80 bg-[#050a14] text-slate-100">
-        <div className="absolute -top-32 -left-32 w-96 h-96 bg-[#006a61]/15 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
-        <div className="absolute bottom-0 right-0 w-80 h-80 bg-blue-950/25 rounded-full blur-3xl pointer-events-none" aria-hidden="true" />
-        <BrainCanvas isDark={true} />
-
-        {/* Clean Brand Header */}
-        <div className="relative z-10 flex items-center gap-3 mt-12 cursor-pointer" onClick={() => navigate('/')}>
-          <div className="w-12 h-12 rounded-2xl flex items-center justify-center shadow-xs bg-teal-500/15 border border-teal-400/30 text-teal-300">
-            <Brain className="w-7 h-7" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white font-heading">
-              NeuroSense AI
-            </h1>
-            <p className="text-xs font-mono uppercase tracking-wider text-teal-300/90">
-              Clinical Neuroimaging Workstation
-            </p>
-          </div>
-        </div>
-
-        {/* Clean Hero Text — scrim keeps the headline legible over the brain art */}
-        <div className="relative z-10 max-w-md my-auto space-y-5">
-          <div className="absolute -inset-x-10 -inset-y-8 -z-10 bg-gradient-to-r from-[#050a14]/90 via-[#050a14]/65 to-transparent blur-md rounded-3xl" aria-hidden="true" />
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#006a61]/15 border border-[#006a61]/40 text-[#6bd8cb] text-xs font-mono font-medium">
-            <span className="w-2 h-2 rounded-full bg-[#6bd8cb] animate-pulse" />
-            <span>Clinical Diagnostic Precision</span>
-          </div>
-          <h2 className="text-4xl font-extrabold tracking-tight text-white leading-tight font-heading">
-            Clinical Brain Imaging &amp; Cognitive Screening
-          </h2>
-          <p className="text-base text-slate-300 leading-relaxed">
-            Structured multimodal assessment across brain MRI, cognitive testing, and clinical risk factors.
-          </p>
-          <div className="flex flex-wrap gap-2 pt-1">
-            {['3D-MRI · Speech · MoCA', 'XAI Provenance', 'HIPAA-Ready Audit'].map((tag) => (
-              <span key={tag} className="px-2.5 py-1 rounded-full border border-teal-400/30 bg-teal-500/15 text-teal-300 text-[11px] font-mono font-semibold">
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Simple Security Badge */}
-        <div className="relative z-10 flex items-center gap-2 border-t border-slate-800 pt-4 text-xs font-medium text-slate-400">
-          <LockKeyhole size={15} className="text-teal-400" />
-          <span>Secure &amp; Private Medical System</span>
-        </div>
-      </div>
-
-      {/* ── RIGHT AUTH CARD ───────────── */}
-      <div className="w-full lg:w-[50%] flex items-center justify-center p-6 sm:p-12 relative z-10 overflow-y-auto pt-20 lg:pt-12">
-
-        <div className="w-full max-w-md space-y-6">
-
-          {/* Mobile Logo */}
-          <div className="lg:hidden text-center mb-4 cursor-pointer" onClick={() => navigate('/')}>
-            <div className="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto shadow-xs mb-2 bg-primary text-primary-foreground">
-              <Brain className="w-7 h-7" />
-            </div>
-            <h1 className="text-2xl font-bold text-foreground font-heading">NeuroSense AI</h1>
-            <p className="text-xs text-muted">Clinical Neuroimaging Workstation</p>
-          </div>
-
-          {/* Auth Form Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="rounded-2xl border border-border bg-card shadow-xl overflow-hidden"
+      {/* ── Editorial cover ─────────────────────────────────────────────── */}
+      <MotionVStack
+        as="section"
+        gap={0}
+        className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-foreground px-12 py-16 text-background lg:flex lg:w-1/2 xl:px-16"
+        initial={reduced ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: reduced ? 0 : 0.6, ease: EASE }}
+      >
+        <Enter delay={0.05}>
+          <HStack
+            gap={3}
+            vAlign="center"
+            className="cursor-pointer"
+            onClick={() => navigate('/')}
           >
-            {/* Top Accent Bar */}
-            <div className="h-1 w-full bg-accent" />
+            <VStack
+              gap={0}
+              className="h-12 w-12 items-center justify-center border border-background/25"
+            >
+              <Brain size={26} aria-hidden="true" />
+            </VStack>
+            <VStack gap={0}>
+              <Heading level={1} className="font-editorial text-2xl tracking-tight text-background">
+                NeuroSense AI
+              </Heading>
+              <Text type="label" className="font-mono uppercase tracking-widest text-background/60">
+                Clinical Decision Support
+              </Text>
+            </VStack>
+          </HStack>
+        </Enter>
 
-            <div className="p-8 space-y-6">
+        <Enter delay={0.12} className="my-auto" y={16}>
+          <VStack gap={6} maxWidth={460}>
+            <Text type="label" className="font-mono uppercase tracking-widest text-background/60">
+              Investigational · Research use
+            </Text>
+            <Divider className="w-10 border-background/40" />
+            <Heading
+              level={2}
+              className="font-editorial text-4xl leading-tight text-background xl:text-5xl"
+              textWrap="balance"
+            >
+              A quieter way to review cognitive evidence.
+            </Heading>
+            <Text type="body" className="max-w-md leading-relaxed text-background/70">
+              MRI attributions, cognitive screening, speech markers, and clinical risk — assembled for review,
+              never presented without a clinician in the loop.
+            </Text>
+            <VStack gap={3}>
+              {['MRI attribution', 'Cognitive battery', 'Speech biomarkers'].map((item) => (
+                <HStack key={item} gap={3} vAlign="center">
+                  <VStack gap={0} className="h-px w-6 bg-background/40" />
+                  <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-background/70">
+                    {item}
+                  </Text>
+                </HStack>
+              ))}
+            </VStack>
+          </VStack>
+        </Enter>
 
-              {/* CARD TITLE & MODE TABS */}
-              <div>
-                <h2 className="text-2xl font-bold text-foreground tracking-tight mb-1 font-heading">
-                  {forgotMode
-                    ? 'Reset Password'
-                    : mode === 'login'
-                    ? 'Sign In'
-                    : 'Create Account'}
-                </h2>
-                <p className="text-xs text-muted mb-5">
-                  {forgotMode
-                    ? 'Enter your clinical email and date of birth to verify your identity.'
-                    : mode === 'login'
-                    ? 'Enter your credentials to access your workstation.'
-                    : 'Register a new clinical doctor account.'}
-                </p>
+        <Enter delay={0.2}>
+          <VStack gap={4}>
+            <Divider className="border-background/20" />
+            <HStack gap={3} vAlign="center">
+              <LockKeyhole size={15} aria-hidden="true" />
+              <Text type="supporting" className="text-background/70">
+                Signed sessions · Role-scoped access · Audit trail
+              </Text>
+            </HStack>
+          </VStack>
+        </Enter>
+      </MotionVStack>
 
-                {/* Mode Tab Switches (Sign In / Create Account) */}
+      {/* ── Authentication form ─────────────────────────────────────────── */}
+      <VStack
+        gap={0}
+        className="relative z-10 flex w-full items-center justify-center overflow-y-auto px-6 pb-10 pt-24 sm:px-12 lg:w-1/2 lg:px-16 lg:pt-12"
+      >
+        <VStack gap={8} maxWidth={448} className="w-full">
+          {/* Mobile cover mark */}
+          <Enter className="text-center lg:hidden" y={8}>
+            <VStack
+              as="button"
+              type="button"
+              gap={2}
+              align="center"
+              className="cursor-pointer"
+              onClick={() => navigate('/')}
+            >
+              <VStack
+                gap={0}
+                className="h-12 w-12 items-center justify-center bg-primary text-primary-foreground"
+              >
+                <Brain size={26} aria-hidden="true" />
+              </VStack>
+              <Heading level={1} className="font-editorial text-2xl tracking-tight text-foreground">
+                NeuroSense AI
+              </Heading>
+              <Text type="supporting" color="secondary">Clinical Decision Support</Text>
+            </VStack>
+          </Enter>
+
+          {/* Auth card */}
+          <MotionVStack
+            gap={0}
+            className="overflow-hidden rounded-2xl border border-border bg-card"
+            initial={reduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.08, ease: EASE }}
+          >
+            <VStack gap={0} className="h-px w-full bg-accent" />
+            <VStack gap={6} padding={8}>
+
+              {/* Card title and mode controls */}
+              <VStack gap={4}>
+                <HStack gap={3} justify="between" vAlign="start">
+                  <VStack gap={1}>
+                    <Heading level={2} className="font-editorial text-3xl tracking-tight text-foreground">
+                      {forgotMode
+                        ? 'Reset Password'
+                        : mode === 'login'
+                        ? 'Sign In'
+                        : 'Create Account'}
+                    </Heading>
+                    <Text type="supporting" color="secondary">
+                      {forgotMode
+                        ? 'Enter your clinical email and date of birth to verify your identity.'
+                        : mode === 'login'
+                        ? 'Enter your credentials to access your workstation.'
+                        : 'Register a new clinical doctor account.'}
+                    </Text>
+                  </VStack>
+
+                  {!forgotMode && serverStatus === 'online' && (
+                    <AstryxBadge variant="success" label="Connected" />
+                  )}
+                  {!forgotMode && serverStatus === 'checking' && (
+                    <AstryxBadge variant="warning" label="Connecting" />
+                  )}
+                </HStack>
+
+                {/* Role switcher */}
+                {!forgotMode && (
+                  <SegmentedControl
+                    value={selectedRole}
+                    onChange={(newRole) => {
+                      setSelectedRole(newRole);
+                      if (newRole === 'admin') setMode('login');
+                      setErrors({});
+                    }}
+                    label="Select workspace role"
+                    layout="fill"
+                    size="sm"
+                  >
+                    <SegmentedControlItem
+                      value="doctor"
+                      label="Doctor"
+                      icon={<Stethoscope size={14} />}
+                    />
+                    <SegmentedControlItem
+                      value="admin"
+                      label="Admin"
+                      icon={<Shield size={14} />}
+                    />
+                  </SegmentedControl>
+                )}
+
+                {/* Mode switcher */}
                 {!forgotMode && selectedRole === 'doctor' && (
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-secondary border border-border/60 mb-4">
-                    {['login', 'register'].map(m => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => { setMode(m); setErrors({}); }}
-                        className={`relative py-2.5 rounded-lg text-xs font-semibold transition-colors duration-150 ${
-                          mode === m
-                            ? 'text-primary-foreground'
-                            : 'text-muted hover:text-foreground'
-                        }`}
-                      >
-                        {mode === m && (
-                          <motion.span
-                            layoutId="auth-mode-pill"
-                            transition={{ type: 'spring', damping: 30, stiffness: 400 }}
-                            className="absolute inset-0 rounded-lg bg-primary shadow-sm"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <span className="relative z-1">{m === 'login' ? 'Sign In' : 'Create Account'}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    value={mode}
+                    onChange={(m) => {
+                      setMode(m);
+                      setErrors({});
+                    }}
+                    label="Select authentication mode"
+                    layout="fill"
+                    size="md"
+                  >
+                    <SegmentedControlItem value="login" label="Sign In" />
+                    <SegmentedControlItem value="register" label="Create Account" />
+                  </SegmentedControl>
                 )}
 
-                {/* ROLE PILL BANNER */}
-                {!forgotMode && (
-                  <div className="p-3 px-4 rounded-2xl border border-border bg-surface-secondary/60 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-medium text-muted">
-                      {selectedRole === 'doctor' ? (
-                        <Stethoscope className="text-accent" size={17} />
-                      ) : (
-                        <Shield className="text-purple-500 dark:text-purple-400" size={17} />
-                      )}
-                      <span>
-                        Role: <strong className="font-bold text-foreground">{selectedRole === 'doctor' ? 'Doctor' : 'Admin'}</strong>
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const newRole = selectedRole === 'doctor' ? 'admin' : 'doctor';
-                        setSelectedRole(newRole);
-                        if (newRole === 'admin') setMode('login');
-                        setErrors({});
-                      }}
-                      className="text-xs font-semibold text-accent hover:underline transition-colors"
-                    >
-                      Switch to {selectedRole === 'doctor' ? 'Admin' : 'Doctor'}
-                    </button>
-                  </div>
+                {!forgotMode && selectedRole === 'admin' && (
+                  <AstryxBanner
+                    status="info"
+                    title="Administrator Access"
+                    description="Admin accounts use institutional credentials. Self-service registration is disabled."
+                  />
                 )}
 
-                {/* SERVER CONNECTION STATUS PILL */}
-                {!forgotMode && (
-                  <div className={`mt-2.5 px-3.5 py-2 rounded-xl border flex items-center justify-between text-xs ${
-                    serverStatus === 'online'
-                      ? 'bg-accent/10 border-accent/30 text-accent'
-                      : 'bg-surface-secondary/40 border-border'
-                  }`}>
-                    <div className="flex items-center gap-2 font-mono font-medium">
-                      {serverStatus === 'online' ? (
-                        <>
-                          <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent opacity-75" />
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-accent" />
-                          </span>
-                          <span className="text-accent font-semibold text-[11px]">Backend Connected</span>
-                        </>
-                      ) : serverStatus === 'checking' ? (
-                        <>
-                          <span className="relative flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500" />
-                          </span>
-                          <span className="text-amber-600 dark:text-amber-400 font-semibold text-[11px]">Connecting to backend...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="h-2 w-2 rounded-full bg-danger" />
-                          <span className="text-danger font-semibold text-[11px]">Backend Unreachable</span>
-                        </>
-                      )}
-                    </div>
-                    {serverStatus === 'offline' && (
-                      <button
-                        type="button"
-                        onClick={() => setServerStatus('checking')}
-                        className="text-[11px] font-bold text-primary hover:underline"
-                      >
-                        Retry
-                      </button>
-                    )}
-                  </div>
+                {!forgotMode && serverStatus === 'offline' && (
+                  <AstryxBanner
+                    status="warning"
+                    title="Backend Unreachable"
+                    description="The API server is offline or still warming up."
+                    endContent={
+                      <AstryxButton
+                        size="sm"
+                        variant="secondary"
+                        label="Retry"
+                        onClick={() => {
+                          setServerStatus('checking');
+                          setHealthRetry((n) => n + 1);
+                        }}
+                      />
+                    }
+                  />
                 )}
-              </div>
+              </VStack>
 
-              {/* Error Banner */}
+              {/* Error banner */}
               <AnimatePresence>
                 {errors.general && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+                  <MotionVStack
+                    gap={0}
+                    initial={reduced ? false : { opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                    transition={{ duration: reduced ? 0 : 0.2, ease: EASE }}
                     className="overflow-hidden"
                   >
-                    <div className="p-3.5 rounded-xl bg-danger/10 border border-danger/30 text-danger text-xs font-medium flex items-center gap-2">
-                      <AlertCircle size={16} className="flex-shrink-0" />
-                      <span>{errors.general}</span>
-                    </div>
-                  </motion.div>
+                    <AstryxBanner status="error" title={errors.general} />
+                  </MotionVStack>
                 )}
               </AnimatePresence>
 
-              {/* FORGOT PASSWORD FORM */}
+              {/* Forgot password */}
               {forgotMode ? (
-                <form onSubmit={handleForgotSubmit} className="space-y-4">
-                  {/* 2-step Stepper Header Bar */}
-                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-surface-secondary border border-border/60">
-                    <div className={`flex items-center justify-center gap-2 py-2 px-2 rounded-lg text-xs font-semibold transition-all ${
-                      forgotStep === 1 ? 'bg-card text-foreground shadow-sm' : 'text-accent'
-                    }`}>
-                      <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ${
-                        forgotStep === 1 ? 'bg-accent text-white' : 'bg-accent/15 text-accent'
-                      }`}>
-                        {forgotStep > 1 ? '✓' : '1'}
-                      </span>
-                      <span>Verify Identity</span>
-                    </div>
-                    <div className={`flex items-center justify-center gap-2 py-2 px-2 rounded-lg text-xs font-semibold transition-all ${
-                      forgotStep === 2 ? 'bg-card text-foreground shadow-sm' : 'text-muted'
-                    }`}>
-                      <span className={`w-5 h-5 rounded-full text-[11px] flex items-center justify-center font-bold ${
-                        forgotStep === 2 ? 'bg-accent text-white' : 'bg-surface-hover text-muted'
-                      }`}>
-                        2
-                      </span>
-                      <span>Reset Password</span>
-                    </div>
-                  </div>
+                <VStack as="form" onSubmit={handleForgotSubmit} gap={4}>
+                  <Grid columns={2} gap={1} className="rounded-xl border border-border bg-canvas/60 p-1">
+                    <VStack
+                      gap={0}
+                      className={`rounded-lg px-2 py-2 transition-all ${
+                        forgotStep === 1 ? 'bg-card shadow-sm' : ''
+                      }`}
+                    >
+                      <HStack gap={2} justify="center" vAlign="center">
+                        <VStack
+                          gap={0}
+                          className={`h-5 w-5 items-center justify-center rounded-full ${
+                            forgotStep === 1
+                              ? 'bg-accent text-primary-foreground'
+                              : 'bg-surface-hover text-subtle'
+                          }`}
+                        >
+                          <Text type="label" weight="bold">
+                            {forgotStep > 1 ? '✓' : '1'}
+                          </Text>
+                        </VStack>
+                        <Text
+                          type="label"
+                          weight="semibold"
+                          className={forgotStep === 1 ? 'text-foreground' : 'text-muted'}
+                        >
+                          Verify Identity
+                        </Text>
+                      </HStack>
+                    </VStack>
+                    <VStack
+                      gap={0}
+                      className={`rounded-lg px-2 py-2 transition-all ${
+                        forgotStep === 2 ? 'bg-card shadow-sm' : ''
+                      }`}
+                    >
+                      <HStack gap={2} justify="center" vAlign="center">
+                        <VStack
+                          gap={0}
+                          className={`h-5 w-5 items-center justify-center rounded-full ${
+                            forgotStep === 2
+                              ? 'bg-accent text-primary-foreground'
+                              : 'bg-surface-hover text-subtle'
+                          }`}
+                        >
+                          <Text type="label" weight="bold">2</Text>
+                        </VStack>
+                        <Text
+                          type="label"
+                          weight="semibold"
+                          className={forgotStep === 2 ? 'text-foreground' : 'text-muted'}
+                        >
+                          Reset Password
+                        </Text>
+                      </HStack>
+                    </VStack>
+                  </Grid>
 
                   {errors.forgot && (
-                    <p className="text-xs text-danger p-2.5 bg-danger/10 rounded-xl border border-danger/20">{errors.forgot}</p>
+                    <AstryxBanner status="error" title={errors.forgot} />
                   )}
 
                   <AnimatePresence mode="wait">
                     {forgotStep === 1 ? (
-                      <motion.div
-                        key="forgot-step-1"
-                        initial={{ opacity: 0, x: 24 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -24 }}
-                        transition={{ duration: 0.2 }}
-                        className="space-y-4"
-                      >
+                      <MotionVStack key="forgot-step-1" {...stepMotion()} gap={4}>
                         <AuthInput
                           label="Email Address"
                           icon={Mail}
@@ -598,28 +751,22 @@ export default function LoginPage() {
                           onChange={e => setForgotDob(e.target.value)}
                           required
                         />
-                        <Button type="submit" loading={loading} className="w-full">
-                          Verify &amp; Continue
-                        </Button>
-                      </motion.div>
+                        <AstryxButton
+                          type="submit"
+                          variant="primary"
+                          size="lg"
+                          width="100%"
+                          isLoading={loading}
+                          label="Verify & Continue"
+                        />
+                      </MotionVStack>
                     ) : (
-                      <motion.div
-                        key="forgot-step-2"
-                        initial={{ opacity: 0, x: 24 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -24 }}
-                        transition={{ duration: 0.2 }}
-                        className="space-y-4"
-                      >
-                        {/* Verified status banner */}
-                        <div className="rounded-xl bg-accent/10 px-3 py-2 flex items-center justify-between border border-accent/25">
-                          <div className="flex items-center gap-1.5 text-accent text-xs font-semibold">
-                            <CheckCircle2 size={15} />
-                            <span>Identity Verified</span>
-                          </div>
-                          <span className="text-[11px] text-muted font-mono truncate max-w-[160px]">{forgotEmail}</span>
-                        </div>
-
+                      <MotionVStack key="forgot-step-2" {...stepMotion()} gap={4}>
+                        <AstryxBanner
+                          status="success"
+                          title="Identity Verified"
+                          description={forgotEmail}
+                        />
                         <AuthInput
                           label="New Password"
                           labelHint="8+ chars, upper, num, symbol"
@@ -630,6 +777,7 @@ export default function LoginPage() {
                           onChange={e => setForgotNewPw(e.target.value)}
                           required
                         />
+                        <PasswordChecklist password={forgotNewPw} />
                         <AuthInput
                           label="Confirm New Password"
                           icon={Lock}
@@ -639,135 +787,145 @@ export default function LoginPage() {
                           onChange={e => setForgotConfirmPw(e.target.value)}
                           required
                         />
-                        <Button type="submit" loading={loading} className="w-full">
-                          Reset Password
-                        </Button>
-                      </motion.div>
+                        <AstryxButton
+                          type="submit"
+                          variant="primary"
+                          size="lg"
+                          width="100%"
+                          isLoading={loading}
+                          label="Reset Password"
+                        />
+                      </MotionVStack>
                     )}
                   </AnimatePresence>
 
-                  <button
-                    type="button"
-                    onClick={() => setForgotMode(false)}
-                    className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-accent hover:underline pt-1"
-                  >
-                    <ArrowLeft size={14} />
-                    <span>Back to Sign In</span>
-                  </button>
-                </form>
-              ) : (
-                /* MAIN AUTHENTICATION FORM */
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  {/* DOCTOR REGISTRATION FIELDS — name, username, email,
-                      hospital, DOB, password. DOB stays because the
-                      forgot-password flow verifies identity with email +
-                      date of birth. */}
-                  {mode === 'register' && selectedRole === 'doctor' && (
-                    <>
-                      <AuthInput
-                        label="Full Name"
-                        icon={User}
-                        placeholder="Dr. Sarah Jenkins"
-                        value={form.full_name}
-                        onChange={setField('full_name')}
-                        error={errors.full_name}
+                  <HStack gap={2} justify="center" wrap="wrap">
+                    {forgotStep === 2 && (
+                      <AstryxButton
+                        variant="ghost"
+                        size="sm"
+                        label="Edit Email / DOB"
+                        icon={<ArrowLeft size={14} />}
+                        onClick={() => { setForgotStep(1); setErrors({}); }}
                       />
-
-                      <AuthInput
-                        label="Username"
-                        labelHint="3–30 chars"
-                        icon={AtSign}
-                        placeholder="dr_sarah"
-                        value={form.username}
-                        onChange={setField('username')}
-                        error={errors.username}
-                      />
-
-                      <AuthInput
-                        label="Clinical Email"
-                        icon={Mail}
-                        type="email"
-                        placeholder="sarah@hospital.org"
-                        value={form.email}
-                        onChange={setField('email')}
-                        error={errors.email}
-                      />
-
-                      <AuthInput
-                        label="Hospital / Institution"
-                        icon={Hospital}
-                        placeholder="City General Hospital"
-                        value={form.hospital}
-                        onChange={setField('hospital')}
-                        error={errors.hospital}
-                      />
-
-                      <AuthInput
-                        label="Date of Birth"
-                        icon={CalendarDays}
-                        type="date"
-                        placeholder="YYYY-MM-DD"
-                        value={form.date_of_birth}
-                        onChange={setField('date_of_birth')}
-                        error={errors.date_of_birth}
-                      />
-                      <p className="text-[11px] text-muted font-medium -mt-2">
-                        Only used to verify your identity if you forget your password.
-                      </p>
-                    </>
-                  )}
-
-                  {/* USERNAME FIELD (LOGIN MODE) */}
-                  {mode === 'login' && (
-                    <AuthInput
-                      label={selectedRole === 'admin' ? 'Admin Username' : 'Email or Username'}
-                      icon={User}
-                      placeholder={selectedRole === 'admin' ? 'admin' : 'dr_sarah'}
-                      value={form.username}
-                      onChange={setField('username')}
-                      error={errors.username}
+                    )}
+                    <AstryxButton
+                      variant="ghost"
+                      size="sm"
+                      label="Back to Sign In"
+                      icon={<ArrowLeft size={14} />}
+                      onClick={() => {
+                        setForgotMode(false);
+                        setForgotStep(1);
+                        setForgotNewPw('');
+                        setForgotConfirmPw('');
+                        setErrors({});
+                      }}
                     />
+                  </HStack>
+                </VStack>
+              ) : (
+                /* Main authentication form */
+                <VStack as="form" onSubmit={handleSubmit} gap={4}>
+                  {mode === 'register' && selectedRole === 'doctor' ? (
+                    <VStack gap={4}>
+                      <Grid columns={{ minWidth: 150, max: 2 }} gap={4}>
+                        <AuthInput
+                          label="Full Name"
+                          icon={User}
+                          placeholder="Dr. Sarah Jenkins"
+                          value={form.full_name}
+                          onChange={setField('full_name')}
+                          error={errors.full_name}
+                        />
+                        <AuthInput
+                          label="Username"
+                          labelHint="3–30 chars"
+                          icon={AtSign}
+                          placeholder="dr_sarah"
+                          value={form.username}
+                          onChange={setField('username')}
+                          error={errors.username}
+                        />
+                      </Grid>
+                      <Grid columns={{ minWidth: 150, max: 2 }} gap={4}>
+                        <AuthInput
+                          label="Clinical Email"
+                          icon={Mail}
+                          type="email"
+                          placeholder="sarah@hospital.org"
+                          value={form.email}
+                          onChange={setField('email')}
+                          error={errors.email}
+                        />
+                        <AuthInput
+                          label="Hospital / Institution"
+                          icon={Hospital}
+                          placeholder="City General Hospital"
+                          value={form.hospital}
+                          onChange={setField('hospital')}
+                          error={errors.hospital}
+                        />
+                      </Grid>
+                      <Grid columns={{ minWidth: 150, max: 2 }} gap={4}>
+                        <AuthInput
+                          label="Date of Birth"
+                          icon={CalendarDays}
+                          type="date"
+                          placeholder="YYYY-MM-DD"
+                          value={form.date_of_birth}
+                          onChange={setField('date_of_birth')}
+                          error={errors.date_of_birth}
+                        />
+                        {passwordField}
+                      </Grid>
+                      <PasswordChecklist password={form.password} />
+                      <Text type="supporting" color="secondary">
+                        Date of birth is only used to verify your identity if you forget your password.
+                      </Text>
+                    </VStack>
+                  ) : (
+                    <VStack gap={4}>
+                      {mode === 'login' && (
+                        <AuthInput
+                          label={selectedRole === 'admin' ? 'Admin Username' : 'Email or Username'}
+                          icon={User}
+                          placeholder={selectedRole === 'admin' ? 'admin' : 'dr_sarah'}
+                          value={form.username}
+                          onChange={setField('username')}
+                          error={errors.username}
+                        />
+                      )}
+                      {passwordField}
+                    </VStack>
                   )}
 
-                  {/* PASSWORD FIELD */}
-                  <AuthInput
-                    label="Password"
-                    labelHint={mode === 'register' && selectedRole === 'doctor' ? '8+ chars, upper, num, symbol' : undefined}
-                    icon={Lock}
-                    type="password"
-                    placeholder="••••••••"
-                    value={form.password}
-                    onChange={setField('password')}
-                    error={errors.password}
-                  />
-
-                  {/* FORGOT PASSWORD — doctor accounts only. The fixed admin
-                      credential (admin/admin) is a deployment constant with
-                      no self-service reset; the backend refuses tokens for
-                      it regardless. */}
                   {mode === 'login' && selectedRole === 'doctor' && (
-                    <div className="flex items-center justify-end text-xs pt-1">
+                    <HStack gap={2} justify="end">
                       <button
                         type="button"
                         onClick={() => { setForgotMode(true); setForgotStep(1); setErrors({}); }}
-                        className="font-semibold text-primary hover:underline"
+                        className="text-xs font-semibold text-accent transition-colors hover:text-foreground hover:underline"
                       >
                         Forgot Password?
                       </button>
-                    </div>
+                    </HStack>
                   )}
 
-                  {/* ACCEPT TERMS CHECKBOX */}
                   {mode === 'register' && selectedRole === 'doctor' && (
-                    <TermsCheckbox
-                      checked={form.acceptTerms}
-                      onChange={setField('acceptTerms')}
-                      error={errors.acceptTerms}
+                    <CheckboxInput
+                      label="I agree to the Terms of Service & Privacy Policy"
+                      size="sm"
+                      value={form.acceptTerms}
+                      onChange={(checked) => {
+                        setForm(f => ({ ...f, acceptTerms: checked }));
+                        if (errors.acceptTerms) setErrors(er => ({ ...er, acceptTerms: null }));
+                      }}
+                      status={errors.acceptTerms ? { type: 'error', message: errors.acceptTerms } : undefined}
                     />
                   )}
 
-                  {/* PRIMARY ACTION BUTTON */}
-                  <div className="pt-2 space-y-3">
+                  <VStack gap={3} paddingBlockStart={2}>
                     <AstryxButton
                       type="submit"
                       variant="primary"
@@ -776,34 +934,31 @@ export default function LoginPage() {
                       isLoading={loading}
                       label={mode === 'login' ? 'Sign In' : 'Create Account'}
                     />
-
                     {mode === 'register' && selectedRole === 'doctor' && (
-                      <div className="text-center">
+                      <HStack gap={2} justify="center">
                         <button
                           type="button"
                           onClick={() => { setMode('login'); setErrors({}); }}
-                          className="text-xs font-medium text-accent hover:underline"
+                          className="text-xs font-medium text-accent transition-colors hover:text-foreground hover:underline"
                         >
                           Already have an account? Sign In
                         </button>
-                      </div>
+                      </HStack>
                     )}
-                  </div>
-                </form>
+                  </VStack>
+                </VStack>
               )}
 
-              <div className="pt-2 border-t border-border/60 text-center">
-                <p className="text-[11px] text-subtle leading-tight">
+              <VStack gap={0} className="border-t border-border pt-2">
+                <Text type="supporting" color="secondary" justify="center">
                   Research use only. Not certified as a primary diagnostic device.
-                </p>
-              </div>
+                </Text>
+              </VStack>
 
-            </div>
-          </motion.div>
-
-        </div>
-      </div>
-
-    </div>
+            </VStack>
+          </MotionVStack>
+        </VStack>
+      </VStack>
+    </VStack>
   );
 }

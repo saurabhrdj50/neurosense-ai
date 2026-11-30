@@ -1,32 +1,31 @@
 /**
- * @fileoverview Canonical enterprise KPI stat card.
- * Uses semantic design tokens for light and dark theme consistency.
+ * @fileoverview Editorial KPI stat card.
+ * Uses semantic theme tokens for light and dark mode consistency.
  */
 import React from 'react'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { HStack } from '@astryxdesign/core/HStack'
+import { VStack } from '@astryxdesign/core/VStack'
+import { Text } from '@astryxdesign/core/Text'
+import { Heading } from '@astryxdesign/core/Heading'
 
 const ICON_VARIANT_CLASSES = {
-  blue:    'bg-primary/10 text-primary border-primary/20',
-  emerald: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  amber:   'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-  red:     'bg-danger/10 text-danger border-danger/20',
-  violet:  'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20',
-  slate:   'bg-surface-secondary text-muted border-border',
-  cyan:    'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
+  blue:    'border-accent/20 bg-accent-muted text-accent',
+  emerald: 'border-success/20 bg-success/10 text-success',
+  amber:   'border-warning/20 bg-warning/10 text-warning',
+  red:     'border-danger/20 bg-danger/10 text-danger',
+  violet:  'border-border bg-surface-secondary text-muted',
+  slate:   'border-border bg-surface-secondary text-muted',
+  cyan:    'border-info/20 bg-info/10 text-info',
 }
 
-/**
- * Enterprise KPI stat card.
- *
- * @param {React.ElementType} props.icon           Lucide icon component.
- * @param {'blue'|'emerald'|'amber'|'red'|'violet'|'slate'|'cyan'} [props.iconVariant='slate']
- * @param {string}            props.label          Metric label.
- * @param {string|number}     props.value          Metric value.
- * @param {string}            [props.subtext]      Optional subscript below value.
- * @param {'up'|'down'|'stable'|null} [props.trend] Trend direction.
- * @param {string}            [props.trendLabel]   Trend label text (e.g. "+12%").
- * @param {string}            [props.className]    Extra wrapper classes.
- */
+const TREND_CONFIG = {
+  up:     { icon: TrendingUp,   cls: 'border-success/20 bg-success/10 text-success' },
+  down:   { icon: TrendingDown, cls: 'border-danger/20 bg-danger/10 text-danger' },
+  stable: { icon: Minus,        cls: 'border-border bg-surface-secondary text-muted' },
+}
+
+/** Editorial KPI stat card. */
 export default function StatCard({
   icon: Icon,
   iconVariant = 'slate',
@@ -38,35 +37,45 @@ export default function StatCard({
   className = '',
 }) {
   const iconCls = ICON_VARIANT_CLASSES[iconVariant] ?? ICON_VARIANT_CLASSES.slate
-
-  const trendConfig = {
-    up:     { icon: TrendingUp,   cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
-    down:   { icon: TrendingDown, cls: 'text-danger bg-danger/10 border-danger/20' },
-    stable: { icon: Minus,        cls: 'text-muted bg-surface-secondary border-border' },
-  }
-
-  const td = trend ? trendConfig[trend] : null
+  const td = trend ? TREND_CONFIG[trend] : null
 
   return (
-    <div className={`bg-card border border-border rounded-2xl p-5 flex items-start justify-between gap-4 shadow-2xs hover:border-border-strong transition-all duration-150 ${className}`}>
-      <div className="flex items-start gap-3.5 min-w-0">
+    <HStack
+      gap={4}
+      padding={5}
+      hAlign="between"
+      className={`rounded-lg border border-border bg-card transition-colors hover:border-border-strong ${className}`}
+    >
+      <HStack gap={3} className="min-w-0 items-start">
         {Icon && (
-          <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border ${iconCls}`}>
-            <Icon size={20} />
-          </div>
+          <HStack
+            gap={0}
+            hAlign="center"
+            vAlign="center"
+            className={`h-11 w-11 flex-shrink-0 rounded-lg border ${iconCls}`}
+          >
+            <Icon size={20} aria-hidden="true" />
+          </HStack>
         )}
-        <div className="min-w-0">
-          <p className="text-[14px] font-bold uppercase tracking-wider text-foreground-muted leading-snug">{label}</p>
-          <p className="text-3xl font-extrabold font-mono text-foreground tracking-tight leading-tight mt-1">{value}</p>
-          {subtext && <p className="text-sm font-medium text-foreground-muted mt-1.5">{subtext}</p>}
-        </div>
-      </div>
+        <VStack gap={0.5} className="min-w-0">
+          <Text className="text-xs font-semibold uppercase tracking-wider text-muted">{label}</Text>
+          <Heading level={3} className="font-editorial text-3xl font-medium tabular-nums tracking-tight">
+            {value}
+          </Heading>
+          {subtext && <Text type="supporting">{subtext}</Text>}
+        </VStack>
+      </HStack>
+
       {td && trendLabel && (
-        <div className={`flex items-center gap-1.5 px-3 py-1 rounded-full border text-sm font-semibold shrink-0 ${td.cls}`}>
-          <td.icon size={15} />
+        <HStack
+          gap={1.5}
+          padding={2}
+          className={`flex-shrink-0 rounded-full border text-sm font-semibold ${td.cls}`}
+        >
+          <td.icon size={15} aria-hidden="true" />
           {trendLabel}
-        </div>
+        </HStack>
       )}
-    </div>
+    </HStack>
   )
 }

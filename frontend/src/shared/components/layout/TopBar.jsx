@@ -18,11 +18,12 @@ import HelpCenterModal from '../HelpCenterModal'
 const MotionVStack = motion.create(VStack)
 
 const PAGE_TITLES = {
-  '/admin/dashboard': { title: 'Admin Dashboard',      subtitle: 'System overview & user management' },
-  '/admin/panel':     { title: 'User Management',       subtitle: 'Manage user access & permissions' },
-  '/dashboard':       { title: 'Patient Dashboard',     subtitle: 'Patient overview & quick health insights' },
+  '/admin/dashboard': { title: 'Overview',               subtitle: 'System health and operational priorities' },
+  '/admin/panel':     { title: 'Administration',         subtitle: 'People, clinical activity, and audit records' },
+  '/dashboard':       { title: 'Overview',               subtitle: 'Patient priorities and recent clinical activity' },
   '/analysis':        { title: 'Patient Assessment',    subtitle: 'Step-by-step patient diagnostic testing' },
-  '/patients':        { title: 'Patient List',          subtitle: 'All patient records & test history' },
+  '/patients':        { title: 'Patients',              subtitle: 'Patient records, reports, and longitudinal history' },
+  '/assessments':     { title: 'Assessments',           subtitle: 'Completed clinical assessment records' },
   '/results':         { title: 'Diagnostic Report',     subtitle: 'Detailed test results & recommendations' },
   '/history':         { title: 'Health History',        subtitle: 'Patient test history over time' },
 }
@@ -169,22 +170,6 @@ export default function TopBar({ onMenuClick, headerRef }) {
                   </VStack>
 
                   <VStack gap={0.5} padding={1}>
-                    {isAdmin && (
-                      <HStack
-                        as="button"
-                        type="button"
-                        gap={2}
-                        padding={2}
-                        onClick={() => {
-                          setProfileOpen(false)
-                          navigate(pathname.startsWith('/admin') ? '/dashboard' : '/admin/dashboard')
-                        }}
-                        className="min-h-8 w-full rounded-md text-left text-foreground transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
-                      >
-                        <Shield size={14} className="text-accent" />
-                        <Text className="text-xs">{pathname.startsWith('/admin') ? 'Clinical Workspace' : 'Admin Console'}</Text>
-                      </HStack>
-                    )}
                     <HStack as="button" type="button" gap={2} padding={2} onClick={() => { setProfileOpen(false); navigate('/') }} className="min-h-8 w-full rounded-md text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
                       <User size={14} className="text-muted" />
                       <Text className="text-xs">Landing Page</Text>

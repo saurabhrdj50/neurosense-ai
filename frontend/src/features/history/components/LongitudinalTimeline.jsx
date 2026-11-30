@@ -306,7 +306,7 @@ export default function LongitudinalTimeline({ history }) {
                           }
                           toast.dismiss(tid)
                         }
-                        navigate('/results', { state: { results: resolved } })
+                        navigate(sid ? `/results/${sid}` : '/results', { state: { results: resolved } })
                       }}
                       className="min-h-10 text-xs font-bold"
                     >

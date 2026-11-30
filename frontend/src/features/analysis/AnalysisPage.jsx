@@ -269,7 +269,7 @@ export default function AnalysisPage() {
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       toast.dismiss(tid);
       notifyAnalysisSuccess(currentPatient.name);
-      navigate('/results', { state: { autoView: true, fromAssessment: true, results: data } });
+      navigate(data.session_id ? `/results/${data.session_id}` : '/results', { state: { autoView: true, fromAssessment: true, results: data } });
     } catch (err) {
       stopAnalysis();
       setJobProgress(null);

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef, Suspense, lazy } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
@@ -200,6 +200,7 @@ function SanitizedErrorAlert({ errors, retryingModality, onRetry, canRetry }) {
 }
 
 export default function ResultsPage() {
+  const { sessionId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const reduced = useReducedMotionPref();
@@ -350,6 +351,33 @@ export default function ResultsPage() {
   }, []);
 
   useEffect(() => {
+    if (!sessionId) return undefined
+    let active = true
+    setLoading(true)
+    historyApi.getSessionDetail(sessionId)
+      .then((detail) => {
+        if (!active) return
+        const resolved = detail?.analysis || detail
+        const payload = resolved?.results || resolved?.full_results || resolved
+        if (!payload || typeof payload !== 'object') throw new Error('Report payload is unavailable')
+        payload.session_id = payload.session_id || Number(sessionId)
+        setAnalysisResults(payload)
+        setResultsState(payload)
+        setActiveHistorySessionId(Number(sessionId))
+        setViewMode('detail')
+      })
+      .catch((error) => {
+        if (active) toast.error(error.message || 'Failed to load the diagnostic report.')
+      })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [sessionId])
+
+  useEffect(() => {
+    if (sessionId) {
+      loadHistory()
+      return undefined
+    }
     const passedResults = location.state?.results;
     if (passedResults) {
       setAnalysisResults(passedResults);
@@ -365,7 +393,7 @@ export default function ResultsPage() {
     setLoading(false);
 
     loadHistory();
-  }, [location.state, loadHistory]);
+  }, [location.state, loadHistory, sessionId]);
 
   const handleSelectHistoryReport = async (item) => {
     if (!item) return;

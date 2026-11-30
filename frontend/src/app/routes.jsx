@@ -13,6 +13,7 @@ const MotionVStack = motion.create(VStack)
 const LandingPage     = lazy(() => import('../features/landing/LandingPage'))
 const LoginPage       = lazy(() => import('../features/auth/LoginPage'))
 const DashboardPage   = lazy(() => import('../features/dashboard/DashboardPage'))
+const AssessmentsPage = lazy(() => import('../features/assessments/AssessmentsPage'))
 const AnalysisPage    = lazy(() => import('../features/analysis/AnalysisPage'))
 const PatientsPage    = lazy(() => import('../features/patients/pages/PatientsPage'))
 const HistoryPage     = lazy(() => import('../features/history/HistoryPage'))
@@ -70,18 +71,19 @@ function RouteErrorBoundary({ children }) {
   )
 }
 
-function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth()
-  if (loading) return <PageLoader />
-  if (!user) return <Navigate to="/login" replace />
-  return children
-}
-
 function AdminRoute({ children }) {
   const { user, loading, isAdmin } = useAuth()
   if (loading) return <PageLoader />
   if (!user) return <Navigate to="/login" replace />
   if (!isAdmin) return <Navigate to="/dashboard" replace />
+  return children
+}
+
+function ClinicianRoute({ children }) {
+  const { user, loading, isAdmin } = useAuth()
+  if (loading) return <PageLoader />
+  if (!user) return <Navigate to="/login" replace />
+  if (isAdmin) return <Navigate to="/admin/dashboard" replace />
   return children
 }
 
@@ -107,18 +109,20 @@ export default function AppRoutes() {
         </Route>
         <Route
           element={
-            <ProtectedRoute>
+            <ClinicianRoute>
               <RouteErrorBoundary>
                 <AppLayout />
               </RouteErrorBoundary>
-            </ProtectedRoute>
+            </ClinicianRoute>
           }
         >
           <Route path="/dashboard" element={<PageTransition><DashboardPage /></PageTransition>} />
           <Route path="/analysis"  element={<PageTransition><AnalysisPage /></PageTransition>} />
           <Route path="/patients"  element={<PageTransition><PatientsPage /></PageTransition>} />
+          <Route path="/assessments" element={<PageTransition><AssessmentsPage /></PageTransition>} />
           <Route path="/history/:patientId" element={<PageTransition><HistoryPage /></PageTransition>} />
           <Route path="/results"   element={<PageTransition><ResultsPage /></PageTransition>} />
+          <Route path="/results/:sessionId" element={<PageTransition><ResultsPage /></PageTransition>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

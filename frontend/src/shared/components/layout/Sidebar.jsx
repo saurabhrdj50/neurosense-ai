@@ -3,7 +3,7 @@ import { NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Brain, Users, LogOut,
-  ChevronLeft, Activity, Shield,
+  ChevronLeft, Activity, Shield, ClipboardList, UserCog, FileText,
 } from 'lucide-react'
 import { HStack } from '@astryxdesign/core/HStack'
 import { VStack } from '@astryxdesign/core/VStack'
@@ -14,24 +14,25 @@ import { useReducedMotionPref } from '../../../shared/motion'
 const MotionHStack = motion.create(HStack)
 
 const DOCTOR_NAV_ITEMS = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/patients',  icon: Users,           label: 'Patient List' },
-  { to: '/analysis',  icon: Brain,           label: 'New Assessment' },
+  { to: '/dashboard',   icon: LayoutDashboard, label: 'Overview' },
+  { to: '/patients',    icon: Users,           label: 'Patients' },
+  { to: '/assessments', icon: ClipboardList,   label: 'Assessments' },
 ]
 
 const ADMIN_NAV_ITEMS = [
-  { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Admin Dashboard' },
-  { to: '/admin/panel',     icon: Shield,          label: 'User Management' },
+  { to: '/admin/dashboard',            icon: LayoutDashboard, label: 'Overview' },
+  { to: '/admin/panel?tab=doctors',    icon: UserCog,          label: 'People & Access' },
+  { to: '/admin/panel?tab=analyses',   icon: FileText,         label: 'Clinical Activity' },
+  { to: '/admin/panel?tab=audit',      icon: Shield,           label: 'Audit & System' },
 ]
 
 /** Clinical Sidebar navigation panel. */
 export default function Sidebar({ open, onToggle, isMobile = false }) {
   const { logout, user, isAdmin } = useAuth()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const reduced = useReducedMotionPref()
-  const inAdminArea = isAdmin && pathname.startsWith('/admin')
-  const navItems = inAdminArea ? ADMIN_NAV_ITEMS : DOCTOR_NAV_ITEMS
+  const navItems = isAdmin ? ADMIN_NAV_ITEMS : DOCTOR_NAV_ITEMS
 
   const handleLogout = async () => {
     await logout()
@@ -112,29 +113,43 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
       <VStack as="nav" gap={1.5} padding={2} className="mt-2 flex-1" aria-label="Primary navigation" data-tour="sidebar-nav">
         {open && (
           <Text className="px-2.5 pb-1.5 pt-2 text-xs font-semibold uppercase tracking-widest text-muted">
-            {isAdmin ? 'Admin System' : 'Navigation Menu'}
+            {isAdmin ? 'Administration' : 'Clinical workspace'}
           </Text>
         )}
         {navItems.map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} title={!open ? label : undefined}>
-            {({ isActive }) => (
-              <HStack
+            {({ isActive }) => {
+              const active = to.includes('?') ? `${pathname}${search}` === to : isActive
+              return (
+                <HStack
                 gap={3}
                 padding={3}
                 className={`min-h-12 rounded-lg border-l-2 transition-colors duration-150 ${
                   open ? '' : 'justify-center'
                 } ${
-                  isActive
+                  active
                     ? 'border-accent bg-accent-muted text-foreground'
                     : 'border-transparent text-muted hover:bg-hover hover:text-foreground'
                 }`}
               >
-                <Icon size={19} className={`flex-shrink-0 ${isActive ? 'text-accent' : 'text-muted'}`} />
+                <Icon size={19} className={`flex-shrink-0 ${active ? 'text-accent' : 'text-muted'}`} />
                 {open && <Text className="truncate text-sm font-medium">{label}</Text>}
               </HStack>
-            )}
+              )
+            }}
           </NavLink>
         ))}
+        {!isAdmin && (
+          <button
+            type="button"
+            onClick={() => navigate('/analysis')}
+            className={`mt-3 flex min-h-11 items-center gap-3 rounded-lg bg-primary px-3 text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${open ? '' : 'justify-center'}`}
+            aria-label="Start a new assessment"
+          >
+            <Brain size={19} aria-hidden="true" />
+            {open && <Text className="text-sm font-semibold">New assessment</Text>}
+          </button>
+        )}
       </VStack>
 
       {/* User footer */}

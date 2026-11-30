@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.datastructures import UploadFile
 
-from app.api.deps import is_admin, require_user
+from app.api.deps import is_admin, require_clinician, require_user
 from app.api.ratelimit import limiter
 from app.api.errors import ApiError
 from app.api.multipart import UploadedFileAdapter, _valid_mri_upload, parse_analyze_request
@@ -28,7 +28,7 @@ def _orchestrator():
 @limiter.limit("30/minute")
 def analyze(request: Request,
     parsed=Depends(parse_analyze_request),
-    user=Depends(require_user),
+    user=Depends(require_clinician),
 ):
     from app.api.multipart import parse_analyze_request  # noqa: F401 (doc clarity)
     inputs, patient_info, input_errors = parsed
@@ -54,7 +54,7 @@ def analyze(request: Request,
 @limiter.limit("30/minute")
 def analyze_async(request: Request,
     parsed=Depends(parse_analyze_request),
-    user=Depends(require_user),
+    user=Depends(require_clinician),
 ):
     """Submit the analysis as a background job; returns 202 + a job id.
 
@@ -94,7 +94,7 @@ def analyze_async(request: Request,
 
 
 @router.get('/jobs/{job_id}')
-def analysis_job_status(job_id: str, request: Request, user=Depends(require_user)):
+def analysis_job_status(job_id: str, request: Request, user=Depends(require_clinician)):
     from app.shared.jobs import get_job_manager
     job = get_job_manager().get(
         job_id,
@@ -114,7 +114,7 @@ def analysis_job_status(job_id: str, request: Request, user=Depends(require_user
 
 
 @router.post('/mri/preview')
-async def mri_preview(request: Request, user=Depends(require_user)):
+async def mri_preview(request: Request, user=Depends(require_clinician)):
     """Render a displayable PNG preview slice from an uploaded MRI volume."""
     form = await request.form()
     file = form.get('mri_image')
@@ -153,7 +153,7 @@ async def mri_preview(request: Request, user=Depends(require_user)):
 
 @router.post('/report/pdf', name='generate_pdf_report_post')
 @router.get('/report/pdf', name='generate_pdf_report_get')
-async def generate_pdf_report(request: Request, user=Depends(require_user)):
+async def generate_pdf_report(request: Request, user=Depends(require_clinician)):
     if request.method == 'POST':
         try:
             data = await request.json()
@@ -186,7 +186,7 @@ async def generate_pdf_report(request: Request, user=Depends(require_user)):
 @router.get('/history')
 def get_analysis_history(
     request: Request,
-    user=Depends(require_user),
+    user=Depends(require_clinician),
     limit: int = Query(50, description='Page size (1-200)'),
     offset: int = Query(0, ge=0, description='Rows to skip'),
 ):

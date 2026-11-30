@@ -14,7 +14,7 @@ from typing import Any, Dict
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
-from app.api.deps import get_current_user, is_admin, require_user
+from app.api.deps import get_current_user, is_admin, require_clinician, require_user
 from app.config.settings import Config
 from app.features.patients.schemas import PatientSchema
 from app.features.patients.repository import PatientRepository
@@ -77,7 +77,7 @@ def list_patients(
 
 
 @router.post('')
-def add_patient(data: Dict = Depends(_json_body), user=Depends(require_user)):
+def add_patient(data: Dict = Depends(_json_body), user=Depends(require_clinician)):
     try:
         validated = PatientSchema.validate_create(data)
     except ValueError as e:
@@ -362,7 +362,7 @@ def get_patient(patient_id: str, user=Depends(require_user)):
 
 @router.put('/{patient_id}')
 def update_patient(
-    patient_id: str, data: Dict = Depends(_json_body), user=Depends(require_user)
+    patient_id: str, data: Dict = Depends(_json_body), user=Depends(require_clinician)
 ):
     patient_repo = PatientRepository()
     patient = patient_repo.get_by_patient_id(patient_id)
@@ -386,7 +386,7 @@ def update_patient(
 
 
 @router.delete('/{patient_id}')
-def delete_patient(patient_id: str, request: Request, user=Depends(require_user)):
+def delete_patient(patient_id: str, request: Request, user=Depends(require_clinician)):
     patient_repo = PatientRepository()
     patient = patient_repo.get_by_patient_id(patient_id)
 

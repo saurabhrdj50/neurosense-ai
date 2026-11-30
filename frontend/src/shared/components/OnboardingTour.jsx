@@ -25,7 +25,7 @@ const TOUR_STEPS = [
   {
     selector: '[data-tour="sidebar-nav"]',
     title: 'Your navigation hub',
-    body: 'Jump between the Dashboard, the Patient List, and new assessments from here. The sidebar collapses when you need more room.',
+    body: 'Use Overview, Patients, and Assessments to move through your clinical work. The sidebar collapses when you need more room.',
   },
   {
     selector: '[data-tour="command-palette"]',

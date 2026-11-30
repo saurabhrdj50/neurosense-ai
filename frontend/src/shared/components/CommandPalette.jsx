@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Search, BarChart3, Zap, Users, FileText, Clock, Shield,
+  Search, BarChart3, Zap, Users, FileText, Clock, Shield, ClipboardList,
   ArrowRight, Star, Plus, CheckCircle, FileUp
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -86,10 +86,11 @@ export default function CommandPalette({ isOpen, onClose }) {
   }, [isOpen, onClose])
 
   const COMMANDS = [
-    { id: 'dash', label: 'Clinical Dashboard', category: 'Navigation', icon: BarChart3, path: '/dashboard' },
-    { id: 'patients', label: 'Patient Registry', category: 'Navigation', icon: Users, path: '/patients' },
+    { id: 'dash', label: 'Clinical Overview', category: 'Navigation', icon: BarChart3, path: '/dashboard' },
+    { id: 'patients', label: 'Patients', category: 'Navigation', icon: Users, path: '/patients' },
+    { id: 'assessments', label: 'Assessment Records', category: 'Navigation', icon: ClipboardList, path: '/assessments' },
     { id: 'analysis', label: 'Start New Diagnostic Analysis', category: 'Actions', icon: Zap, path: '/analysis' },
-    { id: 'results', label: 'Diagnostic Results & Reports', category: 'Navigation', icon: FileText, path: '/results' },
+    { id: 'results', label: 'Latest Diagnostic Results', category: 'Navigation', icon: FileText, path: '/results' },
     { id: 'history', label: 'Patient Assessment History', category: 'Navigation', icon: Clock, path: '/patients' },
     ...(isAdmin ? [{ id: 'admin', label: 'System Admin Workstation', category: 'Admin', icon: Shield, path: '/admin/dashboard' }] : []),
     { id: 'new-patient', label: 'Register New Patient', category: 'Patient actions', icon: Plus, action: 'new-patient' },

@@ -59,5 +59,17 @@ def require_admin(request: Request) -> Any:
     return user
 
 
+def require_clinician(request: Request) -> Any:
+    """Dependency: clinical actions belong to doctor accounts only.
+
+    Administrators retain their dedicated, read-only operational endpoints but
+    must never create patient records or run diagnostic workflows.
+    """
+    user = require_user(request)
+    if getattr(user, 'role', None) != 'doctor':
+        raise ApiError(403, 'Clinical workspace access is limited to clinician accounts.')
+    return user
+
+
 def is_admin(user: Any) -> bool:
     return getattr(user, 'role', None) == 'admin'

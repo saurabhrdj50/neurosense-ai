@@ -74,6 +74,10 @@ export default function AdminPanel() {
   }, [])
 
   useEffect(() => {
+    const requestedTab = new URLSearchParams(location.search).get('tab')
+    if (['doctors', 'patients', 'analyses', 'audit'].includes(requestedTab)) {
+      setActiveTab(requestedTab)
+    }
     if (location.state?.doctorFilter) {
       const docId = Number(location.state.doctorFilter)
       setSelectedDoctorId(docId)
@@ -85,7 +89,7 @@ export default function AdminPanel() {
       }
       setActiveTab('patients')
     }
-  }, [location.state, doctors])
+  }, [location.state, location.search, doctors])
 
 
 

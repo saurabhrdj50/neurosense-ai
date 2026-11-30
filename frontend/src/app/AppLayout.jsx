@@ -16,8 +16,9 @@ const MotionVStack = motion.create(VStack)
 const ONBOARDING_KEY = 'neurosense_onboarding_done'
 
 const ROUTE_TITLES = {
-  '/dashboard': 'Dashboard',
-  '/patients': 'Patient List',
+  '/dashboard': 'Overview',
+  '/patients': 'Patients',
+  '/assessments': 'Assessments',
   '/analysis': 'New Assessment',
   '/results': 'Diagnostic Report',
   '/admin/dashboard': 'Admin Dashboard',

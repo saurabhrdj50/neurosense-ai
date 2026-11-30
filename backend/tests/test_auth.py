@@ -169,6 +169,19 @@ class TestLogout:
         data = resp.json()
         assert data['success'] is True
 
+
+class TestRoleBoundaries:
+    def test_admin_cannot_create_patient_record(self, client):
+        client.post('/api/auth/login', json={'username': 'admin', 'password': 'admin'})
+        response = client.post('/api/patients', json={
+            'patient_id': 'ADMIN-BLOCKED-001',
+            'name': 'Blocked Patient',
+            'age': 65,
+            'sex': 'F',
+        })
+        assert response.status_code == 403
+        assert 'clinician' in response.json()['message'].lower()
+
 class TestForgotPassword:
     def test_forgot_password_valid(self, client):
         """Doctor identity (email + DOB) receives an echoable reset token."""

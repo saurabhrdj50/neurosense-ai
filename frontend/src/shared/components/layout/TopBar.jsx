@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Menu, Search, Shield,
-  Settings, HelpCircle, User, LogOut, ChevronDown
+  Settings, HelpCircle, User, LogOut, ChevronDown, Stethoscope, Command
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { HStack } from '@astryxdesign/core/HStack'
@@ -90,15 +90,16 @@ export default function TopBar({ onMenuClick, headerRef }) {
             <Menu size={20} />
           </button>
 
-          <VStack gap={0} className="min-w-0">
-            <HStack gap={2} className="text-sm">
-              <Text className="tracking-tight text-muted">
-                {pathname.startsWith('/admin') ? 'Admin' : 'Clinic'}
-              </Text>
+          <VStack gap={0.5} className="min-w-0">
+            <HStack gap={2} className="min-w-0 text-sm">
+              <HStack gap={1.5} vAlign="center" className="shrink-0 rounded-full border border-border bg-surface-secondary px-2 py-0.5">
+                {pathname.startsWith('/admin') ? <Shield size={11} className="text-accent" /> : <Stethoscope size={11} className="text-accent" />}
+                <Text className="font-mono text-[10px] uppercase tracking-widest text-muted">{pathname.startsWith('/admin') ? 'Admin' : 'Doctor'}</Text>
+              </HStack>
               <Text className="font-mono text-xs text-subtle">/</Text>
-              <Text className="truncate font-medium tracking-tight text-accent">{title}</Text>
+              <Text className="truncate font-medium tracking-tight text-foreground">{title}</Text>
             </HStack>
-            <Text className="mt-0.5 hidden truncate text-xs text-muted sm:block">{subtitle}</Text>
+            <Text className="hidden truncate text-xs text-muted sm:block">{subtitle}</Text>
           </VStack>
         </HStack>
 
@@ -110,13 +111,14 @@ export default function TopBar({ onMenuClick, headerRef }) {
             data-tour="command-palette"
             title="Search patients, navigate (Ctrl+K)"
             aria-label="Open command palette"
-            className="tactile-control hidden h-9 items-center gap-2 rounded-lg border border-border bg-surface-secondary pl-3 pr-2 text-subtle transition-colors hover:border-border-strong hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:flex"
+            className="tactile-control hidden h-9 items-center gap-2 rounded-lg border border-border bg-surface-secondary/80 pl-3 pr-2 text-subtle transition-colors hover:border-accent/30 hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:flex"
           >
             <Search size={14} />
-            <Text className="text-xs">Search…</Text>
-            <kbd className="ml-2 rounded-md border border-border bg-card px-1.5 py-0.5 font-mono text-xs text-subtle">
-              {navigator.platform?.toLowerCase().includes('mac') ? '⌘' : 'Ctrl'} K
-            </kbd>
+            <Text className="text-xs">Search patients, commands…</Text>
+            <HStack gap={1} vAlign="center" className="ml-2 rounded-md border border-border bg-card px-1.5 py-0.5 text-subtle">
+              <Command size={10} />
+              <Text className="font-mono text-[10px]">K</Text>
+            </HStack>
           </button>
 
           {isAdmin && (

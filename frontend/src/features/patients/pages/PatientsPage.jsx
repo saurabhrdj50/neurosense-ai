@@ -4,7 +4,7 @@ import { getAnalysisResults, setAnalysisResults } from '../../../context/Results
 import { motion } from 'framer-motion'
 import {
   Search, Download, Plus, Activity, FileText, Brain, HeartPulse,
-  Clock, Calendar, User, X, Trash2, Mic
+  Clock, Calendar, User, X, Trash2, Mic, Sparkles
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useNavigate, useLocation } from 'react-router-dom'
@@ -657,19 +657,25 @@ export default function PatientsPage() {
         {/* ── Right: patient diagnostic dossier & results ──────────────── */}
         <VStack gap={5} className="col-span-12 lg:col-span-8">
           {!activePatient ? (
-            <AstryxCard padding={10} elevation="none" className="border border-border text-center">
-              <Text type="supporting" color="secondary" justify="center">
-                Select a patient from the left registry to view diagnostic dossier.
-              </Text>
+            <AstryxCard padding={10} elevation="none" className="surface-luminous border border-border bg-card text-center">
+              <VStack gap={3} align="center">
+                <VStack gap={0} className="h-12 w-12 items-center justify-center rounded-xl border border-accent/20 bg-accent/10 text-accent" aria-hidden="true">
+                  <FileText size={22} />
+                </VStack>
+                <Heading level={3} className="font-editorial text-xl text-foreground">Select a patient dossier</Heading>
+                <Text type="supporting" color="secondary" justify="center" className="max-w-md">
+                  Choose a patient from the registry to review longitudinal assessments, clinical profile, and next actions.
+                </Text>
+              </VStack>
             </AstryxCard>
           ) : (
             <>
               {/* Active patient clinical banner */}
-              <AstryxCard padding={5} elevation="none" className="border border-border">
+              <AstryxCard padding={5} elevation="none" className="surface-luminous border border-border bg-card">
                 <VStack gap={4}>
                   <HStack gap={4} justify="between" vAlign="start" wrap="wrap">
                     <HStack gap={3} vAlign="center" wrap="wrap">
-                      <VStack gap={0} className="h-12 w-12 items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground">
+                      <VStack gap={0} className="h-12 w-12 items-center justify-center rounded-xl bg-primary text-lg font-bold text-primary-foreground shadow-sm">
                         {(activePatient.name || '?')[0].toUpperCase()}
                       </VStack>
                       <VStack gap={1}>
@@ -684,22 +690,32 @@ export default function PatientsPage() {
                     </HStack>
 
                     <HStack gap={2} vAlign="center" wrap="wrap">
-                      <AstryxButton
-                        size="sm"
-                        variant="destructive"
-                        label="Delete"
-                        icon={<Trash2 size={14} />}
-                        onClick={() => handleDeletePatient(activePatient)}
-                      />
-                      <AstryxButton
-                        size="sm"
-                        variant="primary"
-                        label="New assessment"
-                        icon={<Activity size={14} />}
-                        onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })}
-                      />
+                      <AstryxButton size="sm" variant="destructive" label="Delete" icon={<Trash2 size={14} />} onClick={() => handleDeletePatient(activePatient)} />
+                      <AstryxButton size="sm" variant="primary" label="New assessment" icon={<Activity size={14} />} onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })} />
                     </HStack>
                   </HStack>
+
+                  <Grid columns={{ minWidth: 180, max: 4 }} gap={3}>
+                    <VStack gap={1} className="rounded-xl border border-border bg-surface-secondary/40 p-3">
+                      <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">Last evaluated</Text>
+                      <Text type="body" weight="semibold" color="primary">{activePatient.lastAnalysis ? formatDate(activePatient.lastAnalysis) : 'No evaluations yet'}</Text>
+                    </VStack>
+                    <VStack gap={1} className="rounded-xl border border-border bg-surface-secondary/40 p-3">
+                      <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">Reported score</Text>
+                      <Text type="body" weight="semibold" color="primary">{activePatient.conf > 0 ? `${activePatient.conf}%` : 'N/A'} <Text as="span" type="supporting" color="secondary">(uncalibrated)</Text></Text>
+                    </VStack>
+                    <VStack gap={1} className="rounded-xl border border-border bg-surface-secondary/40 p-3">
+                      <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">Sessions</Text>
+                      <Text type="body" weight="semibold" color="primary">{activePatient.history.length} recorded</Text>
+                    </VStack>
+                    <VStack gap={1} className="rounded-xl border border-border bg-surface-secondary/40 p-3">
+                      <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">Next action</Text>
+                      <HStack gap={1.5} vAlign="center">
+                        <Sparkles size={13} className="text-accent" />
+                        <Text type="body" weight="semibold" color="primary">{activePatient.history.length ? 'Review latest report' : 'Run first assessment'}</Text>
+                      </HStack>
+                    </VStack>
+                  </Grid>
 
                   <Divider />
 

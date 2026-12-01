@@ -5,7 +5,7 @@ import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
   Brain, Printer, Plus, RefreshCw,
   FileCheck, CheckSquare, Square, ChevronRight, ChevronDown, User, Sparkles, Search, Calendar, FileText,
-  HeartHandshake, Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen
+  HeartHandshake, Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen, Activity, Mic
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getAnalysisResults, setAnalysisResults } from '../../context/ResultsStore';
@@ -25,6 +25,7 @@ import { Divider } from '@astryxdesign/core/Divider';
 import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import Modal from '../../shared/components/ui/Modal';
 import { ResultsPageSkeleton } from '../../shared/components/ui/Skeleton';
+import { Section as ResultSection } from './ResultSection';
 import { useReducedMotionPref } from '../../shared/motion';
 import { analysisApi } from '../analysis/api/analysisApi';
 import { historyApi } from '../history/api/historyApi';
@@ -1074,7 +1075,7 @@ export default function ResultsPage() {
 
                 <HStack gap={2} vAlign="center" wrap="wrap" className="rounded-xl border border-accent/20 bg-accent/5 px-3 py-1.5">
                   <Text type="supporting" weight="bold" color="accent">Recommended Next Step:</Text>
-                  <Text type="supporting" weight="semibold" color="primary">{simpleStage.nextStep}</Text>
+                  <Text type="supporting" weight="semibold" color="primary">{actionableNextSteps[0]?.text || simpleStage.nextStep}</Text>
                 </HStack>
               </VStack>
 
@@ -1266,7 +1267,7 @@ export default function ResultsPage() {
               {/* ── Summary Tab (Dual-Lens aware) ───────────────────────── */}
               {activeTab === 'summary' && (
                 lens === 'patient' ? (
-                  <VStack gap={8} className="font-sans">
+                  <MotionVStack gap={8} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }} className="font-sans">
                     {/* 1. At-A-Glance Assessment Highlights */}
                     <VStack as="section" gap={4} aria-label="What we looked at">
                       <HStack gap={3} justify="between" vAlign="center">
@@ -1460,60 +1461,54 @@ export default function ResultsPage() {
                         </Grid>
                       </VStack>
                     </VStack>
-                  </VStack>
+                  </MotionVStack>
                 ) : (
                   /* ── CLINICIAN DETAILED SUMMARY VIEW ── */
-                  <VStack gap={6}>
-                    {/* 1. What we found — all test results in one simple table */}
-                    <VStack as="section" gap={3} aria-label="What we found">
-                      <HStack gap={3} justify="between" vAlign="center">
-                        <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">What we found</Text>
-                        <Text type="body" color="secondary">All test results in one place</Text>
+                  <MotionVStack gap={6} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}>
+                    {/* 1. Evidence storyboard */}
+                    <VStack as="section" gap={3} aria-label="Evidence storyboard">
+                      <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
+                        <VStack gap={0.5}>
+                          <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">Evidence storyboard</Text>
+                          <Text type="body" color="secondary">Modality evidence, interpretation, and decision-support context in one review flow.</Text>
+                        </VStack>
+                        <AstryxBadge variant="neutral" label={`Model confidence ${conf.toFixed(1)}% (uncalibrated)`} />
                       </HStack>
 
-                      <AstryxTable
-                        data={evidenceSummaryRows}
-                        columns={[
-                          {
-                            key: 'modality',
-                            header: 'Test',
-                            renderCell: (row) => <Text type="body" weight="bold" color="primary">{row.modality}</Text>,
-                          },
-                          {
-                            key: 'finding',
-                            header: 'What we saw',
-                            renderCell: (row) => <Text type="code" weight="semibold" color="primary">{String(row.finding ?? '')}</Text>,
-                          },
-                          {
-                            key: 'interpretation',
-                            header: 'What it means',
-                            renderCell: (row) => <Text type="body" color="secondary" className="leading-relaxed">{String(row.interpretation ?? '')}</Text>,
-                          },
-                          {
-                            key: 'status',
-                            header: 'Result',
-                            align: 'end',
-                            renderCell: (row) => (
-                              <AstryxBadge
-                                variant={astryxBadgeVariant(
-                                  row.status === 'High Risk' || row.status === 'Error'
-                                    ? 'danger'
-                                    : row.status === 'Mild Risk'
-                                      ? 'warning'
-                                      : row.status === 'Normal'
-                                        ? 'success'
-                                        : 'neutral'
-                                )}
-                                label={String(row.status ?? '')}
-                              />
-                            ),
-                          },
-                        ]}
-                        density="balanced"
-                        dividers="rows"
-                        hasHover
-                        className="select-text"
-                      />
+                      <VStack gap={3}>
+                        {evidenceSummaryRows.map((row, idx) => {
+                          const statusVariant = row.status === 'High Risk' || row.status === 'Error'
+                            ? 'danger'
+                            : row.status === 'Mild Risk'
+                              ? 'warning'
+                              : row.status === 'Normal'
+                                ? 'success'
+                                : 'neutral';
+                          const iconMap = { 'Brain MRI': Brain, 'Cognitive': Activity, 'Speech': Mic, 'Health risks': HeartPulse, 'Lifestyle': Sparkles };
+                          const Icon = iconMap[row.modality] || FileText;
+                          return (
+                            <ResultSection key={`${row.modality}-${idx}`} icon={Icon} title={row.modality} color={statusVariant === 'danger' ? 'text-danger' : statusVariant === 'warning' ? 'text-warning' : statusVariant === 'success' ? 'text-success' : 'text-accent'} defaultOpen={idx < 2}>
+                              <VStack gap={3}>
+                                <HStack gap={2} justify="between" vAlign="start" wrap="wrap">
+                                  <VStack gap={1} className="min-w-0 flex-1">
+                                    <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Finding</Text>
+                                    <Text type="body" weight="semibold" color="primary">{String(row.finding ?? '')}</Text>
+                                  </VStack>
+                                  <AstryxBadge variant={astryxBadgeVariant(statusVariant)} label={String(row.status ?? '')} />
+                                </HStack>
+                                <VStack gap={1}>
+                                  <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Clinical interpretation</Text>
+                                  <Text type="body" color="secondary" className="leading-relaxed">{String(row.interpretation ?? '')}</Text>
+                                </VStack>
+                                <HStack gap={2} wrap="wrap">
+                                  <AstryxBadge variant="neutral" label="Decision support, not diagnosis" />
+                                  {row.status === 'Not run' && <AstryxBadge variant="warning" label="Missing modality" />}
+                                </HStack>
+                              </VStack>
+                            </ResultSection>
+                          );
+                        })}
+                      </VStack>
                     </VStack>
 
                     {/* 2. How the answer was made (fusion contributions) */}
@@ -1662,13 +1657,13 @@ export default function ResultsPage() {
                       </VStack>
                     </VStack>
 
-                  </VStack>
+                  </MotionVStack>
                 )
               )}
 
               {/* ── Test Details Tab (all 3 test groups in one place) ────── */}
               {activeTab === 'details' && (
-                <VStack gap={8}>
+                <MotionVStack gap={8} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}>
                   {Object.keys(mri).length > 0 && (
                     <VStack gap={3}>
                       <VStack gap={0.5}>
@@ -1801,12 +1796,12 @@ export default function ResultsPage() {
                       <Text type="supporting" color="secondary">No test details in this report yet.</Text>
                     </VStack>
                   )}
-                </VStack>
+                </MotionVStack>
               )}
 
               {/* ── Why This Result Tab (simple reasons + full AI proof) ─── */}
               {activeTab === 'why' && (
-                <VStack gap={8}>
+                <MotionVStack gap={8} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}>
                   <VStack gap={3}>
                     <VStack gap={0.5}>
                       <Text type="label" weight="bold" color="primary">How evidence was weighted</Text>
@@ -1847,7 +1842,7 @@ export default function ResultsPage() {
                       results={results}
                     />
                   </VStack>
-                </VStack>
+                </MotionVStack>
               )}
 
             </Suspense>

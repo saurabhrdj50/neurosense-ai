@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import { requestAnalysisNotifyPermission, notifyAnalysisSuccess, notifyAnalysisFailure } from './notify';
 import { Button as AstryxButton } from '@astryxdesign/core/Button';
 import { Badge as AstryxBadge } from '@astryxdesign/core/Badge';
+import { ProgressBar } from '@astryxdesign/core/ProgressBar';
 import { Banner as AstryxBanner } from '@astryxdesign/core/Banner';
 import { HStack } from '@astryxdesign/core/HStack';
 import { VStack } from '@astryxdesign/core/VStack';
@@ -363,6 +364,7 @@ export default function AnalysisPage() {
     if (!location.state?.loadSample || sampleLoadedRef.current) return;
     sampleLoadedRef.current = true;
     loadSampleClinicalCase();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-shot load on route state
   }, [location.state]);
 
   const handleSelectPatient = (p) => {
@@ -642,6 +644,20 @@ export default function AnalysisPage() {
                 <Text type="label" weight="semibold" className="uppercase tracking-widest text-subtle">Assessment steps</Text>
                 <AstryxBadge variant="neutral" label={`${completedCount}/${STEPS.length} Completed`} />
               </HStack>
+              <VStack gap={1} className="mb-3 rounded-xl border border-border bg-card px-3 py-2.5">
+                <HStack gap={2} justify="between" vAlign="center">
+                  <Text type="label" weight="semibold" className="text-muted">Readiness</Text>
+                  <Text type="code" className="font-mono text-accent">{Math.round((completedCount / STEPS.length) * 100)}%</Text>
+                </HStack>
+                <ProgressBar
+                  label="Assessment readiness"
+                  value={Math.round((completedCount / STEPS.length) * 100)}
+                  max={100}
+                  variant="accent"
+                  size="sm"
+                  isLabelHidden
+                />
+              </VStack>
 
               {STEPS.map((s, idx) => {
                 const Icon = s.icon;

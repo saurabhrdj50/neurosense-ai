@@ -261,11 +261,11 @@ export default function LongitudinalTimeline({ history }) {
                           <Text type="body" weight="bold" className="text-foreground">{risk.genetics?.apoe4 ? 'Present (e3/e4)' : 'Unknown'}</Text>
                         </HStack>
                         <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">Epistemic Uncertainty Margin:</Text>
+                          <Text type="supporting" color="secondary">Uncertainty margin (derived):</Text>
                           <Text type="body" weight="bold" className="font-mono text-accent">±{Math.max(2, Math.round((100 - confidence) * 0.28))}%</Text>
                         </HStack>
                         <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">Multi-modal Concordance:</Text>
+                          <Text type="supporting" color="secondary">Concordance (heuristic):</Text>
                           <Text type="body" weight="bold" className="font-mono text-success">
                             {confidence >= 80 ? 'High Agreement' : confidence >= 60 ? 'Moderate Concordance' : 'Single-Modality Driven'}
                           </Text>
@@ -280,10 +280,10 @@ export default function LongitudinalTimeline({ history }) {
                       <HStack gap={1.5} justify="end" vAlign="center">
                         <Text type="body" weight="bold" className="font-mono text-foreground">{confidence.toFixed(1)}%</Text>
                         <Text type="label" className="rounded border border-accent/20 bg-accent/10 px-1.5 py-0.5 font-mono font-bold text-accent">
-                          ±{Math.max(2, Math.round((100 - confidence) * 0.28))}% CI
+                          ±{Math.max(2, Math.round((100 - confidence) * 0.28))}% derived
                         </Text>
                       </HStack>
-                      <Text type="label" color="secondary" className="uppercase tracking-wider">Concordance Band</Text>
+                      <Text type="label" color="secondary" className="uppercase tracking-wider">Confidence (uncalibrated)</Text>
                     </VStack>
 
                     <Button

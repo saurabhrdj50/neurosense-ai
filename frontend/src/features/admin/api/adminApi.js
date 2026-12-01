@@ -13,6 +13,7 @@ const paged = (path, rowsKey) => async ({ maxRows = 2000 } = {}) => {
 };
 
 export const adminApi = {
+  getHealth: () => apiClient.get('/api/health'),
   getDashboard: () => apiClient.get('/api/admin/dashboard'),
   getDoctors: () => apiClient.get('/api/admin/doctors'),
   // Admin tables see every row in the deployment — walked page-by-page like
@@ -35,7 +36,6 @@ export const adminApi = {
     return { logs: rows, total, truncated }
   },
   getDoctorPatients: (id) => apiClient.get(`/api/admin/doctors/${id}/patients`),
-  getHealth: () => apiClient.get('/api/health'),
   deleteDoctor: (id) => apiClient.delete(`/api/admin/doctors/${id}`),
   deletePatient: (id) => apiClient.delete(`/api/admin/patients/${id}`),
   deleteSession: (id) => apiClient.delete(`/api/admin/sessions/${id}`),

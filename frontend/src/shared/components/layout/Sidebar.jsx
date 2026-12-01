@@ -20,10 +20,10 @@ const DOCTOR_NAV_ITEMS = [
 ]
 
 const ADMIN_NAV_ITEMS = [
-  { to: '/admin/dashboard',            icon: LayoutDashboard, label: 'Overview' },
-  { to: '/admin/panel?tab=doctors',    icon: UserCog,          label: 'People & Access' },
-  { to: '/admin/panel?tab=analyses',   icon: FileText,         label: 'Clinical Activity' },
-  { to: '/admin/panel?tab=audit',      icon: Shield,           label: 'Audit & System' },
+  { to: '/admin/dashboard',            icon: LayoutDashboard, label: 'Overview', section: 'Workspace' },
+  { to: '/admin/panel?tab=doctors',    icon: UserCog,          label: 'People & Access', section: 'Management' },
+  { to: '/admin/panel?tab=analyses',   icon: FileText,         label: 'Clinical Activity', section: 'Management' },
+  { to: '/admin/panel?tab=audit',      icon: Shield,           label: 'Audit & System', section: 'Governance' },
 ]
 
 /** Clinical Sidebar navigation panel. */
@@ -54,7 +54,7 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
           title="Go to NeuroSense AI Landing Page"
           className="flex min-w-0 items-center gap-3 text-left rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
-          <VStack className="h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+          <VStack className="h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Activity size={18} strokeWidth={2.2} />
           </VStack>
           <AnimatePresence>
@@ -100,7 +100,7 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
           padding={2}
           className={`rounded-lg border border-accent/20 bg-accent/10 ${open ? '' : 'justify-center'}`}
         >
-          <VStack className="h-2 w-2 flex-shrink-0 rounded-full bg-accent" />
+          <VStack className="h-2 w-2 flex-shrink-0 rounded-full bg-accent animate-pulse" />
           {open && (
             <Text className="whitespace-nowrap font-mono text-xs uppercase tracking-widest text-accent">
               System Active
@@ -116,28 +116,43 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
             {isAdmin ? 'Administration' : 'Clinical workspace'}
           </Text>
         )}
-        {navItems.map(({ to, icon: Icon, label }) => (
-          <NavLink key={to} to={to} title={!open ? label : undefined}>
-            {({ isActive }) => {
-              const active = to.includes('?') ? `${pathname}${search}` === to : isActive
-              return (
-                <HStack
-                gap={3}
-                padding={3}
-                className={`min-h-12 rounded-lg border-l-2 transition-colors duration-150 ${
-                  open ? '' : 'justify-center'
-                } ${
-                  active
-                    ? 'border-accent bg-accent-muted text-foreground'
-                    : 'border-transparent text-muted hover:bg-hover hover:text-foreground'
-                }`}
-              >
-                <Icon size={19} className={`flex-shrink-0 ${active ? 'text-accent' : 'text-muted'}`} />
-                {open && <Text className="truncate text-sm font-medium">{label}</Text>}
-              </HStack>
-              )
-            }}
-          </NavLink>
+        {navItems.map(({ to, icon: Icon, label, section }) => (
+          <React.Fragment key={to}>
+            {isAdmin && open && section && (
+              <Text className="px-2.5 pt-2 text-[10px] font-semibold uppercase tracking-widest text-subtle">{section}</Text>
+            )}
+            <NavLink to={to} title={!open ? label : undefined}>
+              {({ isActive }) => {
+                const active = to.includes('?') ? `${pathname}${search}` === to : isActive
+                return (
+                  <HStack
+                    gap={3}
+                    padding={3}
+                    className={`relative min-h-12 rounded-lg border transition-colors duration-150 ${
+                      open ? '' : 'justify-center'
+                    } ${
+                      active
+                        ? 'border-accent/30 bg-accent-muted text-foreground shadow-sm'
+                        : 'border-transparent text-muted hover:bg-hover hover:text-foreground'
+                    }`}
+                  >
+                    {active && !reduced && (
+                      <motion.span
+                        layoutId="sidebar-active-indicator"
+                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-accent"
+                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                      />
+                    )}
+                    {active && (
+                      <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-accent" aria-hidden="true" />
+                    )}
+                    <Icon size={19} className={`flex-shrink-0 ${active ? 'text-accent' : 'text-muted'}`} />
+                    {open && <Text className="truncate text-sm font-medium">{label}</Text>}
+                  </HStack>
+                )
+              }}
+            </NavLink>
+          </React.Fragment>
         ))}
         {!isAdmin && (
           <button

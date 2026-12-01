@@ -2,12 +2,14 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   Users, UserCog, Brain, FileText, TrendingUp, Activity, Shield,
-  ArrowRight, RefreshCw, Search, Stethoscope, ChevronRight, X, ExternalLink
+  ArrowRight, RefreshCw, Search, Stethoscope, ChevronRight, X, ExternalLink,
+  AlertTriangle, Clock3, Database, Server, Trash2
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { Button as AstryxButton } from '@astryxdesign/core/Button'
 import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
+import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
 import { Card as AstryxCard } from '@astryxdesign/core/Card'
 import { Drawer } from '@astryxdesign/core/Drawer'
 import { Grid } from '@astryxdesign/core/Grid'
@@ -108,25 +110,18 @@ function StageBar({ stage, count, total }) {
 }
 
 // ── System status row ─────────────────────────────────────────────────────
-function SystemStatusItem({ label, status, healthy }) {
+function SystemStatusItem({ label, status, healthy, icon: Icon = Activity }) {
   return (
-    <HStack
-      gap={3}
-      justify="between"
-      vAlign="center"
-      padding={2}
-      className="min-w-0 transition-colors duration-200 hover:bg-card"
-    >
-      <Text type="body" weight="medium" color="primary" className="truncate">{label}</Text>
+    <HStack gap={3} justify="between" vAlign="center" padding={3} className="min-w-0 rounded-xl border border-border bg-surface-secondary/30 transition-colors duration-200 hover:bg-card">
+      <HStack gap={2.5} vAlign="center" className="min-w-0">
+        <VStack gap={0} className={`h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${healthy ? 'border-success/20 bg-success/10 text-success' : 'border-warning/20 bg-warning/10 text-warning'}`}>
+          <Icon size={14} aria-hidden="true" />
+        </VStack>
+        <Text type="body" weight="medium" color="primary" className="truncate">{label}</Text>
+      </HStack>
       <HStack gap={2} vAlign="center" className="shrink-0">
         <StatusDot variant={healthy ? 'success' : 'warning'} label={status} />
-        <Text
-          type="supporting"
-          weight="semibold"
-          className={healthy ? 'text-success' : 'text-warning'}
-        >
-          {status}
-        </Text>
+        <Text type="supporting" weight="semibold" className={healthy ? 'text-success' : 'text-warning'}>{status}</Text>
       </HStack>
     </HStack>
   )
@@ -141,7 +136,9 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({})
   const [systemStatus, setSystemStatus] = useState([])
+  const [auditLogs, setAuditLogs] = useState([])
   const [lastUpdated, setLastUpdated] = useState(null)
+  const [fetchError, setFetchError] = useState(null)
 
   // Clinicians States
   const [doctors, setDoctors] = useState([])
@@ -153,14 +150,17 @@ export default function AdminDashboard() {
 
   const loadData = useCallback(async () => {
     setLoading(true)
+    setFetchError(null)
     try {
-      const [dashData, healthData, doctorsData] = await Promise.all([
+      const [dashData, healthData, doctorsData, auditData] = await Promise.all([
         adminApi.getDashboard(),
         adminApi.getHealth().catch(() => null),
         adminApi.getDoctors().catch(() => ({ doctors: [] })),
+        adminApi.getAuditLog({ maxRows: 10 }).catch(() => ({ audit_logs: [] })),
       ])
       setStats(dashData)
       setDoctors(doctorsData.doctors || [])
+      setAuditLogs(auditData.audit_logs || [])
 
       const services = []
       if (healthData) {
@@ -168,17 +168,19 @@ export default function AdminDashboard() {
           label: 'API Gateway',
           status: healthData.status === 'healthy' ? 'Operational' : 'Degraded',
           healthy: healthData.status === 'healthy',
+          icon: Server,
         })
-        services.push({ label: 'Database Cluster', status: 'Connected', healthy: true })
+        services.push({ label: 'Database', status: 'Connected', healthy: true, icon: Database })
         if (healthData.models) {
           Object.entries(healthData.models).forEach(([name, info]) => {
-            services.push({ label: name, status: info.loaded ? 'Loaded' : 'Offline', healthy: info.loaded })
+            services.push({ label: name, status: info.loaded ? 'Loaded' : 'Offline', healthy: !!info.loaded, icon: Activity })
           })
         }
       }
       setSystemStatus(services)
       setLastUpdated(new Date())
     } catch (err) {
+      setFetchError('Failed to load admin dashboard data.')
       toast.error('Failed to load dashboard data')
       console.error(err)
     } finally {
@@ -297,6 +299,15 @@ export default function AdminDashboard() {
         </AstryxCard>
       </Enter>
 
+      {fetchError && (
+        <AstryxBanner
+          status="error"
+          role="alert"
+          title={`${fetchError} Some panels may be incomplete.`}
+          endContent={<AstryxButton variant="secondary" size="sm" label="Retry" icon={<RefreshCw size={14} />} onClick={loadData} />}
+        />
+      )}
+
       {/* Quiet editorial stat cards */}
       <StaggerGrid className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {kpis.map((kpi) => (
@@ -346,57 +357,83 @@ export default function AdminDashboard() {
 
       {activeTab === 'summary' ? (
         <Enter delay={0.12}>
-          <Grid columns={{ minWidth: 320, max: 3 }} gap={5}>
-            <AstryxCard
-              padding={5}
-              elevation="none"
-              className="h-full border border-border bg-card lg:col-span-2"
-            >
-              <VStack gap={4}>
-                <HStack gap={2} vAlign="center" className="border-b border-border pb-3">
-                  <TrendingUp size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                  <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">
-                    Patient Stage Distribution
-                  </Heading>
-                </HStack>
+          <VStack gap={5}>
+            <Grid columns={{ minWidth: 320, max: 3 }} gap={5}>
+              <AstryxCard padding={5} elevation="none" className="h-full border border-border bg-card lg:col-span-2">
+                <VStack gap={4}>
+                  <HStack gap={2} vAlign="center" className="border-b border-border pb-3">
+                    <TrendingUp size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                    <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">Patient Stage Distribution</Heading>
+                  </HStack>
+                  {Object.keys(stageDist).length === 0 ? (
+                    <Text type="supporting" color="secondary" className="py-8 text-center">No analysis telemetry recorded yet</Text>
+                  ) : (
+                    <VStack gap={4}>
+                      {Object.entries(stageDist).map(([stage, count]) => (
+                        <StageBar key={stage} stage={stage} count={count} total={totalAnalyses} />
+                      ))}
+                    </VStack>
+                  )}
+                </VStack>
+              </AstryxCard>
 
-                {Object.keys(stageDist).length === 0 ? (
-                  <Text type="supporting" color="secondary" className="py-8 text-center">
-                    No analysis telemetry recorded yet
-                  </Text>
+              <AstryxCard padding={5} elevation="none" className="h-full border border-border bg-card">
+                <VStack gap={4}>
+                  <HStack gap={2} vAlign="center" className="border-b border-border pb-3">
+                    <Activity size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                    <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">System Health</Heading>
+                  </HStack>
+                  {systemStatus.length > 0 ? (
+                    <VStack gap={2}>
+                      {systemStatus.map(({ label, status, healthy, icon }) => (
+                        <SystemStatusItem key={label} label={label} status={status} healthy={healthy} icon={icon} />
+                      ))}
+                    </VStack>
+                  ) : (
+                    <Text type="supporting" color="secondary" role="status" className="py-4 text-center">Unable to fetch service telemetry</Text>
+                  )}
+                  <AstryxBanner status="info" title="Health reflects available runtime signals. Model availability is reported by the backend health endpoint." />
+                </VStack>
+              </AstryxCard>
+            </Grid>
+
+            <AstryxCard padding={5} elevation="none" className="border border-border bg-card">
+              <VStack gap={4}>
+                <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="border-b border-border pb-3">
+                  <HStack gap={2} vAlign="center">
+                    <Shield size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                    <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">Recent Audit Activity</Heading>
+                  </HStack>
+                  <AstryxButton variant="ghost" size="sm" label="Open audit log" endContent={<ArrowRight size={14} />} onClick={() => navigate('/admin/panel?tab=audit')} />
+                </HStack>
+                <AstryxBanner status="warning" icon={<AlertTriangle size={14} />} title="Audit coverage is currently delete-only. This view does not represent all admin actions." />
+                {auditLogs.length === 0 ? (
+                  <Text type="supporting" color="secondary" className="py-4 text-center">No delete audit events recorded.</Text>
                 ) : (
-                  <VStack gap={4}>
-                    {Object.entries(stageDist).map(([stage, count]) => (
-                      <StageBar key={stage} stage={stage} count={count} total={totalAnalyses} />
-                    ))}
-                  </VStack>
+                  <AstryxTable hasHover dividers="rows" density="compact" aria-label="Recent audit activity">
+                    <TableHeader>
+                      <TableRow isHeaderRow>
+                        <TableHeaderCell><Text type="label" weight="semibold">Action</Text></TableHeaderCell>
+                        <TableHeaderCell><Text type="label" weight="semibold">Actor</Text></TableHeaderCell>
+                        <TableHeaderCell><Text type="label" weight="semibold">Resource</Text></TableHeaderCell>
+                        <TableHeaderCell className="text-right"><Text type="label" weight="semibold">Time</Text></TableHeaderCell>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {auditLogs.slice(0, 6).map((log, idx) => (
+                        <TableRow key={log.id || idx}>
+                          <TableCell><HStack gap={2} vAlign="center"><Trash2 size={13} className="text-warning" /><Text type="body" weight="semibold">{String(log.action || 'delete').replace(/_/g, ' ')}</Text></HStack></TableCell>
+                          <TableCell><Text type="supporting" color="secondary">{log.actor_name || log.actor_username || log.actor_id || 'System'}</Text></TableCell>
+                          <TableCell><Text type="supporting" className="font-mono text-subtle">{log.resource_type || '—'} {log.resource_id ? `· ${log.resource_id}` : ''}</Text></TableCell>
+                          <TableCell className="text-right"><HStack gap={1} justify="end" vAlign="center" className="text-subtle"><Clock3 size={12} /><Text type="supporting">{log.created_at ? new Date(log.created_at).toLocaleString() : '—'}</Text></HStack></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </AstryxTable>
                 )}
               </VStack>
             </AstryxCard>
-
-            <AstryxCard padding={5} elevation="none" className="h-full border border-border bg-card">
-              <VStack gap={4}>
-                <HStack gap={2} vAlign="center" className="border-b border-border pb-3">
-                  <Activity size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                  <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">
-                    System Telemetry
-                  </Heading>
-                </HStack>
-
-                {systemStatus.length > 0 ? (
-                  <VStack gap={0} className="divide-y divide-border">
-                    {systemStatus.map(({ label, status, healthy }) => (
-                      <SystemStatusItem key={label} label={label} status={status} healthy={healthy} />
-                    ))}
-                  </VStack>
-                ) : (
-                  <Text type="supporting" color="secondary" role="status" className="py-4 text-center">
-                    Unable to fetch service telemetry
-                  </Text>
-                )}
-              </VStack>
-            </AstryxCard>
-          </Grid>
+          </VStack>
         </Enter>
       ) : (
         <Enter delay={0.12}>

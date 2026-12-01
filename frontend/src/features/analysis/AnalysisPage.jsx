@@ -355,6 +355,7 @@ export default function AnalysisPage() {
     if (!location.state?.loadSample || sampleLoadedRef.current) return;
     sampleLoadedRef.current = true;
     loadSampleClinicalCase();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state]);
 
   const handleSelectPatient = (p) => {

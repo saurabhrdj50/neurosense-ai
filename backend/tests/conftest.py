@@ -15,6 +15,12 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault('SECRET_KEY', 'test-secret-key')
 os.environ.setdefault('TESTING', 'true')
 os.environ.setdefault('EXPOSE_RESET_TOKEN', 'true')
+# Keep native C++/OpenMP thread pools single-threaded in tests to prevent
+# intermittent SIGABRT (exit 134) during Python interpreter teardown.
+os.environ.setdefault('OMP_NUM_THREADS', '1')
+os.environ.setdefault('MKL_NUM_THREADS', '1')
+os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
 
 from fastapi.testclient import TestClient
 
@@ -72,8 +78,9 @@ def app(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client(app):
-    """FastAPI test client (httpx transport)."""
-    return TestClient(app)
+    """FastAPI test client (httpx transport) with clean lifespan teardown."""
+    with TestClient(app) as c:
+        yield c
 
 
 @pytest.fixture

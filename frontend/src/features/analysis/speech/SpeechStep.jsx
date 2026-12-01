@@ -7,25 +7,8 @@ import {
   MessageSquare, Maximize2, X, Activity, FileText, Globe, VolumeX,
   Type, Sun, Moon, Image as ImageIcon, RotateCcw, Trash2
 } from 'lucide-react'
-import { Button as AstryxButton } from '@astryxdesign/core/Button'
-import { Card as AstryxCard } from '@astryxdesign/core/Card'
-import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
-import { Grid } from '@astryxdesign/core/Grid'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Divider } from '@astryxdesign/core/Divider'
 import DropZone from '../../../shared/components/ui/DropZone'
 import { mergeAudioBlobs } from './audioMerger'
-import { useReducedMotionPref } from '../../../shared/motion'
-
-const MotionVStack = Motion.create(VStack)
-
-/* High-contrast patient presentation swaps semantic foreground/background
-   tokens instead of hardcoding a palette, so it stays legible in either theme. */
-const HC_PAPER = 'bg-background text-foreground'
-const HC_INK = 'bg-foreground text-background'
 
 const GUIDED_TASKS = [
   { id: 1, title: 'Introduce Yourself', prompt: 'Please state your full name, age, and where you live.', sampleText: 'My name is Arthur Pendelton, I am 68 years old, and I live in Boston, Massachusetts.' },
@@ -54,84 +37,80 @@ const LOCALIZED_PROMPTS = {
 /* Sample texts are prompt DISPLAY ONLY (see GUIDED_TASKS.sampleText):
    they are never attached to a submission as if the patient spoke them. */
 
-/* ── Editorial Boston Cookie Theft scene illustration ─────────────────── */
+/* ── Vector Boston Cookie Theft Scene Illustration ───────────────────────── */
 function CookieTheftIllustration() {
   return (
-    <VStack gap={3} className="mx-auto w-full max-w-lg select-none border border-border bg-card p-4">
-      <HStack gap={2} justify="between" vAlign="center">
-        <HStack gap={1.5} vAlign="center">
-          <ImageIcon size={14} className="text-accent" aria-hidden="true" />
-          <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest">Boston Cookie Theft Clinical Scene</Text>
-        </HStack>
-        <Text type="supporting" color="secondary" className="rounded-full border border-border bg-surface px-2 py-0.5">Picture Description Task</Text>
-      </HStack>
+    <div className="w-full max-w-lg mx-auto bg-slate-900/90 rounded-2xl p-4 border border-cyan-500/30 shadow-2xl space-y-3 select-none">
+      <div className="flex items-center justify-between text-xs font-mono text-cyan-400 font-bold px-1">
+        <span className="flex items-center gap-1.5"><ImageIcon size={14} /> Boston Cookie Theft Clinical Scene</span>
+        <span className="text-[10px] bg-cyan-500/20 px-2 py-0.5 rounded text-cyan-300">Picture Description Task</span>
+      </div>
 
-      <svg viewBox="0 0 500 320" className="h-auto w-full border border-border bg-canvas" role="img" aria-label="Kitchen scene showing a sink overflowing, a woman washing dishes, and children reaching for cookies">
+      <svg viewBox="0 0 500 320" className="w-full h-auto rounded-xl bg-slate-950 border border-slate-800">
         {/* Kitchen Window & Curtain */}
-        <rect x="20" y="20" width="120" height="90" rx="4" className="fill-surface stroke-border-strong" strokeWidth="2" />
-        <line x1="80" y1="20" x2="80" y2="110" className="stroke-border" strokeWidth="1.5" />
-        <line x1="20" y1="65" x2="140" y2="65" className="stroke-border" strokeWidth="1.5" />
-        <path d="M 20 20 Q 50 50 20 110 L 20 20 Z" className="fill-accent/10" />
-        <path d="M 140 20 Q 110 50 140 110 L 140 20 Z" className="fill-accent/10" />
+        <rect x="20" y="20" width="120" height="90" rx="6" fill="#1e293b" stroke="#334155" strokeWidth="3" />
+        <line x1="80" y1="20" x2="80" y2="110" stroke="#475569" strokeWidth="2" />
+        <line x1="20" y1="65" x2="140" y2="65" stroke="#475569" strokeWidth="2" />
+        <path d="M 20 20 Q 50 50 20 110 L 20 20 Z" fill="#38bdf8" opacity="0.4" />
+        <path d="M 140 20 Q 110 50 140 110 L 140 20 Z" fill="#38bdf8" opacity="0.4" />
 
         {/* Countertop & Sink */}
-        <rect x="10" y="150" width="200" height="150" rx="4" className="fill-surface-secondary stroke-border" strokeWidth="1.5" />
-        <ellipse cx="90" cy="165" rx="55" ry="18" className="fill-canvas stroke-border-strong" strokeWidth="2" />
-
+        <rect x="10" y="150" width="200" height="150" rx="8" fill="#334155" />
+        <ellipse cx="90" cy="165" rx="55" ry="18" fill="#0f172a" stroke="#64748b" strokeWidth="3" />
+        
         {/* Faucet & Water Overflowing */}
-        <path d="M 90 145 C 90 120, 110 120, 110 135" fill="none" className="stroke-foreground-muted" strokeWidth="5" strokeLinecap="round" />
-        <path d="M 90 145 L 90 190" fill="none" className="stroke-accent" strokeWidth="3" />
-        <path d="M 50 170 Q 90 200 130 170" className="fill-accent/20" />
+        <path d="M 90 145 C 90 120, 110 120, 110 135" fill="none" stroke="#94a3b8" strokeWidth="6" strokeLinecap="round" />
+        <path d="M 90 145 L 90 190" fill="none" stroke="#38bdf8" strokeWidth="4" className="animate-pulse" />
+        <path d="M 50 170 Q 90 200 130 170" fill="#38bdf8" opacity="0.7" />
         {/* Water Splashes on Floor */}
-        <ellipse cx="90" cy="285" rx="65" ry="12" className="fill-accent/15" />
-        <ellipse cx="60" cy="275" rx="25" ry="6" className="fill-accent/10" />
+        <ellipse cx="90" cy="285" rx="65" ry="12" fill="#38bdf8" opacity="0.5" />
+        <ellipse cx="60" cy="275" rx="25" ry="6" fill="#0284c7" opacity="0.6" />
 
         {/* Mother Figure Washing Dishes */}
-        <circle cx="85" cy="80" r="18" className="fill-foreground-muted/20 stroke-foreground-muted" strokeWidth="1.5" />
-        <path d="M 70 98 Q 85 110 100 98 L 110 160 L 60 160 Z" className="fill-foreground-muted/15 stroke-foreground-muted" strokeWidth="1.5" />
-        <path d="M 60 110 L 35 155" className="stroke-foreground-muted" strokeWidth="5" strokeLinecap="round" />
-        <path d="M 105 110 L 85 155" className="stroke-foreground-muted" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="85" cy="80" r="18" fill="#f43f5e" />
+        <path d="M 70 98 Q 85 110 100 98 L 110 160 L 60 160 Z" fill="#e11d48" />
+        <path d="M 60 110 L 35 155" stroke="#f43f5e" strokeWidth="7" strokeLinecap="round" />
+        <path d="M 105 110 L 85 155" stroke="#f43f5e" strokeWidth="7" strokeLinecap="round" />
 
         {/* Cabinets & Cookie Jar (Right Side) */}
-        <rect x="300" y="20" width="180" height="90" rx="4" className="fill-surface stroke-border-strong" strokeWidth="2" />
-        <rect x="310" y="30" width="75" height="70" rx="3" className="fill-canvas stroke-border" strokeWidth="1.5" />
-        <rect x="395" y="30" width="75" height="70" rx="3" className="fill-canvas stroke-border" strokeWidth="1.5" />
+        <rect x="300" y="20" width="180" height="90" rx="8" fill="#1e293b" stroke="#334155" strokeWidth="3" />
+        <rect x="310" y="30" width="75" height="70" rx="4" fill="#0f172a" stroke="#475569" strokeWidth="2" />
+        <rect x="395" y="30" width="75" height="70" rx="4" fill="#0f172a" stroke="#475569" strokeWidth="2" />
 
         {/* Cookie Jar on Top Shelf */}
-        <rect x="330" y="10" width="35" height="20" rx="3" className="fill-surface-secondary stroke-border-strong" strokeWidth="1.5" />
-        <text x="334" y="24" className="fill-foreground" fontSize="8" fontWeight="600" fontFamily="sans-serif">COOKIES</text>
+        <rect x="330" y="10" width="35" height="20" rx="4" fill="#f59e0b" stroke="#d97706" strokeWidth="2" />
+        <text x="334" y="24" fill="#000" fontSize="8" fontWeight="bold" fontFamily="sans-serif">COOKIES</text>
 
         {/* Tipping Stool */}
         <g transform="rotate(15, 360, 230)">
-          <rect x="340" y="190" width="50" height="10" rx="2" className="fill-surface-secondary stroke-border-strong" strokeWidth="1.5" />
-          <line x1="345" y1="200" x2="340" y2="260" className="stroke-foreground-muted" strokeWidth="4" />
-          <line x1="385" y1="200" x2="390" y2="260" className="stroke-foreground-muted" strokeWidth="4" />
-          <line x1="342" y1="230" x2="388" y2="230" className="stroke-foreground-muted" strokeWidth="2.5" />
+          <rect x="340" y="190" width="50" height="10" rx="2" fill="#854d0e" />
+          <line x1="345" y1="200" x2="340" y2="260" stroke="#a16207" strokeWidth="5" />
+          <line x1="385" y1="200" x2="390" y2="260" stroke="#a16207" strokeWidth="5" />
+          <line x1="342" y1="230" x2="388" y2="230" stroke="#a16207" strokeWidth="3" />
         </g>
 
         {/* Boy Reaching for Cookie Jar */}
-        <circle cx="375" cy="70" r="16" className="fill-foreground-muted/20 stroke-foreground-muted" strokeWidth="1.5" />
-        <path d="M 360 86 Q 375 95 390 86 L 395 160 L 355 160 Z" className="fill-foreground-muted/15 stroke-foreground-muted" strokeWidth="1.5" />
-        <path d="M 385 90 L 350 25" className="stroke-foreground-muted" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="375" cy="70" r="16" fill="#3b82f6" />
+        <path d="M 360 86 Q 375 95 390 86 L 395 160 L 355 160 Z" fill="#2563eb" />
+        <path d="M 385 90 L 350 25" stroke="#3b82f6" strokeWidth="6" strokeLinecap="round" />
 
         {/* Girl Reaching Up for Cookie */}
-        <circle cx="435" cy="150" r="14" className="fill-foreground-muted/20 stroke-foreground-muted" strokeWidth="1.5" />
-        <path d="M 420 164 Q 435 172 450 164 L 455 230 L 415 230 Z" className="fill-foreground-muted/15 stroke-foreground-muted" strokeWidth="1.5" />
-        <path d="M 425 170 L 380 120" className="stroke-foreground-muted" strokeWidth="4" strokeLinecap="round" />
+        <circle cx="435" cy="150" r="14" fill="#a855f7" />
+        <path d="M 420 164 Q 435 172 450 164 L 455 230 L 415 230 Z" fill="#9333ea" />
+        <path d="M 425 170 L 380 120" stroke="#a855f7" strokeWidth="5" strokeLinecap="round" />
 
         {/* Labels for Diagnostic Clarity */}
-        <rect x="35" y="290" width="112" height="20" rx="3" className="fill-surface stroke-border-strong" strokeWidth="1" />
-        <text x="42" y="304" className="fill-foreground" fontSize="10" fontWeight="600">1. Sink Overflowing</text>
+        <rect x="35" y="290" width="110" height="20" rx="4" fill="#0284c7" />
+        <text x="42" y="304" fill="#ffffff" fontSize="10" fontWeight="bold">1. Sink Overflowing</text>
 
-        <rect x="308" y="290" width="162" height="20" rx="3" className="fill-surface stroke-border-strong" strokeWidth="1" />
-        <text x="316" y="304" className="fill-foreground" fontSize="10" fontWeight="600">2. Children Stealing Cookies</text>
+        <rect x="310" y="290" width="160" height="20" rx="4" fill="#d97706" />
+        <text x="316" y="304" fill="#ffffff" fontSize="10" fontWeight="bold">2. Children Stealing Cookies</text>
       </svg>
-    </VStack>
+    </div>
   )
 }
 
 export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile }) {
-  const reduced = useReducedMotionPref()
   const [isRecording, setIsRecording] = useState(false)
   const [activeTaskId, setActiveTaskId] = useState(1)
   const [completedTaskIds, setCompletedTaskIds] = useState([])
@@ -279,7 +258,7 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       audioChunksRef.current = []
-
+      
       const options = MediaRecorder.isTypeSupported('audio/webm')
         ? { mimeType: 'audio/webm' }
         : MediaRecorder.isTypeSupported('audio/ogg')
@@ -287,7 +266,7 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
         : {}
 
       const recorder = new MediaRecorder(stream, options)
-
+      
       recorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) {
           audioChunksRef.current.push(e.data)
@@ -297,7 +276,7 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
       recorder.onstop = () => {
         // Stop all audio tracks to release microphone hardware access
         stream.getTracks().forEach(track => track.stop())
-
+        
         const audioBlob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' })
         if (audioBlob.size > 0) {
           setTaskAudios(prev => {
@@ -600,7 +579,7 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
 
     const langConfig = SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage) || SUPPORTED_LANGUAGES[0]
     const loc = LOCALIZED_PROMPTS[selectedLanguage]?.[patientModalText.id]
-
+    
     const titleToSpeak = loc?.title || patientModalText.title
     const promptToSpeak = loc?.prompt || patientModalText.prompt
     const textToSpeak = `${titleToSpeak}. ${promptToSpeak}`
@@ -615,9 +594,9 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
         utterance.rate = 0.88
 
         const voices = availableVoices.length > 0 ? availableVoices : window.speechSynthesis.getVoices()
-
+        
         // Find best matching voice for selected locale or fallback to target language prefix
-        const matchedVoice = voices.find(v =>
+        const matchedVoice = voices.find(v => 
           v.lang.toLowerCase().replace('_', '-').startsWith(langConfig.ttsLang.toLowerCase()) ||
           v.lang.toLowerCase().startsWith(targetLang)
         )
@@ -667,565 +646,582 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
   }, [patientModalText])
 
   return (
-    <VStack gap={5}>
+    <div className="space-y-5">
       {/* ── ENHANCED FULLSCREEN PATIENT DISPLAY MODAL ──────────────────────── */}
       {typeof document !== 'undefined' && createPortal(
         <AnimatePresence>
           {patientModalText && (
-            <MotionVStack
+            <Motion.div
               role="dialog"
               aria-modal="true"
               aria-label="Patient Display Mode"
-              gap={0}
-              initial={reduced ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
+              initial={{ opacity: 0, scale: 0.98 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.98 }}
+              transition={{ duration: 0.16 }}
               onClick={(e) => {
                 if (e.target === e.currentTarget) setPatientModalText(null)
               }}
-              className={`fixed inset-0 z-50 justify-between overflow-y-auto p-6 select-none sm:p-10 ${
-                isHighContrast ? `border-4 border-background ${HC_INK}` : 'bg-canvas/95 text-foreground backdrop-blur-sm'
+              className={`fixed inset-0 z-[9999] flex flex-col justify-between p-6 sm:p-10 select-none overflow-y-auto ${
+                isHighContrast
+                  ? 'bg-black text-yellow-300 border-4 border-yellow-400'
+                  : 'bg-slate-950/95 backdrop-blur-xl text-white'
               }`}
             >
             {/* Top Toolbar (Controls & Navigation) */}
-            <HStack gap={4} justify="between" vAlign="center" wrap="wrap" className={`shrink-0 border-b pb-4 ${isHighContrast ? 'border-background/60' : 'border-border'}`}>
-              <HStack gap={3} vAlign="center" wrap="wrap">
-                <Text
-                  type="label"
-                  weight="semibold"
-                  className={`rounded-full px-3 py-1 font-mono uppercase tracking-widest ${
-                    isHighContrast ? HC_PAPER : 'border border-border bg-surface text-accent'
-                  }`}
-                >
+            <div className="flex items-center justify-between gap-4 border-b border-white/15 pb-4 shrink-0">
+              <div className="flex items-center gap-3">
+                <span className={`px-3 py-1 rounded-full text-xs font-mono font-bold tracking-wider uppercase ${
+                  isHighContrast ? 'bg-yellow-400 text-black' : 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+                }`}>
                   Patient Display Mode · Task {activeTaskId} of {GUIDED_TASKS.length}
-                </Text>
-                <Text type="supporting" className={isHighContrast ? 'text-background' : 'text-muted'}>
+                </span>
+                <span className="text-xs font-bold text-slate-400 hidden sm:inline">
                   [{SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.label}]
-                </Text>
-              </HStack>
+                </span>
+              </div>
 
               {/* Toolbar Actions: Text Size, Contrast, Multilingual TTS Read Aloud & Close */}
-              <HStack gap={2.5} wrap="wrap" vAlign="center">
-                <AstryxButton
+              <div className="flex items-center gap-2.5">
+                <button
                   type="button"
-                  variant={isHighContrast ? 'primary' : 'secondary'}
-                  size="sm"
-                  label={`Text Size: ${textSizeMultiplier === 1 ? 'Normal' : textSizeMultiplier === 1.25 ? 'Large' : 'Huge'}`}
-                  icon={<Type size={14} aria-hidden="true" />}
                   onClick={handleCycleTextSize}
-                  className={isHighContrast ? HC_PAPER : undefined}
-                />
+                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    isHighContrast ? 'bg-yellow-400 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                  }`}
+                  title="Change Font Size (Normal / Large / Huge)"
+                >
+                  <Type size={14} /> Text Size: {textSizeMultiplier === 1 ? 'Normal' : textSizeMultiplier === 1.25 ? 'Large' : 'Huge'}
+                </button>
 
-                <AstryxButton
+                <button
                   type="button"
-                  variant={isHighContrast ? 'primary' : 'secondary'}
-                  size="sm"
-                  isIconOnly
-                  label="Toggle High Contrast Mode"
-                  icon={isHighContrast ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
                   onClick={() => setIsHighContrast(prev => !prev)}
-                  className={isHighContrast ? HC_PAPER : undefined}
-                />
+                  className={`p-2 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    isHighContrast ? 'bg-yellow-400 text-black' : 'bg-white/10 hover:bg-white/20 text-white'
+                  }`}
+                  title="Toggle High Contrast Mode"
+                >
+                  {isHighContrast ? <Sun size={16} /> : <Moon size={16} />}
+                </button>
 
-                <AstryxButton
+                <button
                   type="button"
-                  variant={isSpeakingPrompt || isHighContrast ? 'primary' : 'secondary'}
-                  size="sm"
-                  label={isSpeakingPrompt ? 'Stop Voice' : `Read Aloud (${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.code.toUpperCase()})`}
-                  icon={isSpeakingPrompt ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
                   onClick={handleToggleTTS}
-                  className={isHighContrast ? HC_PAPER : isSpeakingPrompt ? 'border-warning bg-warning/15 text-warning' : undefined}
-                />
+                  className={`px-3.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    isSpeakingPrompt
+                      ? 'bg-amber-500 text-black animate-pulse shadow-md'
+                      : isHighContrast
+                      ? 'bg-yellow-400 text-black'
+                      : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/30'
+                  }`}
+                  title="Read Task Prompt Aloud in Selected Spoken Language"
+                >
+                  {isSpeakingPrompt ? <VolumeX size={15} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+                  {isSpeakingPrompt ? 'Stop Voice' : `Read Aloud (${SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.code.toUpperCase()})`}
+                </button>
 
-                <AstryxButton
+                <button
                   type="button"
-                  variant={isHighContrast ? 'primary' : 'secondary'}
-                  size="sm"
                   aria-label="Close presentation mode"
                   onClick={() => setPatientModalText(null)}
-                  icon={<X size={18} aria-hidden="true" />}
-                  label="Close"
-                  className={isHighContrast ? HC_PAPER : undefined}
-                />
-              </HStack>
-            </HStack>
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 transition-colors cursor-pointer ml-2"
+                  title="Exit Patient Mode (Esc)"
+                >
+                  <X size={20} aria-hidden="true" />
+                  <span className="text-xs font-semibold">Close</span>
+                </button>
+              </div>
+            </div>
 
             {/* Central Main Content Box */}
-            <VStack gap={6} vAlign="center" className="mx-auto my-auto w-full max-w-3xl py-6 text-center">
-              <Heading
-                level={2}
-                className={`font-editorial font-semibold tracking-tight leading-tight ${
-                  isHighContrast ? 'text-background' : 'text-foreground'
-                } ${
-                  textSizeMultiplier === 1.5
-                    ? 'text-5xl sm:text-7xl'
-                    : textSizeMultiplier === 1.25
-                    ? 'text-4xl sm:text-6xl'
-                    : 'text-3xl sm:text-5xl'
+            <div className="my-auto py-6 max-w-3xl mx-auto w-full text-center space-y-6">
+              <h2
+                className={`font-black tracking-tight leading-tight ${
+                  isHighContrast ? 'text-yellow-300' : 'text-white'
                 }`}
+                style={{ fontSize: `${2.25 * textSizeMultiplier}rem` }}
               >
                 {displayTitle}
-              </Heading>
+              </h2>
 
-              <AstryxCard
-                padding={8}
-                elevation="low"
-                className={`w-full text-center leading-relaxed ${
-                  isHighContrast ? `border-background ${HC_PAPER}` : 'border-border bg-card text-foreground'
+              <div
+                className={`p-8 rounded-3xl border text-center leading-relaxed transition-all shadow-2xl ${
+                  isHighContrast
+                    ? 'bg-black border-yellow-400 text-yellow-300'
+                    : 'bg-white/5 border-white/15 text-slate-100 backdrop-blur-md'
                 }`}
               >
-                <Text
-                  type="large"
-                  weight="medium"
-                  className={
-                    textSizeMultiplier === 1.5
-                      ? 'text-3xl sm:text-4xl'
-                      : textSizeMultiplier === 1.25
-                      ? 'text-2xl sm:text-3xl'
-                      : 'text-xl sm:text-2xl'
-                  }
+                <p
+                  className="font-medium"
+                  style={{ fontSize: `${1.5 * textSizeMultiplier}rem` }}
                 >
                   "{displayPrompt}"
-                </Text>
-              </AstryxCard>
+                </p>
+              </div>
 
               {/* Interactive Boston Cookie Theft Picture Scene */}
               {patientModalText.isVisual && <CookieTheftIllustration />}
 
               {/* In-Modal Direct Voice Recorder Control */}
-              <HStack
-                gap={4}
-                justify="between"
-                vAlign="center"
-                wrap="wrap"
-                className={`mx-auto w-full max-w-md border p-4 ${isHighContrast ? `border-background ${HC_PAPER}` : 'border-border bg-card'}`}
-              >
-                <AstryxButton
+              <div className="p-4 rounded-2xl bg-white/5 border border-white/15 max-w-md mx-auto flex items-center justify-between gap-4">
+                <button
                   type="button"
-                  variant={isRecording || isHighContrast ? 'primary' : 'primary'}
-                  size="md"
-                  label={isRecording ? 'Stop Recording' : completedTaskIds.includes(activeTaskId) ? 'Retake Recording' : 'Start Recording This Task'}
-                  icon={isRecording ? <Square size={18} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
                   onClick={handleToggleRecording}
-                  className={isHighContrast ? HC_INK : isRecording ? 'bg-danger text-foreground' : undefined}
-                />
+                  className={`px-5 py-3 rounded-xl font-extrabold flex items-center gap-2 text-sm transition-all shadow-lg cursor-pointer ${
+                    isRecording
+                      ? 'bg-rose-500 text-white animate-pulse'
+                      : isHighContrast
+                      ? 'bg-yellow-400 text-black hover:bg-yellow-300'
+                      : 'bg-emerald-500 text-white hover:bg-emerald-400'
+                  }`}
+                >
+                  {isRecording ? <Square size={18} /> : <Mic size={18} />}
+                  {isRecording ? 'Stop Recording' : completedTaskIds.includes(activeTaskId) ? 'Retake Recording' : 'Start Recording This Task'}
+                </button>
 
                 {isRecording ? (
-                  <HStack gap={1.5} vAlign="center" aria-label="Recording active">
+                  <div className="flex items-center gap-1.5">
                     {[16, 32, 20, 40, 24, 36, 18].map((h, i) => (
-                      /* Bar height is dynamic waveform geometry, not styling chrome. */
-                      <VStack
+                      <div
                         key={i}
-                        gap={0}
-                        className={`w-1.5 rounded-full ${isHighContrast ? 'bg-foreground' : 'bg-danger'}`}
-                        style={{ height: `${h}px` }}
+                        className="w-1.5 bg-rose-400 rounded-full animate-bounce"
+                        style={{ height: `${h}px`, animationDelay: `${i * 0.1}s` }}
                       />
                     ))}
-                  </HStack>
+                  </div>
                 ) : completedTaskIds.includes(activeTaskId) ? (
-                  <HStack gap={2} vAlign="center">
-                    <HStack gap={1} vAlign="center" className={isHighContrast ? 'text-foreground' : 'text-success'}>
-                      <CheckCircle2 size={14} aria-hidden="true" />
-                      <Text type="supporting" weight="semibold">Recorded</Text>
-                    </HStack>
-                    <AstryxButton
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-extrabold text-emerald-400 flex items-center gap-1">
+                      <CheckCircle2 size={14} /> Recorded
+                    </span>
+                    <button
                       type="button"
-                      variant="ghost"
-                      size="sm"
-                      label={`Reset Task ${activeTaskId}`}
                       onClick={handleResetCurrentTask}
-                    />
-                  </HStack>
+                      className="text-xs font-bold text-amber-400 hover:text-amber-300 underline cursor-pointer"
+                      title="Reset Task Audio & Transcript"
+                    >
+                      Reset Task {activeTaskId}
+                    </button>
+                  </div>
                 ) : (
-                  <Text type="supporting" className={isHighContrast ? 'text-foreground' : 'text-muted'}>
+                  <span className="text-xs font-semibold text-slate-400">
                     {typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia
                       ? 'Microphone Ready'
                       : 'Microphone Unavailable — Type or Upload'}
-                  </Text>
+                  </span>
                 )}
-              </HStack>
-            </VStack>
+              </div>
+            </div>
 
             {/* Bottom Task Navigation Bar */}
-            <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className={`shrink-0 border-t pt-4 ${isHighContrast ? 'border-background/60' : 'border-border'}`}>
-              <AstryxButton
+            <div className="flex items-center justify-between border-t border-white/15 pt-4 shrink-0">
+              <button
                 type="button"
-                variant={isHighContrast ? 'primary' : 'secondary'}
-                size="sm"
-                isDisabled={activeTaskId <= 1}
+                disabled={activeTaskId <= 1}
                 onClick={() => setActiveTaskId(prev => Math.max(1, prev - 1))}
-                icon={<ChevronLeft size={16} aria-hidden="true" />}
-                label="Previous Task"
-                className={isHighContrast ? HC_PAPER : undefined}
-              />
+                className={`px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 transition-all cursor-pointer ${
+                  activeTaskId <= 1
+                    ? 'opacity-30 cursor-not-allowed bg-white/5 text-white/40'
+                    : isHighContrast
+                    ? 'bg-yellow-400 text-black hover:bg-yellow-300'
+                    : 'bg-white/10 hover:bg-white/20 text-white'
+                }`}
+              >
+                <ChevronLeft size={16} /> Previous Task
+              </button>
 
-              <HStack gap={1.5} wrap="wrap" justify="center">
+              <div className="flex gap-1.5">
                 {GUIDED_TASKS.map(t => (
-                  <AstryxButton
+                  <button
                     key={t.id}
                     type="button"
-                    size="sm"
-                    variant={activeTaskId === t.id ? 'primary' : completedTaskIds.includes(t.id) ? 'secondary' : 'ghost'}
-                    label={String(t.id)}
                     onClick={() => setActiveTaskId(t.id)}
-                    aria-label={`Go to task ${t.id}`}
-                    className={isHighContrast && activeTaskId === t.id ? HC_PAPER : 'min-h-8 min-w-8'}
-                  />
+                    className={`w-8 h-8 rounded-xl font-extrabold text-xs transition-all flex items-center justify-center cursor-pointer ${
+                      activeTaskId === t.id
+                        ? isHighContrast ? 'bg-yellow-400 text-black ring-2 ring-yellow-300' : 'bg-cyan-500 text-black font-black shadow-lg scale-105'
+                        : completedTaskIds.includes(t.id)
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                        : 'bg-white/5 text-white/60 border border-white/10'
+                    }`}
+                  >
+                    {t.id}
+                  </button>
                 ))}
-              </HStack>
+              </div>
 
-              <AstryxButton
+              <button
                 type="button"
-                variant={isHighContrast ? 'primary' : 'secondary'}
-                size="sm"
-                isDisabled={activeTaskId >= GUIDED_TASKS.length}
+                disabled={activeTaskId >= GUIDED_TASKS.length}
                 onClick={() => setActiveTaskId(prev => Math.min(GUIDED_TASKS.length, prev + 1))}
-                label="Next Task"
-                endContent={<ChevronRight size={16} aria-hidden="true" />}
-                className={isHighContrast ? HC_PAPER : undefined}
-              />
-            </HStack>
-          </MotionVStack>
+                className={`px-4 py-2.5 rounded-xl font-extrabold text-xs flex items-center gap-2 transition-all cursor-pointer ${
+                  activeTaskId >= GUIDED_TASKS.length
+                    ? 'opacity-30 cursor-not-allowed bg-white/5 text-white/40'
+                    : isHighContrast
+                    ? 'bg-yellow-400 text-black hover:bg-yellow-300'
+                    : 'bg-cyan-500 text-black hover:bg-cyan-400 font-bold'
+                }`}
+              >
+                Next Task <ChevronRight size={16} />
+              </button>
+            </div>
+          </Motion.div>
         )}
       </AnimatePresence>,
       document.body
       )}
 
       {/* ── TOP HEADER BANNER ────────────────────────────────────────────── */}
-      <AstryxCard padding={5} elevation="low" className="border border-border bg-card">
-        <HStack gap={4} justify="between" vAlign="center" className="flex-col sm:flex-row">
-          <HStack gap={3.5} vAlign="center">
-            <VStack gap={0} className="h-12 w-12 shrink-0 items-center justify-center border border-border bg-surface text-accent">
-              <Mic size={26} aria-hidden="true" />
-            </VStack>
-            <VStack gap={0.5}>
-              <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Speech sample
-              </Heading>
-              <Text type="body" color="secondary">
-                Guide the existing voice tasks, then review the recorded speech sample
-              </Text>
-            </VStack>
-          </HStack>
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50/80 via-blue-50/50 to-indigo-50/40 dark:from-slate-900/90 dark:via-slate-900 dark:to-slate-800/80 border border-sky-200/60 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+          <div className="flex items-center gap-3.5">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center shadow-md shadow-cyan-500/20 shrink-0">
+              <Mic size={28} className="drop-shadow" />
+            </div>
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+                Speech Biomarker Test
+              </h2>
+              <p className="text-sm text-foreground-muted font-medium mt-0.5">
+                Guided voice tasks and automated multilingual acoustic speech transcription
+              </p>
+            </div>
+          </div>
 
           {/* Header Right Actions: Language Selector */}
-          <HStack gap={2} vAlign="center" className="self-start rounded-xl border border-border bg-surface px-3.5 py-2 sm:self-auto">
-            <Globe size={16} className="shrink-0 text-accent" aria-hidden="true" />
-            <Text as="label" htmlFor="speech-language-select" type="supporting" weight="semibold" color="secondary">Language:</Text>
-            <select
-              id="speech-language-select"
-              value={selectedLanguage}
-              onChange={(e) => setSelectedLanguage(e.target.value)}
-              className="cursor-pointer bg-transparent text-xs font-semibold text-foreground focus:outline-none"
-            >
-              {SUPPORTED_LANGUAGES.map(lang => (
-                <option key={lang.code} value={lang.code} className="bg-surface text-foreground">
-                  {lang.label}
-                </option>
-              ))}
-            </select>
-          </HStack>
-        </HStack>
-      </AstryxCard>
+          <div className="flex items-center gap-3 self-start sm:self-auto">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface border border-sky-200/80 dark:border-slate-700 shadow-2xs">
+              <Globe size={16} className="text-primary shrink-0" />
+              <span className="text-xs font-bold text-foreground-muted shrink-0">Language:</span>
+              <select
+                value={selectedLanguage}
+                onChange={(e) => setSelectedLanguage(e.target.value)}
+                className="bg-transparent text-xs font-extrabold text-foreground focus:outline-none cursor-pointer"
+              >
+                {SUPPORTED_LANGUAGES.map(lang => (
+                  <option key={lang.code} value={lang.code} className="bg-surface text-foreground">
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* ── LIVE VOICE ASSESSMENT & GUIDED TASKS ──────────────────────────── */}
-      <VStack gap={4}>
+      <div className="space-y-4">
         {/* Guided Speech Task Selector & Patient Presentation Header */}
-        <AstryxCard padding={4} elevation="low" className="border border-border bg-surface">
-          <VStack gap={3}>
-            <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
-              <HStack gap={1.5} vAlign="center" wrap="wrap">
-                <MessageSquare size={15} className="text-accent" aria-hidden="true" />
-                <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest">Guided Speech Prompts</Text>
-                <Text type="supporting" color="secondary" className="font-mono">
-                  ({completedTaskIds.length}/{GUIDED_TASKS.length} Completed)
-                </Text>
-              </HStack>
+        <div className="p-4 rounded-2xl bg-surface border border-border space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <MessageSquare size={15} className="text-primary" /> Guided Speech Prompts
+              <span className="text-[11px] font-mono text-foreground-muted font-normal">
+                ({completedTaskIds.length}/{GUIDED_TASKS.length} Completed)
+              </span>
+            </h3>
 
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <AstryxButton
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  label="Present to Patient"
-                  icon={<Maximize2 size={13} aria-hidden="true" />}
-                  onClick={() => setPatientModalText(activeTask)}
-                />
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPatientModalText(activeTask)}
+                className="px-2.5 py-1 rounded-lg font-bold text-xs bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors flex items-center gap-1 cursor-pointer"
+              >
+                <Maximize2 size={13} /> Present to Patient
+              </button>
 
-                {/* Task Checklist Badges */}
-                <HStack gap={1}>
-                  {GUIDED_TASKS.map(t => {
-                    const isDone = completedTaskIds.includes(t.id)
-                    const isActive = activeTaskId === t.id
-                    const taskLoc = LOCALIZED_PROMPTS[selectedLanguage]?.[t.id]
-                    const tooltipTitle = taskLoc?.title || t.title
-                    return (
-                      <AstryxButton
-                        key={t.id}
-                        type="button"
-                        size="sm"
-                        variant={isActive ? 'primary' : isDone ? 'secondary' : 'ghost'}
-                        label={isDone && !isActive ? '' : String(t.id)}
-                        icon={isDone && !isActive ? <CheckCircle2 size={12} aria-hidden="true" /> : undefined}
-                        isIconOnly={isDone && !isActive}
-                        aria-label={`Task ${t.id}: ${tooltipTitle}${isDone ? ', completed' : ''}`}
-                        onClick={() => setActiveTaskId(t.id)}
-                        className="min-h-8 min-w-8"
-                      />
-                    )
-                  })}
-                </HStack>
-              </HStack>
-            </HStack>
+              {/* Task Checklist Badges */}
+              <div className="flex gap-1">
+                {GUIDED_TASKS.map(t => {
+                  const isDone = completedTaskIds.includes(t.id)
+                  const isActive = activeTaskId === t.id
+                  const taskLoc = LOCALIZED_PROMPTS[selectedLanguage]?.[t.id]
+                  const tooltipTitle = taskLoc?.title || t.title
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setActiveTaskId(t.id)}
+                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all border flex items-center justify-center cursor-pointer ${
+                        isActive
+                          ? 'bg-primary text-primary-foreground border-primary shadow-2xs'
+                          : isDone
+                          ? 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30'
+                          : 'bg-background hover:bg-surface-hover text-foreground-muted border-border'
+                      }`}
+                      title={tooltipTitle}
+                    >
+                      {isDone && !isActive ? <CheckCircle2 size={12} /> : t.id}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
 
-            {/* Active Prompt Box */}
-            <HStack gap={4} justify="between" vAlign="center" wrap="wrap" className="border border-border bg-card p-3.5">
-              <VStack gap={1}>
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Text type="label" weight="semibold" className="text-accent">Task {activeTask.id}: {mainTitle}</Text>
-                  {completedTaskIds.includes(activeTask.id) && (
-                    <HStack gap={1} vAlign="center" className="rounded-md border border-success/25 bg-success/5 px-2 py-0.5 text-success">
-                      <CheckCircle2 size={10} aria-hidden="true" />
-                      <Text type="supporting" weight="semibold">Completed</Text>
-                    </HStack>
-                  )}
-                </HStack>
-                <Text type="body" weight="medium">{mainPrompt}</Text>
-              </VStack>
-
-              <HStack gap={1.5} vAlign="center" className="shrink-0">
-                <AstryxButton
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  isIconOnly
-                  label="Fullscreen Patient Mode"
-                  icon={<Maximize2 size={15} aria-hidden="true" />}
-                  onClick={() => setPatientModalText(activeTask)}
-                />
-
-                {activeTaskId < GUIDED_TASKS.length && (
-                  <AstryxButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    isIconOnly
-                    label="Next Prompt"
-                    icon={<ChevronRight size={15} aria-hidden="true" />}
-                    onClick={() => setActiveTaskId(prev => prev + 1)}
-                  />
+          {/* Active Prompt Box */}
+          <div className="p-3.5 rounded-xl bg-background border border-border/80 flex items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-primary">Task {activeTask.id}: {mainTitle}</span>
+                {completedTaskIds.includes(activeTask.id) && (
+                  <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20 flex items-center gap-1">
+                    <CheckCircle2 size={10} /> Completed
+                  </span>
                 )}
-              </HStack>
-            </HStack>
-          </VStack>
-        </AstryxCard>
+              </div>
+              <p className="text-sm text-foreground font-medium">{mainPrompt}</p>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPatientModalText(activeTask)}
+                className="p-2 rounded-lg bg-surface border border-border text-foreground-muted hover:text-primary transition-colors cursor-pointer"
+                title="Fullscreen Patient Mode"
+              >
+                <Maximize2 size={15} />
+              </button>
+
+              {activeTaskId < GUIDED_TASKS.length && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTaskId(prev => prev + 1)}
+                  className="p-2 rounded-lg bg-surface border border-border text-foreground-muted hover:text-foreground transition-colors cursor-pointer"
+                  title="Next Prompt"
+                >
+                  <ChevronRight size={15} />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
 
         {/* Audio Recorder & Controls */}
-        <AstryxCard padding={4} elevation="low" className="border border-border bg-surface">
-          <VStack gap={3}>
-            <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
-              <HStack gap={1.5} vAlign="center">
-                <Mic size={15} className="text-accent" aria-hidden="true" />
-                <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest">One-Tap Voice Recorder &amp; Live Transcription</Text>
-              </HStack>
+        <div className="p-4 rounded-2xl bg-surface border border-border space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <Mic size={15} className="text-primary" /> One-Tap Voice Recorder & Live Transcription
+            </h3>
 
-              {/* Granular Task Reset Actions */}
-              <HStack gap={2} wrap="wrap">
-                {completedTaskIds.includes(activeTaskId) && (
-                  <AstryxButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    label={`Reset Task ${activeTaskId}`}
-                    icon={<RotateCcw size={12} aria-hidden="true" />}
-                    onClick={handleResetCurrentTask}
-                  />
+            {/* Granular Task Reset Actions */}
+            <div className="flex items-center gap-2">
+              {completedTaskIds.includes(activeTaskId) && (
+                <button
+                  type="button"
+                  onClick={handleResetCurrentTask}
+                  className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                  title={`Reset / Retake Task ${activeTaskId} Audio & Transcript`}
+                >
+                  <RotateCcw size={12} /> Reset Task {activeTaskId}
+                </button>
+              )}
+
+              {(completedTaskIds.length > 0 || speechText || audioFile) && (
+                <button
+                  type="button"
+                  onClick={handleResetAllAssessment}
+                  className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/30 text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
+                  title="Reset Entire Test Assessment (All Tasks & Transcripts)"
+                >
+                  <Trash2 size={12} /> Reset All Tasks
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Speech battery checklist — where am I, what's left */}
+          <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-background border border-border/60" role="group" aria-label="Speech task checklist">
+            {GUIDED_TASKS.map(t => {
+              const done = completedTaskIds.includes(t.id)
+              const active = t.id === activeTaskId
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveTaskId(t.id)}
+                  aria-current={active}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer min-h-[32px] ${
+                    active
+                      ? 'bg-primary/15 text-primary border-primary/40'
+                      : done
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                      : 'bg-surface text-foreground-muted border-border hover:border-border-strong'
+                  }`}
+                >
+                  {done ? <CheckCircle2 size={12} /> : <span className={`w-3.5 h-3.5 rounded-full border ${active ? 'border-primary' : 'border-current opacity-50'}`} />}
+                  Task {t.id}: {t.title}
+                </button>
+              )
+            })}
+            <span className="ml-auto text-[11px] font-bold text-foreground-muted">
+              {completedTaskIds.length} of {GUIDED_TASKS.length} recorded
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            {/* Prominent Record & Playback Controls */}
+            <div className="p-3.5 rounded-xl bg-background border border-border/80 flex items-center justify-between min-h-[58px]">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleToggleRecording}
+                  className={`px-4 py-2.5 rounded-xl font-bold flex items-center gap-2 text-xs transition-all cursor-pointer ${
+                    isRecording
+                      ? 'bg-rose-500 text-white animate-pulse shadow-md'
+                      : completedTaskIds.includes(activeTaskId)
+                      ? 'bg-amber-500 text-black hover:bg-amber-400 shadow-sm font-extrabold'
+                      : 'bg-emerald-500 text-white hover:bg-emerald-400 shadow-sm'
+                  }`}
+                >
+                  {isRecording ? <Square size={15} /> : completedTaskIds.includes(activeTaskId) ? <RotateCcw size={15} /> : <Mic size={15} />}
+                  {isRecording
+                    ? 'Stop Recording'
+                    : completedTaskIds.includes(activeTaskId)
+                    ? `Retake Task ${activeTaskId} Recording`
+                    : `Start Task ${activeTaskId} Voice Test`}
+                </button>
+
+                {/* Elapsed / max recording time — amber as the transcription
+                    cap approaches, hard stop at the limit */}
+                {isRecording && (
+                  <span
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-mono font-extrabold border ${
+                      recordingSeconds >= WARN_RECORDING_SEC
+                        ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/30'
+                        : 'text-foreground-muted bg-surface border-border'
+                    }`}
+                    title={`Transcription supports up to ${MAX_RECORDING_SEC} seconds per recording`}
+                  >
+                    {formatRecordingTime(recordingSeconds)} / {formatRecordingTime(MAX_RECORDING_SEC)}
+                  </span>
                 )}
+              </div>
 
-                {(completedTaskIds.length > 0 || speechText || audioFile) && (
-                  <AstryxButton
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    label="Reset All Tasks"
-                    icon={<Trash2 size={12} aria-hidden="true" />}
-                    onClick={handleResetAllAssessment}
-                  />
-                )}
-              </HStack>
-            </HStack>
-
-            {/* Speech battery checklist — where am I, what's left */}
-            <HStack gap={2} wrap="wrap" vAlign="center" className="border border-border bg-card p-2.5" role="group" aria-label="Speech task checklist">
-              {GUIDED_TASKS.map(t => {
-                const done = completedTaskIds.includes(t.id)
-                const active = t.id === activeTaskId
-                return (
-                  <AstryxButton
-                    key={t.id}
-                    type="button"
-                    size="sm"
-                    variant={active ? 'primary' : done ? 'secondary' : 'ghost'}
-                    aria-pressed={active}
-                    label={`Task ${t.id}: ${t.title}`}
-                    icon={done ? <CheckCircle2 size={12} aria-hidden="true" /> : <Text as="span" className={`inline-block h-3.5 w-3.5 rounded-full border ${active ? 'border-primary-foreground' : 'border-border-strong'}`} aria-hidden="true" />}
-                    onClick={() => setActiveTaskId(t.id)}
-                  />
-                )
-              })}
-              <Text type="supporting" color="secondary" className="ml-auto font-mono">
-                {completedTaskIds.length} of {GUIDED_TASKS.length} recorded
-              </Text>
-            </HStack>
-
-            <Grid columns={{ minWidth: 280, max: 2 }} gap={3} align="center">
-              {/* Prominent Record & Playback Controls */}
-              <HStack gap={2} justify="between" vAlign="center" wrap="wrap" className="min-h-14 border border-border bg-card p-3.5">
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <AstryxButton
-                    type="button"
-                    variant={isRecording ? 'primary' : 'primary'}
-                    size="sm"
-                    label={
-                      isRecording
-                        ? 'Stop Recording'
-                        : completedTaskIds.includes(activeTaskId)
-                        ? `Retake Task ${activeTaskId} Recording`
-                        : `Start Task ${activeTaskId} Voice Test`
-                    }
-                    icon={isRecording ? <Square size={15} aria-hidden="true" /> : completedTaskIds.includes(activeTaskId) ? <RotateCcw size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
-                    onClick={handleToggleRecording}
-                    className={isRecording ? 'bg-danger text-foreground' : undefined}
-                  />
-
-                  {/* Elapsed / max recording time — amber as the transcription
-                      cap approaches, hard stop at the limit */}
-                  {isRecording && (
-                    <Text
-                      type="supporting"
-                      weight="semibold"
-                      className={`rounded-lg border px-2.5 py-1.5 font-mono ${
-                        recordingSeconds >= WARN_RECORDING_SEC
-                          ? 'border-warning/30 bg-warning/10 text-warning'
-                          : 'border-border bg-surface text-muted'
-                      }`}
-                      title={`Transcription supports up to ${MAX_RECORDING_SEC} seconds per recording`}
-                    >
-                      {formatRecordingTime(recordingSeconds)} / {formatRecordingTime(MAX_RECORDING_SEC)}
-                    </Text>
-                  )}
-                </HStack>
-
-                {/* Animated Waveform Visualizer or Replay Player */}
-                {isRecording ? (
-                  <HStack gap={1} vAlign="center" aria-label="Recording waveform">
-                    {[14, 28, 18, 36, 22, 30, 16, 26].map((h, i) => (
-                      /* Bar height is dynamic waveform geometry, not styling chrome. */
-                      <VStack key={i} gap={0} className="w-1 rounded-full bg-danger" style={{ height: `${h}px` }} />
-                    ))}
-                  </HStack>
-                ) : completedTaskIds.includes(activeTaskId) || lastRecordedTask === activeTaskId ? (
-                  <AstryxButton
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    label={isPlayingBack ? 'Playing...' : 'Listen Back'}
-                    icon={isPlayingBack ? <Volume2 size={13} className="text-accent" aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-                    onClick={handleReplayAudio}
-                  />
-                ) : null}
-              </HStack>
-
-              {/* Audio File Dropzone */}
-              <DropZone
-                accept={{ 'audio/*': ['.mp3', '.wav', '.flac', '.ogg', '.webm'] }}
-                label="Upload Audio File"
-                hint="WAV, MP3, FLAC, OGG, or WEBM"
-                file={audioFile}
-                onFile={setAudioFile}
-                onClear={() => setAudioFile(null)}
-                type="audio"
-              />
-            </Grid>
-
-            {/* Live Streaming Audio Indicator */}
-            {isRecording && (
-              <HStack gap={2} vAlign="center" className="border border-danger/20 bg-danger/5 p-2.5 text-danger">
-                <Activity size={14} aria-hidden="true" />
-                <Text type="supporting" weight="semibold">
-                  Live Speech Analysis active ({SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.label})... Speak clearly into the microphone.
-                </Text>
-              </HStack>
-            )}
-
-            {/* ── ALL RECORDINGS PLAYBACK PANEL ──────────────────────────────── */}
-            {(Object.keys(taskAudios).length > 0) && (
-              <VStack gap={3} className="border border-border bg-card p-4">
-                <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
-                  <HStack gap={1.5} vAlign="center">
-                    <Volume2 size={14} className="text-accent" aria-hidden="true" />
-                    <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest">All Recorded Sessions</Text>
-                    <Text type="supporting" color="secondary" className="font-mono normal-case">
-                      ({Object.keys(taskAudios).length} recording{Object.keys(taskAudios).length !== 1 ? 's' : ''})
-                    </Text>
-                  </HStack>
-
-                  {/* Play All Button */}
-                  {Object.keys(taskAudios).length > 1 && (
-                    <AstryxButton
-                      type="button"
-                      variant={playingTaskId === 'all' ? 'primary' : 'secondary'}
-                      size="sm"
-                      label={playingTaskId === 'all' ? 'Stop All' : `Play All (${Object.keys(taskAudios).length})`}
-                      icon={playingTaskId === 'all' ? <VolumeX size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
-                      onClick={handlePlayAllTasks}
+              {/* Animated Waveform Visualizer or Replay Player */}
+              {isRecording ? (
+                <div className="flex items-center gap-1">
+                  {[14, 28, 18, 36, 22, 30, 16, 26].map((h, i) => (
+                    <div
+                      key={i}
+                      className="w-1 bg-rose-500 rounded-full animate-bounce"
+                      style={{ height: `${h}px`, animationDelay: `${i * 0.1}s` }}
                     />
-                  )}
-                </HStack>
+                  ))}
+                </div>
+              ) : completedTaskIds.includes(activeTaskId) || lastRecordedTask === activeTaskId ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleReplayAudio}
+                    className="px-3 py-1.5 rounded-lg bg-surface border border-border text-foreground hover:text-primary transition-colors text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {isPlayingBack ? <Volume2 size={13} className="text-primary animate-pulse" /> : <Play size={13} />}
+                    {isPlayingBack ? 'Playing...' : 'Listen Back'}
+                  </button>
+                </div>
+              ) : null}
+            </div>
 
-                {/* Individual Task Recordings */}
-                <Grid columns={{ minWidth: 260, max: 2 }} gap={2}>
-                  {GUIDED_TASKS.filter(t => taskAudios[t.id]).map(t => {
-                    const taskLoc = LOCALIZED_PROMPTS[selectedLanguage]?.[t.id]
-                    const taskTitle = taskLoc?.title || t.title
-                    const isThisPlaying = playingTaskId === t.id
-                    return (
-                      <HStack
-                        key={t.id}
-                        gap={2}
-                        justify="between"
-                        vAlign="center"
-                        className={`border px-3 py-2.5 transition-colors duration-150 ease-out ${
-                          isThisPlaying ? 'border-accent/40 bg-accent/5' : 'border-border bg-surface'
+            {/* Audio File Dropzone */}
+            <DropZone
+              accept={{ 'audio/*': ['.mp3', '.wav', '.flac', '.ogg', '.webm'] }}
+              label="Upload Audio File"
+              hint="WAV, MP3, FLAC, OGG, or WEBM"
+              file={audioFile}
+              onFile={setAudioFile}
+              onClear={() => setAudioFile(null)}
+              type="audio"
+            />
+          </div>
+
+          {/* Live Streaming Audio Indicator */}
+          {isRecording && (
+            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center gap-2 text-xs font-semibold text-rose-400 animate-pulse">
+              <Activity size={14} />
+              <span>Live Speech Analysis active ({SUPPORTED_LANGUAGES.find(l => l.code === selectedLanguage)?.label})... Speak clearly into the microphone.</span>
+            </div>
+          )}
+
+          {/* ── ALL RECORDINGS PLAYBACK PANEL ──────────────────────────────── */}
+          {(Object.keys(taskAudios).length > 0) && (
+            <div className="p-4 rounded-2xl bg-surface border border-border space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <Volume2 size={14} className="text-primary" /> All Recorded Sessions
+                  <span className="text-[11px] font-mono text-foreground-muted font-normal normal-case">
+                    ({Object.keys(taskAudios).length} recording{Object.keys(taskAudios).length !== 1 ? 's' : ''})
+                  </span>
+                </h3>
+
+                {/* Play All Button */}
+                {Object.keys(taskAudios).length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handlePlayAllTasks}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all cursor-pointer ${
+                      playingTaskId === 'all'
+                        ? 'bg-primary text-primary-foreground border-primary animate-pulse'
+                        : 'bg-primary/10 text-primary border-primary/30 hover:bg-primary/20'
+                    }`}
+                  >
+                    {playingTaskId === 'all'
+                      ? <><VolumeX size={13} /> Stop All</>
+                      : <><Play size={13} /> Play All ({Object.keys(taskAudios).length})</>
+                    }
+                  </button>
+                )}
+              </div>
+
+              {/* Individual Task Recordings */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {GUIDED_TASKS.filter(t => taskAudios[t.id]).map(t => {
+                  const taskLoc = LOCALIZED_PROMPTS[selectedLanguage]?.[t.id]
+                  const taskTitle = taskLoc?.title || t.title
+                  const isThisPlaying = playingTaskId === t.id
+                  return (
+                    <div
+                      key={t.id}
+                      className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all ${
+                        isThisPlaying
+                          ? 'bg-primary/10 border-primary/40'
+                          : 'bg-background border-border/70 hover:border-border'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`w-6 h-6 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
+                          isThisPlaying ? 'bg-primary text-primary-foreground' : 'bg-emerald-500/15 text-emerald-500'
+                        }`}>
+                          {t.id}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-foreground truncate">{taskTitle}</p>
+                          <p className="text-[10px] text-foreground-muted">Task {t.id} · Recorded</p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handlePlayTaskAudio(t.id)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 border transition-colors cursor-pointer ${
+                          isThisPlaying
+                            ? 'bg-primary text-primary-foreground border-primary'
+                            : 'bg-surface border-border text-foreground hover:text-primary hover:border-primary/40'
                         }`}
+                        title={isThisPlaying ? `Stop Task ${t.id}` : `Listen to Task ${t.id}`}
                       >
-                        <HStack gap={2} vAlign="center" className="min-w-0">
-                          <VStack gap={0} className={`h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${isThisPlaying ? 'border-accent bg-accent/10 text-accent' : 'border-success/25 bg-success/5 text-success'}`}>
-                            <Text type="supporting" weight="semibold">{t.id}</Text>
-                          </VStack>
-                          <VStack gap={0} className="min-w-0">
-                            <Text type="supporting" weight="semibold" className="truncate">{taskTitle}</Text>
-                            <Text type="supporting" color="secondary">Task {t.id} · Recorded</Text>
-                          </VStack>
-                        </HStack>
-                        <AstryxButton
-                          type="button"
-                          size="sm"
-                          variant={isThisPlaying ? 'primary' : 'secondary'}
-                          label={isThisPlaying ? 'Stop' : 'Listen'}
-                          icon={isThisPlaying ? <Square size={11} aria-hidden="true" /> : <Play size={11} aria-hidden="true" />}
-                          onClick={() => handlePlayTaskAudio(t.id)}
-                        />
-                      </HStack>
-                    )
-                  })}
-                </Grid>
-              </VStack>
-            )}
-          </VStack>
-        </AstryxCard>
-      </VStack>
-    </VStack>
+                        {isThisPlaying
+                          ? <><Square size={11} /> Stop</>
+                          : <><Play size={11} /> Listen</>
+                        }
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }

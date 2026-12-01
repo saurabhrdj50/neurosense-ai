@@ -1,14 +1,6 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, HelpCircle, BookOpen, Cpu, Sparkles, Keyboard, ChevronRight } from 'lucide-react'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Button } from '@astryxdesign/core/Button'
-import { softSpring, useReducedMotionPref } from '../motion'
-
-const MotionVStack = motion.create(VStack)
+import { X, HelpCircle, BookOpen, Cpu, Sparkles, MessageSquare, Keyboard, FileText, ChevronRight } from 'lucide-react'
 
 const HELP_SECTIONS = [
   {
@@ -38,7 +30,6 @@ const HELP_SECTIONS = [
 ]
 
 export default function HelpCenterModal({ isOpen, onClose }) {
-  const reduced = useReducedMotionPref()
   const [activeId, setActiveId] = useState('getting-started')
 
   if (!isOpen) return null
@@ -47,114 +38,81 @@ export default function HelpCenterModal({ isOpen, onClose }) {
 
   return (
     <AnimatePresence>
-      <motion.button
-        key="help-backdrop"
-        type="button"
-        aria-label="Close help center dialog"
-        initial={reduced ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: reduced ? 0 : 0.18, ease: 'easeOut' }}
-        onClick={onClose}
-        className="fixed inset-0 z-60 bg-foreground/40 backdrop-blur-sm"
-      />
-
-      <HStack
-        key="help-panel"
-        gap={0}
-        hAlign="center"
-        vAlign="center"
-        className="pointer-events-none fixed inset-0 z-60 p-3 sm:p-4"
-      >
-        <MotionVStack
-          gap={0}
-          initial={reduced ? false : { opacity: 0, y: 10, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 8, scale: 0.99 }}
-          transition={reduced ? { duration: 0 } : softSpring}
-          className="surface-glass hairline-highlight pointer-events-auto flex max-h-full w-full max-w-3xl overflow-hidden rounded-lg border border-border text-foreground"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Help and knowledge center"
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-md">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.96, y: 10 }}
+          className="w-full max-w-3xl max-h-[92vh] sm:h-[540px] bg-card border border-border rounded-3xl shadow-2xl overflow-hidden flex flex-col font-sans"
         >
-          <HStack gap={3} padding={4} hAlign="between" className="flex-shrink-0 border-b border-border bg-surface-secondary/60">
-            <HStack gap={3} className="min-w-0">
-              <HStack
-                gap={0}
-                hAlign="center"
-                vAlign="center"
-                className="h-9 w-9 flex-shrink-0 rounded-lg border border-accent/20 bg-accent-muted text-accent"
-              >
+          {/* Header */}
+          <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-border bg-card">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold shrink-0">
                 <HelpCircle size={18} aria-hidden="true" />
-              </HStack>
-              <VStack gap={0} className="min-w-0">
-                <Heading level={3} className="font-editorial text-base tracking-tight">
-                  Help &amp; Knowledge Center
-                </Heading>
-                <Text type="supporting" className="truncate">Clinical guidance &amp; system documentation</Text>
-              </VStack>
-            </HStack>
-            <Button
-              label="Close help center dialog"
-              icon={<X size={18} aria-hidden="true" />}
-              variant="ghost"
-              size="sm"
-              isIconOnly
+              </div>
+              <div>
+                <h3 className="font-bold text-sm sm:text-base text-foreground font-heading">Help &amp; Knowledge Center</h3>
+                <p className="text-[11px] text-muted">Clinical guidance &amp; system documentation</p>
+              </div>
+            </div>
+            <button
+              type="button"
               onClick={onClose}
-            />
-          </HStack>
-
-          <HStack gap={0} className="min-h-0 flex-1 flex-col overflow-hidden sm:flex-row">
-            <VStack
-              as="nav"
-              gap={1}
-              padding={3}
-              className="w-full flex-shrink-0 overflow-x-auto border-b border-border bg-surface-secondary/60 sm:w-64 sm:overflow-x-visible sm:border-b-0 sm:border-r"
-              aria-label="Help topics"
+              aria-label="Close help center dialog"
+              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl hover:bg-surface-hover text-muted hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="flex-1 flex flex-col sm:flex-row overflow-hidden">
+            {/* Sidebar nav — horizontally scrolls on mobile (375px), vertical on desktop */}
+            <div className="w-full sm:w-64 bg-surface-secondary/60 border-b sm:border-b-0 sm:border-r border-border p-2 sm:p-3 flex sm:flex-col gap-1 overflow-x-auto sm:overflow-x-visible shrink-0">
               {HELP_SECTIONS.map(s => {
                 const Icon = s.icon
                 const active = activeId === s.id
                 return (
-                  <HStack
-                    as="button"
-                    type="button"
+                  <button
                     key={s.id}
-                    gap={2}
-                    padding={3}
-                    hAlign="between"
+                    type="button"
                     onClick={() => setActiveId(s.id)}
-                    aria-current={active ? 'true' : undefined}
-                    className={`min-h-11 w-full flex-shrink-0 rounded-lg text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent sm:w-full ${
+                    className={`flex items-center justify-between p-2.5 sm:p-3 rounded-xl text-xs font-semibold text-left transition-all shrink-0 sm:w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                       active
-                        ? 'border border-accent/20 bg-accent-muted font-semibold text-foreground'
-                        : 'border border-transparent text-muted hover:bg-hover hover:text-foreground'
+                        ? 'bg-primary text-primary-foreground shadow-xs font-bold'
+                        : 'text-muted hover:text-foreground hover:bg-surface-hover'
                     }`}
                   >
-                    <HStack gap={2} className="min-w-0">
-                      <Icon size={16} aria-hidden="true" className="flex-shrink-0 text-accent" />
-                      <Text className="truncate">{s.title}</Text>
-                    </HStack>
-                    <ChevronRight size={14} className="hidden flex-shrink-0 text-muted sm:block" aria-hidden="true" />
-                  </HStack>
+                    <div className="flex items-center gap-2 sm:gap-2.5">
+                      <Icon size={16} aria-hidden="true" className="shrink-0" />
+                      <span className="truncate whitespace-nowrap sm:whitespace-normal">{s.title}</span>
+                    </div>
+                    <ChevronRight size={14} className="opacity-60 hidden sm:block shrink-0" aria-hidden="true" />
+                  </button>
                 )
               })}
-            </VStack>
+            </div>
 
-            <VStack gap={4} padding={6} className="min-w-0 flex-1 overflow-y-auto bg-card">
-              <Heading level={4} className="font-editorial text-lg">{activeSection?.title}</Heading>
-              <Text as="p" className="whitespace-pre-line leading-relaxed text-muted">
-                {activeSection?.content}
-              </Text>
-            </VStack>
-          </HStack>
+            {/* Content panel */}
+            <div className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-foreground-muted bg-card">
+              <h4 className="text-base sm:text-lg font-bold text-foreground font-heading">{activeSection?.title}</h4>
+              <p className="whitespace-pre-line leading-relaxed">{activeSection?.content}</p>
+            </div>
+          </div>
 
-          <HStack gap={3} padding={3} hAlign="between" className="flex-shrink-0 border-t border-border bg-surface-secondary/40">
-            <Text type="supporting">Need direct clinical IT support? Contact clinical-help@stjude.org</Text>
-            <Button label="Close" variant="primary" size="sm" onClick={onClose} />
-          </HStack>
-        </MotionVStack>
-      </HStack>
+          {/* Footer */}
+          <div className="px-5 sm:px-6 py-3 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] bg-surface-secondary/40">
+            <span className="text-muted">Need direct clinical IT support? Contact clinical-help@stjude.org</span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 min-h-[38px] rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary w-full sm:w-auto text-center"
+            >
+              Close
+            </button>
+          </div>
+        </motion.div>
+      </div>
     </AnimatePresence>
   )
 }

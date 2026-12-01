@@ -1,27 +1,25 @@
 /**
- * @fileoverview Restrained clinical panel container.
- * Keeps the legacy variant API while using theme tokens instead of glass/glow effects.
+ * @fileoverview Enterprise panel card container.
+ * Flexible card primitive supporting default, elevated, interactive, glass, subtle, and highlighted variants.
+ * Uses semantic theme tokens for dark/light mode consistency and built-in keyboard accessibility.
  */
 import React from 'react'
-import { VStack } from '@astryxdesign/core/VStack'
 
-const VARIANTS = {
-  primary:     'border-l-4 border-l-primary border-y border-r border-border bg-card shadow-2xs',
-  secondary:   'border border-border bg-card shadow-2xs',
-  supporting:  'border border-border-subtle bg-surface-secondary/50 shadow-none',
-  default:     'border border-border bg-card shadow-2xs',
-  elevated:    'border border-border-strong bg-card shadow-xs',
-  interactive: 'cursor-pointer border border-border bg-card shadow-2xs hover:border-accent/40 hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent',
-  glass:       'surface-glass border border-border',
-  subtle:      'border border-border-subtle bg-surface-secondary/50 shadow-none',
-  highlighted: 'border border-accent/30 bg-surface-secondary shadow-2xs',
-}
-
-/** Clinical panel with optional click/keyboard behavior. */
+/**
+ * Enterprise card panel.
+ *
+ * @param {'primary'|'secondary'|'supporting'|'default'|'elevated'|'interactive'|'glass'|'subtle'|'highlighted'} [variant='default']
+ * @param {string}          [className]  Extra Tailwind classes.
+ * @param {React.CSSProperties} [style]  Inline overrides.
+ * @param {boolean}         [hover]      Subtle lift on hover.
+ * @param {boolean}         [glow]       Glow effect around border.
+ * @param {function}        [onClick]    Click handler.
+ * @param {React.ReactNode} children
+ */
 export default function GlassCard({
   variant = 'default',
   className = '',
-  style,
+  style = {},
   hover = false,
   glow = false,
   onClick,
@@ -29,13 +27,28 @@ export default function GlassCard({
   children,
   ...props
 }) {
+  const VARIANTS = {
+    // ── Canonical 3-Level Card Hierarchy ──
+    primary:     'bg-card border-l-4 border-l-primary border-t border-r border-b border-border shadow-xs',
+    secondary:   'bg-card border border-border shadow-2xs',
+    supporting:  'bg-surface-secondary/50 border border-border-subtle shadow-none',
+    
+    // ── Specialized Aliases ──
+    default:     'bg-card border border-border shadow-2xs',
+    elevated:    'bg-card border border-border-strong shadow-xs',
+    interactive: 'bg-card border border-border shadow-2xs hover:border-primary/50 hover:bg-surface-hover cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background focus-visible:outline-none',
+    glass:       'bg-card border border-border shadow-2xs',
+    subtle:      'bg-surface-secondary/50 border border-border-subtle shadow-none',
+    highlighted: 'bg-surface-secondary border border-primary/40 shadow-2xs',
+  }
+
   const selectedVariant = VARIANTS[variant] || VARIANTS.default
-  const accentClass = glow ? 'ring-1 ring-accent/20' : ''
-  const hoverClass = hover && ['default', 'secondary', 'primary'].includes(variant)
-    ? 'hover:border-accent/30 hover:bg-hover/80'
+  const glowClass = glow ? 'ring-1 ring-primary/30 shadow-[0_0_32px_-6px_var(--primary-glow)]' : ''
+  const hoverClass = hover && (variant === 'default' || variant === 'secondary' || variant === 'primary') 
+    ? 'hover:border-primary/40 hover:bg-surface-hover/80 transition-all duration-150' 
     : ''
-  const cursorClass = onClick && variant !== 'interactive'
-    ? 'cursor-pointer focus-visible:outline-2 focus-visible:outline-accent'
+  const cursorClass = onClick && variant !== 'interactive' 
+    ? 'cursor-pointer focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background focus-visible:outline-none' 
     : ''
 
   const handleKeyDown = (e) => {
@@ -47,21 +60,18 @@ export default function GlassCard({
     }
   }
 
-  const isInteractive = onClick || variant === 'interactive' || onKeyDown
-
   return (
-    <VStack
-      as="div"
-      gap={0}
+    <div
       onClick={onClick}
-      onKeyDown={isInteractive ? handleKeyDown : undefined}
-      tabIndex={isInteractive ? 0 : undefined}
+      onKeyDown={onClick || onKeyDown ? handleKeyDown : undefined}
+      tabIndex={onClick || variant === 'interactive' ? 0 : undefined}
       role={onClick || variant === 'interactive' ? 'button' : undefined}
+      className={`rounded-xl transition-all duration-150 ${selectedVariant} ${glowClass} ${hoverClass} ${cursorClass} ${className}`}
       style={style}
-      className={`surface-luminous tactile-lift rounded-lg ${selectedVariant} ${accentClass} ${hoverClass} ${cursorClass} ${className}`}
       {...props}
     >
       {children}
-    </VStack>
+    </div>
   )
 }
+

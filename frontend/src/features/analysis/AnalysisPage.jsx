@@ -4,19 +4,11 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   User, Brain, MessageSquare, Mic, HeartPulse,
   ChevronRight, ChevronLeft, ShieldCheck,
-  Save, Check, ArrowLeft, FileSpreadsheet, Zap, X
+  Save, Check, ArrowLeft, FileSpreadsheet, Zap, X, AlertCircle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { requestAnalysisNotifyPermission, notifyAnalysisSuccess, notifyAnalysisFailure } from './notify';
-import { Button as AstryxButton } from '@astryxdesign/core/Button';
-import { Badge as AstryxBadge } from '@astryxdesign/core/Badge';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
-import { Banner as AstryxBanner } from '@astryxdesign/core/Banner';
-import { HStack } from '@astryxdesign/core/HStack';
-import { VStack } from '@astryxdesign/core/VStack';
-import { Text } from '@astryxdesign/core/Text';
-import { Heading } from '@astryxdesign/core/Heading';
-import { useReducedMotionPref } from '../../shared/motion';
+import Button from '../../shared/components/ui/Button';
 import Modal from '../../shared/components/ui/Modal';
 import { setAnalysisResults } from '../../context/ResultsStore';
 import { PatientStep } from './patient/PatientStep';
@@ -35,26 +27,21 @@ import {
 } from './sampleData';
 
 const STEPS = [
-  { id: 'patient',   label: 'Patient',           icon: User,          required: true },
-  { id: 'mri',       label: 'Brain scan',        icon: Brain,         required: false },
-  { id: 'cognitive', label: 'Memory & thinking', icon: MessageSquare, required: false },
-  { id: 'speech',    label: 'Speech sample',     icon: Mic,           required: false },
-  { id: 'risk',      label: 'Health risks',      icon: HeartPulse,    required: false },
-  { id: 'review',    label: 'Review & run',      icon: ShieldCheck,   required: true },
+  { id: 'patient',   label: 'Patient Details',  icon: User,          required: true },
+  { id: 'mri',       label: 'MRI Scan',         icon: Brain,         required: false },
+  { id: 'cognitive', label: 'Cognitive Test',    icon: MessageSquare, required: false },
+  { id: 'speech',    label: 'Speech Test',       icon: Mic,           required: false },
+  { id: 'risk',      label: 'Risk Factors',      icon: HeartPulse,    required: false },
+  { id: 'review',    label: 'Ready for Analysis',icon: ShieldCheck,   required: true },
 ];
 
 const DRAFT_STORAGE_KEY = 'neurosense_analysis_draft';
 const perPatientDraftKey = (patientId) => `${DRAFT_STORAGE_KEY}_${patientId}`;
 
-/* Motion wrapper around Astryx VStack: layout stays token-driven, motion only
-   supplies a quiet step crossfade. */
-const MotionVStack = Motion.create(VStack);
-
 export default function AnalysisPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const reduced = useReducedMotionPref();
   const [step, setStep] = useState(0);
   // Final verification checkbox on the Review step — gates submission.
   const [confirmChecked, setConfirmChecked] = useState(false);
@@ -270,7 +257,7 @@ export default function AnalysisPage() {
       localStorage.removeItem(DRAFT_STORAGE_KEY);
       toast.dismiss(tid);
       notifyAnalysisSuccess(currentPatient.name);
-      navigate(data.session_id ? `/results/${data.session_id}` : '/results', { state: { autoView: true, fromAssessment: true, results: data } });
+      navigate('/results', { state: { autoView: true, fromAssessment: true, results: data } });
     } catch (err) {
       stopAnalysis();
       setJobProgress(null);
@@ -364,7 +351,6 @@ export default function AnalysisPage() {
     if (!location.state?.loadSample || sampleLoadedRef.current) return;
     sampleLoadedRef.current = true;
     loadSampleClinicalCase();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional one-shot load on route state
   }, [location.state]);
 
   const handleSelectPatient = (p) => {
@@ -452,212 +438,184 @@ export default function AnalysisPage() {
 
       {/* ── Patient Roster Modal ────────────────────────────────────────── */}
       <Modal open={rosterModalOpen} onClose={() => setRosterModalOpen(false)} title="Select Registered Patient File" maxWidth={540}>
-        <VStack gap={3}>
-          <Text type="supporting" color="secondary">
-            Select a registered clinical patient file to auto-populate demographic records:
-          </Text>
+        <div className="space-y-3">
+          <p className="text-xs text-foreground-muted">Select a registered clinical patient file to auto-populate demographic records:</p>
           {patientsLoading ? (
-            <Text type="supporting" color="secondary" className="py-8 text-center">Loading patient roster...</Text>
+            <p className="py-8 text-center text-xs text-foreground-muted">Loading patient roster...</p>
           ) : patients.length === 0 ? (
-            <Text type="supporting" color="secondary" className="py-8 text-center">No patient files registered in database.</Text>
+            <p className="py-8 text-center text-xs text-foreground-muted">No patient files registered in database.</p>
           ) : (
-            <VStack gap={2} className="max-h-80 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
               {patients.map((p) => (
-                <HStack
+                <div
                   key={p.patient_id}
-                  as="button"
-                  type="button"
                   onClick={() => handleSelectPatient(p)}
-                  gap={3}
-                  vAlign="center"
-                  justify="between"
-                  className="w-full cursor-pointer rounded-lg border border-border bg-surface p-3 text-left transition-colors duration-150 hover:bg-surface-hover"
+                  className="p-3 rounded-xl cursor-pointer flex items-center justify-between transition-all bg-surface hover:bg-surface-hover border border-border"
                 >
-                  <HStack gap={3} vAlign="center" className="min-w-0">
-                    <VStack gap={0} className="h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                      <Text type="label" weight="bold">{(p.name || '?')[0].toUpperCase()}</Text>
-                    </VStack>
-                    <VStack gap={0} className="min-w-0">
-                      <Text type="label" weight="semibold" className="truncate text-foreground">{p.name}</Text>
-                      <Text type="code" className="truncate font-mono text-subtle">ID: {p.patient_id} {p.age && `· ${p.age} yrs`}</Text>
-                    </VStack>
-                  </HStack>
-                  <ChevronRight size={16} className="shrink-0 text-subtle" aria-hidden="true" />
-                </HStack>
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs">
+                      {(p.name || '?')[0].toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-foreground">{p.name}</p>
+                      <p className="text-[11px] font-mono text-foreground-muted">ID: {p.patient_id} {p.age && `· ${p.age} yrs`}</p>
+                    </div>
+                  </div>
+                  <ChevronRight size={16} className="text-foreground-muted" />
+                </div>
               ))}
-            </VStack>
+            </div>
           )}
-        </VStack>
+        </div>
       </Modal>
 
       {/* ── Unsaved Changes Dialog ──────────────────────────────────────── */}
       <Modal open={leaveModalOpen} onClose={() => setLeaveModalOpen(false)} title="Leave Assessment?" maxWidth={480}>
-        <VStack gap={4} className="pt-1">
-          <AstryxBanner
-            status="warning"
-            title="Leave assessment?"
-            description="Unsaved changes will be lost. Select destination:"
-          />
-          <HStack gap={2} wrap="wrap" justify="end" className="border-t border-border pt-2">
-            <AstryxButton variant="ghost" size="sm" label="Diagnostic Results" onClick={() => confirmLeave('/results')} />
-            <AstryxButton variant="destructive" size="sm" label="Leave to Dashboard" onClick={() => confirmLeave('/dashboard')} />
-            <AstryxButton variant="primary" size="sm" label="Continue Assessment" onClick={() => setLeaveModalOpen(false)} />
-          </HStack>
-        </VStack>
+        <div className="space-y-4 pt-1">
+          <div className="flex items-center gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
+            <AlertCircle size={20} className="shrink-0" />
+            <p className="text-xs font-medium text-foreground">
+              Leave assessment? Unsaved changes will be lost. Select destination:
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border">
+            <Button variant="ghost" size="sm" onClick={() => confirmLeave('/results')}>
+              Diagnostic Results
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => confirmLeave('/dashboard')} className="text-rose-500 hover:text-rose-600 border-rose-500/30">
+              Leave to Dashboard
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setLeaveModalOpen(false)}>
+              Continue Assessment
+            </Button>
+          </div>
+        </div>
       </Modal>
-
+      
       {/* ── Clinical Workspace Shell ────────────────────────────────────── */}
-      <VStack gap={0} className="h-screen w-screen overflow-hidden bg-background text-foreground">
-
+      <div className="flex flex-col h-screen w-screen overflow-hidden bg-gradient-to-br from-slate-50 via-sky-50/25 to-blue-50/20 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 text-foreground">
+        
         {/* Top Header */}
-        <VStack as="header" gap={0} className="z-10 flex-shrink-0 border-b border-border bg-background">
-          <HStack gap={4} vAlign="center" justify="between" className="px-6 py-3.5">
-            <HStack gap={4} vAlign="center" className="min-w-0">
-              <HStack
-                as="button"
-                type="button"
-                onClick={handleBackOrExit}
-                gap={1.5}
-                vAlign="center"
-                className="cursor-pointer rounded-lg border border-border bg-surface px-3.5 py-1.5 transition-colors duration-150 hover:bg-surface-hover"
-              >
-                <ArrowLeft size={16} aria-hidden="true" />
-                <Text type="label" weight="semibold">Back</Text>
-              </HStack>
+        <header className="flex-shrink-0 flex items-center justify-between px-6 py-3.5 bg-surface/90 backdrop-blur-md border-b border-border/80 z-10 shadow-2xs">
+          <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={handleBackOrExit}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-surface-secondary hover:bg-surface-hover text-foreground border border-border cursor-pointer transition-colors shadow-2xs"
+            >
+              <ArrowLeft size={16} />
+              <span>Back</span>
+            </button>
 
-              <VStack className="h-5 w-px bg-border" gap={0} />
+            <div className="h-5 w-px bg-border/80" />
 
-              <HStack gap={3} vAlign="center" className="min-w-0">
-                <Heading level={1} className="font-editorial text-xl tracking-tight text-foreground">
-                  New assessment
-                </Heading>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-xl font-extrabold text-foreground tracking-tight font-heading">
+                Examination Workspace
+              </h1>
 
-                {activePatientName && (
-                  <HStack gap={1.5} vAlign="center" className="min-w-0 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1">
-                    <User size={14} className="shrink-0 text-accent" aria-hidden="true" />
-                    <Text type="label" weight="semibold" className="truncate text-accent">{activePatientName}</Text>
-                    {patient.patient_id && <Text type="code" className="font-mono text-accent/80">({patient.patient_id})</Text>}
-                  </HStack>
-                )}
-              </HStack>
-            </HStack>
-
-            {/* Stepper status — quiet editorial index */}
-            <HStack gap={3} vAlign="center" className="hidden md:flex">
-              <HStack gap={2} vAlign="center" className="rounded-lg border border-border bg-surface px-4 py-1.5">
-                <Text type="code" className="font-mono text-subtle">Step {step + 1} of {STEPS.length}</Text>
-                <Text type="label" className="text-subtle">·</Text>
-                <Text type="label" weight="semibold" className="text-foreground">{STEPS[step].label}</Text>
-              </HStack>
-
-              {lastSavedTime && (
-                <HStack gap={1.5} vAlign="center" className="rounded-full border border-success/20 bg-success/10 px-3 py-1">
-                  <Check size={13} className="shrink-0 text-success" aria-hidden="true" />
-                  <Text type="code" className="font-mono text-success">Draft saved: {lastSavedTime}</Text>
-                </HStack>
+              {activePatientName && (
+                <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20 flex items-center gap-1.5 shadow-2xs">
+                  <User size={14} />
+                  <span>{activePatientName}</span>
+                  {patient.patient_id && <span className="font-mono opacity-80">({patient.patient_id})</span>}
+                </span>
               )}
-            </HStack>
+            </div>
+          </div>
 
-            {/* Header Action Buttons */}
-            <HStack gap={2} vAlign="center">
-              <AstryxButton
-                variant="ghost"
-                size="md"
-                label="Results"
-                icon={<FileSpreadsheet size={15} />}
-                onClick={() => navigate('/results')}
-                className="hidden lg:inline-flex"
-              />
-              <AstryxButton
-                variant="secondary"
-                size="md"
-                label="Save Draft"
-                icon={<Save size={15} />}
-                onClick={() => saveDraft()}
-                className="hidden sm:inline-flex"
-              />
-              <AstryxButton
-                variant="destructive"
-                size="md"
-                label="Exit"
-                icon={<X size={15} />}
-                onClick={handleBackOrExit}
-              />
-            </HStack>
-          </HStack>
-        </VStack>
+          {/* Stepper Status Pill */}
+          <div className="hidden md:flex items-center gap-3">
+            <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-secondary/80 border border-border text-sm font-medium shadow-2xs">
+              <span className="text-foreground-muted font-mono font-bold">
+                Step {step + 1} of {STEPS.length}
+              </span>
+              <span className="text-foreground-muted">·</span>
+              <span className="text-foreground font-bold">
+                {STEPS[step].label}
+              </span>
+            </div>
+
+            {lastSavedTime && (
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-1.5 shadow-2xs">
+                <Check size={13} />
+                Draft saved: {lastSavedTime}
+              </span>
+            )}
+          </div>
+
+          {/* Header Action Buttons */}
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="md" icon={FileSpreadsheet} onClick={() => navigate('/results')} className="hidden lg:inline-flex text-sm font-semibold">
+              Results
+            </Button>
+            <Button variant="outline" size="md" icon={Save} onClick={() => saveDraft()} className="hidden sm:inline-flex text-sm font-semibold shadow-2xs">
+              Save Draft
+            </Button>
+            <button
+              type="button"
+              onClick={handleBackOrExit}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-surface-secondary hover:bg-rose-500/10 text-foreground hover:text-rose-500 border border-border cursor-pointer transition-colors min-h-[40px] shadow-2xs"
+            >
+              <X size={16} />
+              <span>Exit</span>
+            </button>
+          </div>
+        </header>
 
         {/* Mobile Horizontal Stepper Strip (< md) */}
-        <VStack as="nav" gap={2} className="flex-shrink-0 border-b border-border bg-surface px-4 py-2.5 md:hidden">
-          <HStack gap={2} justify="between" vAlign="center">
-            <HStack gap={1.5} vAlign="center">
-              <Text type="code" weight="bold" className="rounded bg-primary px-1.5 py-0.5 font-mono text-primary-foreground">
+        <div className="md:hidden flex-shrink-0 px-4 py-2.5 bg-surface border-b border-border space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-foreground flex items-center gap-1.5">
+              <span className="px-1.5 py-0.5 rounded bg-primary text-primary-foreground font-mono text-[10px]">
                 {step + 1}/{STEPS.length}
-              </Text>
-              <Text type="label" weight="semibold" className="text-foreground">{STEPS[step].label}</Text>
-            </HStack>
-            <Text type="code" className="font-mono text-subtle">
+              </span>
+              <span>{STEPS[step].label}</span>
+            </span>
+            <span className="text-[11px] font-mono text-foreground-muted">
               {completedCount}/{STEPS.length} completed
-            </Text>
-          </HStack>
+            </span>
+          </div>
 
-          {/* Touch-Friendly Horizontal Scrollable Step Index */}
-          <HStack gap={1.5} className="scrollbar-none overflow-x-auto pb-1" role="tablist" aria-label="Assessment Steps">
+          {/* Touch-Friendly Horizontal Scrollable Step Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none" role="tablist" aria-label="Assessment Steps">
             {STEPS.map((s, idx) => {
               const Icon = s.icon;
               const active = step === idx;
               const complete = isStepComplete(idx);
               return (
-                <HStack
+                <button
                   key={s.id}
-                  as="button"
-                  type="button"
                   role="tab"
                   aria-selected={active}
                   onClick={() => setStep(idx)}
-                  gap={1.5}
-                  vAlign="center"
-                  className={`min-h-8 shrink-0 cursor-pointer whitespace-nowrap rounded-lg border px-2.5 py-1.5 transition-colors duration-150 ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all border min-h-[32px] ${
                     active
-                      ? 'border-accent bg-accent/10 text-accent'
+                      ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                       : complete
-                      ? 'border-border bg-surface text-foreground'
-                      : 'border-border bg-surface text-subtle'
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+                      : 'bg-surface-secondary text-foreground-muted border-border'
                   }`}
                 >
-                  <Icon size={13} aria-hidden="true" />
-                  <Text type="label" weight="semibold">{s.label}</Text>
-                  {complete && !active && <Check size={12} className="text-success" aria-hidden="true" />}
-                </HStack>
+                  <Icon size={12} className={active ? 'text-primary-foreground' : complete ? 'text-emerald-500' : 'text-foreground-muted'} />
+                  <span>{s.label}</span>
+                  {complete && !active && <span className="text-emerald-500 text-[10px]">✓</span>}
+                </button>
               );
             })}
-          </HStack>
-        </VStack>
+          </div>
+        </div>
 
         {/* Workspace Body Grid */}
-        <HStack gap={0} className="w-full flex-1 overflow-hidden">
+        <div className="flex-1 flex overflow-hidden w-full">
 
           {/* Left Navigation Sidebar */}
-          <VStack as="aside" gap={4} className="hidden w-64 flex-shrink-0 overflow-y-auto border-r border-border bg-surface p-4 md:flex">
-            <VStack gap={1.5}>
-              <HStack gap={2} justify="between" vAlign="center" className="mb-2 px-2 py-1">
-                <Text type="label" weight="semibold" className="uppercase tracking-widest text-subtle">Assessment steps</Text>
-                <AstryxBadge variant="neutral" label={`${completedCount}/${STEPS.length} Completed`} />
-              </HStack>
-              <VStack gap={1} className="mb-3 rounded-xl border border-border bg-card px-3 py-2.5">
-                <HStack gap={2} justify="between" vAlign="center">
-                  <Text type="label" weight="semibold" className="text-muted">Readiness</Text>
-                  <Text type="code" className="font-mono text-accent">{Math.round((completedCount / STEPS.length) * 100)}%</Text>
-                </HStack>
-                <ProgressBar
-                  label="Assessment readiness"
-                  value={Math.round((completedCount / STEPS.length) * 100)}
-                  max={100}
-                  variant="accent"
-                  size="sm"
-                  isLabelHidden
-                />
-              </VStack>
+          <aside className="w-[275px] flex-shrink-0 hidden md:flex flex-col overflow-y-auto p-4 bg-surface/75 backdrop-blur-sm border-r border-border/80 space-y-4">
+            <div className="space-y-1.5">
+              <div className="px-2 py-1 flex items-center justify-between text-xs font-extrabold text-foreground-muted uppercase tracking-wider mb-2">
+                <span>Examination Steps</span>
+                <span className="font-mono text-primary font-bold text-xs bg-primary/10 px-2 py-0.5 rounded-md">{completedCount}/{STEPS.length} Completed</span>
+              </div>
 
               {STEPS.map((s, idx) => {
                 const Icon = s.icon;
@@ -665,130 +623,128 @@ export default function AnalysisPage() {
                 const complete = isStepComplete(idx);
 
                 return (
-                  <HStack
+                  <button
                     key={s.id}
-                    as="button"
-                    type="button"
                     onClick={() => setStep(idx)}
-                    gap={3}
-                    vAlign="center"
-                    className={`w-full rounded-lg border px-3.5 py-3 text-left transition-colors duration-150 ${
+                    className={`relative w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-left transition-all border min-h-[48px] cursor-pointer shadow-2xs ${
                       active
-                        ? 'border-accent/40 bg-accent/10'
+                        ? 'bg-transparent border-transparent font-bold'
                         : complete
-                        ? 'border-border bg-surface hover:bg-surface-hover'
-                        : 'border-transparent hover:bg-surface-hover'
+                        ? 'bg-emerald-500/10 text-foreground border-emerald-500/30 hover:bg-surface-hover font-medium'
+                        : 'bg-surface hover:bg-surface-hover text-foreground-muted border-border font-medium'
                     }`}
                   >
-                    <VStack
-                      gap={0}
-                      className={`h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
-                        active
-                          ? 'border-accent bg-accent text-primary-foreground'
-                          : complete
-                          ? 'border-success/30 bg-success/10 text-success'
-                          : 'border-border bg-surface text-subtle'
-                      }`}
-                    >
-                      <Icon size={16} aria-hidden="true" />
-                    </VStack>
-                    <Text
-                      type="label"
-                      weight={active ? 'bold' : 'semibold'}
-                      className={`min-w-0 flex-1 truncate ${active ? 'text-accent' : 'text-foreground'}`}
-                    >
-                      {s.label}
-                    </Text>
-                    <Text type="code" className={`shrink-0 font-mono ${active ? 'text-accent' : complete ? 'text-success' : 'text-subtle'}`}>
-                      {active ? '● Active' : complete ? '✓ Done' : '○ Pending'}
-                    </Text>
-                  </HStack>
+                    {active && (
+                      /* Sliding active pill — glides between steps instead of hard-swapping */
+                      <Motion.span
+                        layoutId="wizard-step-active-pill"
+                        transition={{ type: 'spring', damping: 30, stiffness: 420 }}
+                        className="absolute inset-0 rounded-xl bg-primary border border-primary shadow-sm"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="relative z-1 flex items-center gap-3 min-w-0">
+                      <Icon size={18} className={active ? 'text-primary-foreground' : complete ? 'text-emerald-500' : 'text-foreground-muted'} />
+                      <span className={`truncate text-sm font-bold ${active ? 'text-primary-foreground' : 'text-foreground'}`}>{s.label}</span>
+                    </div>
+
+                    <span className="relative z-1 text-xs shrink-0 font-bold ml-1">
+                      {active ? (
+                        <span className="text-primary-foreground/90">● Active</span>
+                      ) : complete ? (
+                        <span className="text-emerald-500 flex items-center gap-0.5">✓ Done</span>
+                      ) : (
+                        <span className="text-foreground-muted opacity-60">○ Pending</span>
+                      )}
+                    </span>
+                  </button>
                 );
               })}
-            </VStack>
-          </VStack>
+            </div>
+          </aside>
 
           {/* Primary Viewport Canvas */}
-          <VStack as="main" gap={0} className="w-full min-w-0 flex-1 overflow-y-auto px-6 py-6 lg:px-10">
-            <VStack gap={6} className="mx-auto w-full max-w-5xl">
+          <main className="flex-1 overflow-y-auto px-6 py-6 lg:px-10 w-full">
+            <div className="max-w-5xl mx-auto space-y-6">
+              
               {/* Dynamic Step View */}
               <AnimatePresence mode="wait">
-                <MotionVStack
+                <Motion.div
                   key={step}
-                  gap={0}
-                  initial={reduced ? false : { opacity: 0, y: 6 }}
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                  transition={{ duration: reduced ? 0 : 0.2, ease: 'easeOut' }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.15 }}
                 >
                   {renderStep()}
-                </MotionVStack>
+                </Motion.div>
               </AnimatePresence>
-            </VStack>
-          </VStack>
-        </HStack>
+            </div>
+          </main>
+        </div>
 
         {/* Footer Navigation */}
-        <VStack as="footer" gap={0} className="z-10 flex-shrink-0 border-t border-border bg-background">
-          <HStack gap={4} vAlign="center" justify="between" className="px-6 py-4">
-            <AstryxButton
-              variant="secondary"
-              size="md"
-              label="Previous Step"
-              icon={<ChevronLeft size={16} />}
-              isDisabled={step === 0 || loading}
-              onClick={() => setStep(s => s - 1)}
-            />
+        <footer className="flex-shrink-0 flex items-center justify-between px-6 py-4 bg-surface/90 backdrop-blur-md border-t border-border/80 z-10 shadow-2xs">
+          <Button
+            variant="outline"
+            size="md"
+            icon={ChevronLeft}
+            disabled={step === 0 || loading}
+            onClick={() => setStep(s => s - 1)}
+            className="min-h-[44px] text-base font-semibold px-4 shadow-2xs"
+          >
+            Previous Step
+          </Button>
 
-            {/* Dots with accessible tap targets & aria-labels */}
-            <HStack gap={1.5} role="group" aria-label="Step progress indicator">
-              {STEPS.map((s, i) => (
-                <HStack
-                  key={i}
-                  as="button"
-                  type="button"
-                  onClick={() => setStep(i)}
-                  aria-label={`Step ${i + 1}: ${s.label} (${i === step ? 'Current' : isStepComplete(i) ? 'Completed' : 'Pending'})`}
-                  gap={0}
-                  vAlign="center"
-                  justify="center"
-                  className="min-h-8 min-w-8 cursor-pointer rounded-full p-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <VStack
-                    className={`h-2 rounded-full transition-all duration-150 ${
-                      i === step ? 'w-5 bg-primary' : isStepComplete(i) ? 'w-2 bg-success' : 'w-2 bg-border'
-                    }`}
-                    gap={0}
-                  />
-                </HStack>
-              ))}
-            </HStack>
+          {/* Dots with accessible tap targets & aria-labels */}
+          <div className="flex items-center gap-1 sm:gap-1.5" role="group" aria-label="Step progress indicator">
+            {STEPS.map((s, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setStep(i)}
+                aria-label={`Step ${i + 1}: ${s.label} (${i === step ? 'Current' : isStepComplete(i) ? 'Completed' : 'Pending'})`}
+                className="p-1 sm:p-1.5 flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full min-h-[32px] min-w-[32px]"
+              >
+                <span
+                  className="h-2 rounded-full transition-all block"
+                  style={{
+                    width: i === step ? 22 : 8,
+                    background: i === step ? 'rgb(var(--primary))' : isStepComplete(i) ? '#10B981' : 'rgb(var(--border))',
+                  }}
+                />
+              </button>
+            ))}
+          </div>
 
-            <HStack gap={3}>
-              {step < STEPS.length - 1 ? (
-                <AstryxButton
-                  variant="primary"
-                  size="md"
-                  label="Next Step"
-                  endContent={<ChevronRight size={16} />}
-                  onClick={handleNextStep}
-                  isDisabled={loading}
-                />
-              ) : (
-                <AstryxButton
-                  variant="primary"
-                  size="md"
-                  isLoading={loading}
-                  onClick={handleSubmit}
-                  isDisabled={!confirmChecked}
-                  icon={<Zap size={16} />}
-                  label="Run assessment & generate report"
-                />
-              )}
-            </HStack>
-          </HStack>
-        </VStack>
-      </VStack>
+          <div className="flex items-center gap-3">
+            {step < STEPS.length - 1 ? (
+              <Button
+                variant="primary"
+                size="md"
+                icon={ChevronRight}
+                onClick={handleNextStep}
+                disabled={loading}
+                className="min-h-[44px] text-base font-bold px-5 shadow-xs"
+              >
+                Next Step
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="md"
+                loading={loading}
+                onClick={handleSubmit}
+                disabled={!confirmChecked}
+                icon={Zap}
+                className="min-h-[44px] text-base font-bold px-6 shadow-md shadow-primary/20"
+              >
+                Run Analysis & Generate Report
+              </Button>
+            )}
+          </div>
+        </footer>
+      </div>
     </>
   );
 }

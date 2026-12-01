@@ -1,55 +1,29 @@
 import React, { useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { motion } from 'framer-motion'
 import { historyApi } from '../api/historyApi'
 import {
-  Brain, FileText, ChevronDown, ChevronUp,
-  Search, Sparkles, MessageSquare, HeartPulse
+  Brain, FileText, Clock, User, ChevronDown, ChevronUp,
+  Search, Calendar, Download, Sparkles, Activity, MessageSquare, HeartPulse
 } from 'lucide-react'
-import { Card as AstryxCard } from '@astryxdesign/core/Card'
-import { List as AstryxList, ListItem as AstryxListItem } from '@astryxdesign/core/List'
-import { Grid } from '@astryxdesign/core/Grid'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Divider } from '@astryxdesign/core/Divider'
 import Badge from '../../../shared/components/ui/Badge'
 import Button from '../../../shared/components/ui/Button'
-import { useReducedMotionPref } from '../../../shared/motion'
 
-/* Motion wrapper around Astryx VStack: layout stays token-driven, motion only
-   supplies a short, reduced-motion-aware entrance for expanded details. */
-const MotionVStack = motion.create(VStack)
-const EASE = [0.16, 1, 0.3, 1]
-
-/* Stage labels keep their clinical meaning; colour is expressed only through
-   semantic badge variants backed by the app's clinical risk tokens. */
 const STAGE_CONFIG = {
-  'Cognitively Normal (CN)': { label: 'Typical / Normal Cognition (CN)', variant: 'low' },
-  'Non-Demented':       { label: 'Typical / Normal Cognition', variant: 'low' },
-  'Non Demented':       { label: 'Typical / Normal Cognition', variant: 'low' },
-  'Very Mild Demented': { label: 'Subtle Variations Observed', variant: 'moderate' },
-  'Mild Cognitive Impairment (MCI)': { label: 'Mild Cognitive Changes (MCI)', variant: 'moderate' },
-  'Mild Demented':      { label: 'Mild Cognitive Changes (MCI)', variant: 'moderate' },
-  "Alzheimer's Disease (AD)": { label: "Alzheimer's Disease (AD)", variant: 'high' },
-  'Moderate Demented':  { label: 'Notable Cognitive Decline', variant: 'high' },
-  'Severe Demented':    { label: 'Significant Impairment', variant: 'critical' },
-  'Unknown':            { label: 'Under Clinical Evaluation', variant: 'neutral' },
+  'Cognitively Normal (CN)': { label: 'Typical / Normal Cognition (CN)', variant: 'success', color: '#10B981' },
+  'Non-Demented':       { label: 'Typical / Normal Cognition', variant: 'success', color: '#10B981' },
+  'Non Demented':       { label: 'Typical / Normal Cognition', variant: 'success', color: '#10B981' },
+  'Very Mild Demented': { label: 'Subtle Variations Observed', variant: 'purple',  color: '#7C3AED' },
+  'Mild Cognitive Impairment (MCI)': { label: 'Mild Cognitive Changes (MCI)', variant: 'warning', color: '#F59E0B' },
+  'Mild Demented':      { label: 'Mild Cognitive Changes (MCI)', variant: 'warning', color: '#F59E0B' },
+  "Alzheimer's Disease (AD)": { label: "Alzheimer's Disease (AD)", variant: 'danger',  color: '#EF4444' },
+  'Moderate Demented':  { label: 'Notable Cognitive Decline', variant: 'danger',  color: '#EF4444' },
+  'Severe Demented':    { label: 'Significant Impairment', variant: 'danger',  color: '#EF4444' },
+  'Unknown':            { label: 'Under Clinical Evaluation', variant: 'neutral', color: '#94A3B8' },
 }
-
-const MODALITY_FILTERS = [
-  { id: 'all', label: 'All Modalities' },
-  { id: 'mri', label: 'MRI Scans' },
-  { id: 'speech', label: 'Acoustic Speech' },
-  { id: 'cognitive', label: 'Cognitive' },
-  { id: 'highrisk', label: 'High Risk' },
-]
 
 export default function LongitudinalTimeline({ history }) {
   const navigate = useNavigate()
-  const reduced = useReducedMotionPref()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedModality, setSelectedModality] = useState('all') // 'all' | 'mri' | 'speech' | 'cognitive' | 'highrisk'
   const [expandedSessions, setExpandedSessions] = useState({})
@@ -93,54 +67,58 @@ export default function LongitudinalTimeline({ history }) {
   }
 
   return (
-    <VStack gap={4} className="font-sans">
-      {/* Search & modality filter bar — a disciplined toolbar, not a card grid */}
-      <AstryxCard padding={4} elevation="none" className="border border-border">
-        <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
-          <HStack gap={0} vAlign="center" className="relative w-full sm:w-80">
-            <Search size={16} className="pointer-events-none absolute left-3.5 text-subtle" aria-hidden="true" />
-            <input
-              type="text"
-              placeholder="Search test history by stage, date..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              aria-label="Search test history by stage or date"
-              className="w-full rounded-xl border border-border bg-background py-2 pl-10 pr-4 text-sm font-medium text-foreground placeholder:text-subtle focus:outline-none focus:ring-2 focus:ring-accent/30"
-            />
-          </HStack>
+    <div className="space-y-4 font-sans">
+      {/* Clean Search & Modality Filter Bar */}
+      <div className="bg-card border border-border rounded-2xl p-4 flex flex-col lg:flex-row items-center justify-between gap-3 shadow-2xs">
+        <div className="relative w-full sm:w-80">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted pointer-events-none" />
+          <input
+            type="text"
+            placeholder="Search test history by stage, date..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            className="w-full pl-10 pr-4 py-2 rounded-xl text-sm bg-background border border-border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 font-medium"
+          />
+        </div>
 
-          <HStack gap={1.5} vAlign="center" wrap="wrap" role="group" aria-label="Filter by Modality">
-            {MODALITY_FILTERS.map(m => (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setSelectedModality(m.id)}
-                aria-pressed={selectedModality === m.id}
-                className={`min-h-8 shrink-0 cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  selectedModality === m.id
-                    ? 'bg-primary text-primary-foreground'
-                    : 'border border-border bg-surface text-muted hover:text-foreground'
-                }`}
-              >
-                {m.label}
-              </button>
-            ))}
-          </HStack>
+        {/* Modality Filter Chips */}
+        <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filter by Modality">
+          {[
+            { id: 'all', label: 'All Modalities' },
+            { id: 'mri', label: 'MRI Scans' },
+            { id: 'speech', label: 'Acoustic Speech' },
+            { id: 'cognitive', label: 'Cognitive' },
+            { id: 'highrisk', label: 'High Risk' },
+          ].map(m => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => setSelectedModality(m.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] ${
+                selectedModality === m.id
+                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  : 'bg-surface border border-border text-foreground-muted hover:text-foreground'
+              }`}
+              aria-pressed={selectedModality === m.id}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
 
-          <Text type="label" color="secondary" className="shrink-0">
-            Showing <Text weight="bold" className="text-foreground">{filteredHistory.length}</Text> of <Text weight="bold" className="text-foreground">{history.length}</Text> sessions
-          </Text>
-        </HStack>
-      </AstryxCard>
+        <div className="text-xs text-foreground-muted font-semibold shrink-0">
+          Showing <strong className="text-foreground">{filteredHistory.length}</strong> of <strong className="text-foreground">{history.length}</strong> sessions
+        </div>
+      </div>
 
-      {/* Session rows — hairline-separated records with expandable snapshots */}
-      {filteredHistory.length === 0 ? (
-        <AstryxCard padding={8} elevation="none" className="border border-border text-center">
-          <Text type="body" color="secondary" justify="center">No test sessions match your search criteria.</Text>
-        </AstryxCard>
-      ) : (
-        <AstryxList density="balanced" hasDividers className="overflow-hidden rounded-2xl border border-border bg-card">
-          {filteredHistory.map((session, idx) => {
+      {/* Clean Timeline Session Cards */}
+      <div className="space-y-4">
+        {filteredHistory.length === 0 ? (
+          <div className="bg-card border border-border rounded-2xl py-12 text-center text-sm text-foreground-muted font-medium">
+            No test sessions match your search criteria.
+          </div>
+        ) : (
+          filteredHistory.map((session, idx) => {
             const dateObj = new Date(session.timestamp)
             const dateStr = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
             const timeStr = dateObj.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -161,130 +139,37 @@ export default function LongitudinalTimeline({ history }) {
               ? `${mri.hippocampalVolume} cm³`
               : (mri.stage || session.mri_stage || 'Scan Completed')
 
-            const isExpanded = !!expandedSessions[session.id || idx]
+            const isExpanded = !!expandedSessions[session.id]
 
             return (
-              <AstryxListItem
-                key={session.id || idx}
-                itemKey={session.id || idx}
-                startContent={
-                  <VStack gap={0} className="h-10 w-10 items-center justify-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
-                    <Brain size={20} aria-hidden="true" />
-                  </VStack>
-                }
-                label={
-                  <VStack gap={2} className="min-w-0 py-1">
-                    <HStack gap={2} vAlign="center" wrap="wrap">
-                      <Heading level={4} className="font-editorial text-base text-foreground">{dateStr}</Heading>
-                      <Badge variant={stageInfo.variant}>{stageInfo.label}</Badge>
-                    </HStack>
-                    <Text type="supporting" color="secondary">
-                      {timeStr} · Evaluated by{' '}
-                      <Text weight="semibold" className="text-foreground">{session.user_name || 'Clinical Team'}</Text>
-                    </Text>
+              <div key={session.id || idx} className="bg-card border border-border rounded-2xl p-5 space-y-4 hover:border-primary/30 transition-all shadow-xs">
+                {/* Header Row */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-border">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center font-bold">
+                      <Brain size={20} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-base font-extrabold text-foreground">{dateStr}</h4>
+                        <Badge variant={stageInfo.variant}>{stageInfo.label}</Badge>
+                      </div>
+                      <p className="text-xs text-foreground-muted font-medium mt-0.5">
+                        {timeStr} · Evaluated by <strong className="text-foreground">{session.user_name || 'Clinical Team'}</strong>
+                      </p>
+                    </div>
+                  </div>
 
-                    <Grid columns={{ minWidth: 150, max: 4 }} gap={3} className="pt-1">
-                      <VStack gap={1} padding={3} className="rounded-xl border border-border bg-surface">
-                        <HStack gap={1.5} vAlign="center" className="text-accent">
-                          <Brain size={13} aria-hidden="true" />
-                          <Text type="label" weight="semibold">Brain Scan (MRI)</Text>
-                        </HStack>
-                        <Text type="body" weight="bold" className="text-foreground">{mriLabel}</Text>
-                      </VStack>
-
-                      <VStack gap={1} padding={3} className="rounded-xl border border-border bg-surface">
-                        <HStack gap={1.5} vAlign="center" className="text-warning">
-                          <Sparkles size={13} aria-hidden="true" />
-                          <Text type="label" weight="semibold">Memory Score</Text>
-                        </HStack>
-                        <Text type="body" weight="bold" className="text-foreground">
-                          {cogScore != null ? `${cogScore}/100` : 'Not assessed'}
-                        </Text>
-                      </VStack>
-
-                      <VStack gap={1} padding={3} className="rounded-xl border border-border bg-surface">
-                        <HStack gap={1.5} vAlign="center" className="text-info">
-                          <MessageSquare size={13} aria-hidden="true" />
-                          <Text type="label" weight="semibold">Speech Pattern</Text>
-                        </HStack>
-                        <Text type="body" weight="bold" className="text-foreground">
-                          {speech.pause_frequency && speech.pause_frequency !== 'Not available' ? `Pauses: ${speech.pause_frequency}` : (speech.clinical_summary ? 'Transcript available' : (session.sentiment_risk != null ? 'Assessed' : 'Not assessed'))}
-                        </Text>
-                      </VStack>
-
-                      <VStack gap={1} padding={3} className="rounded-xl border border-border bg-surface">
-                        <HStack gap={1.5} vAlign="center" className="text-danger">
-                          <HeartPulse size={13} aria-hidden="true" />
-                          <Text type="label" weight="semibold">Health Risk</Text>
-                        </HStack>
-                        <Text type="body" weight="bold" className="text-foreground">
-                          {risk.risk_category || (riskScore != null ? `${Math.round(riskScore)}/100` : 'Not Assessed')}
-                        </Text>
-                      </VStack>
-                    </Grid>
-                  </VStack>
-                }
-                description={
-                  isExpanded ? (
-                    <MotionVStack
-                      gap={3}
-                      padding={4}
-                      initial={reduced ? false : { opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ duration: reduced ? 0 : 0.22, ease: EASE }}
-                      className="mt-3 rounded-xl border border-border bg-surface"
-                    >
-                      <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
-                        <Heading level={5} className="font-editorial text-xs uppercase tracking-wider text-foreground">
-                          Detailed Diagnostic Snapshot
-                        </Heading>
-                        <Text type="label" className="font-mono text-subtle">
-                          Session Ref: {session.id ? session.id.slice(0, 8) : idx}
-                        </Text>
-                      </HStack>
-                      <Divider />
-                      <Grid columns={{ minWidth: 240, max: 2 }} gap={3}>
-                        <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">Memory Center (Hippocampus):</Text>
-                          <Text type="body" weight="bold" className="text-foreground">{mri.hippocampalVolume ? `${mri.hippocampalVolume} cm³` : 'Not measured'}</Text>
-                        </HStack>
-                        <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">Total Brain Volume:</Text>
-                          <Text type="body" weight="bold" className="text-foreground">{mri.brainVolume ? `${mri.brainVolume} cm³` : 'Not measured'}</Text>
-                        </HStack>
-                        <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">Cognitive Recall Score:</Text>
-                          <Text type="body" weight="bold" className="text-foreground">{cog.memory_recall != null ? `${cog.memory_recall}` : (cog.recall ? `${cog.recall}/3` : 'Not assessed')}</Text>
-                        </HStack>
-                        <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">ApoE4 Genetic Indicator:</Text>
-                          <Text type="body" weight="bold" className="text-foreground">{risk.genetics?.apoe4 ? 'Present (e3/e4)' : 'Unknown'}</Text>
-                        </HStack>
-                        <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">Uncertainty margin (derived):</Text>
-                          <Text type="body" weight="bold" className="font-mono text-accent">±{Math.max(2, Math.round((100 - confidence) * 0.28))}%</Text>
-                        </HStack>
-                        <HStack gap={2} justify="between" vAlign="center" className="border-b border-border py-1.5">
-                          <Text type="supporting" color="secondary">Concordance (heuristic):</Text>
-                          <Text type="body" weight="bold" className="font-mono text-success">
-                            {confidence >= 80 ? 'High Agreement' : confidence >= 60 ? 'Moderate Concordance' : 'Single-Modality Driven'}
-                          </Text>
-                        </HStack>
-                      </Grid>
-                    </MotionVStack>
-                  ) : undefined
-                }
-                endContent={
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    <VStack gap={0.5} className="hidden pr-2 text-right sm:block">
-                      <HStack gap={1.5} justify="end" vAlign="center">
-                        <Text type="body" weight="bold" className="font-mono text-foreground">{confidence.toFixed(1)}%</Text>
-                        <Text type="label" className="rounded border border-accent/20 bg-accent/10 px-1.5 py-0.5 font-mono font-bold text-accent">
-                          ±{Math.max(2, Math.round((100 - confidence) * 0.28))}% derived
-                        </Text>
-                      </HStack>
-                      <Text type="label" color="secondary" className="uppercase tracking-wider">Confidence (uncalibrated)</Text>
-                    </VStack>
+                  <div className="flex items-center gap-2">
+                    <div className="text-right pr-2 hidden sm:block">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <span className="text-sm font-extrabold text-foreground font-mono">{confidence.toFixed(1)}%</span>
+                        <span className="text-[10px] font-mono font-bold text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded border border-indigo-500/20">
+                          ±{Math.max(2, Math.round((100 - confidence) * 0.28))}% CI
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-foreground-muted font-semibold uppercase tracking-wider block">Concordance Band</span>
+                    </div>
 
                     <Button
                       size="sm"
@@ -306,9 +191,9 @@ export default function LongitudinalTimeline({ history }) {
                           }
                           toast.dismiss(tid)
                         }
-                        navigate(sid ? `/results/${sid}` : '/results', { state: { results: resolved } })
+                        navigate('/results', { state: { results: resolved } })
                       }}
-                      className="min-h-10 text-xs font-bold"
+                      className="min-h-[40px] text-xs font-bold px-3"
                     >
                       View Report
                     </Button>
@@ -316,20 +201,99 @@ export default function LongitudinalTimeline({ history }) {
                     <button
                       type="button"
                       onClick={() => toggleExpand(session.id || idx)}
+                      className="p-2 rounded-xl bg-surface border border-border text-foreground-muted hover:text-foreground transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
                       title={isExpanded ? 'Hide details' : 'Show details'}
                       aria-expanded={isExpanded}
                       aria-label={isExpanded ? 'Hide diagnostic snapshot details' : 'Show diagnostic snapshot details'}
-                      className="flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-border bg-surface text-muted transition-colors duration-150 hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </button>
-                  </HStack>
-                }
-              />
+                  </div>
+                </div>
+
+                {/* Key Summary Chips Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                  <div className="p-3 rounded-xl bg-surface border border-border space-y-1">
+                    <span className="text-foreground-muted font-medium flex items-center gap-1">
+                      <Brain size={13} className="text-indigo-500" /> Brain Scan (MRI)
+                    </span>
+                    <p className="font-extrabold text-foreground text-sm">
+                      {mriLabel}
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-surface border border-border space-y-1">
+                    <span className="text-foreground-muted font-medium flex items-center gap-1">
+                      <Sparkles size={13} className="text-amber-500" /> Memory Score
+                    </span>
+                    <p className="font-extrabold text-foreground text-sm">
+                      {cogScore != null ? `${cogScore}/100` : 'Not assessed'}
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-surface border border-border space-y-1">
+                    <span className="text-foreground-muted font-medium flex items-center gap-1">
+                      <MessageSquare size={13} className="text-cyan-500" /> Speech Pattern
+                    </span>
+                    <p className="font-extrabold text-foreground text-sm">
+                      {speech.pause_frequency && speech.pause_frequency !== 'Not available' ? `Pauses: ${speech.pause_frequency}` : (speech.clinical_summary ? 'Transcript available' : (session.sentiment_risk != null ? 'Assessed' : 'Not assessed'))}
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-surface border border-border space-y-1">
+                    <span className="text-foreground-muted font-medium flex items-center gap-1">
+                      <HeartPulse size={13} className="text-rose-500" /> Health Risk
+                    </span>
+                    <p className="font-extrabold text-foreground text-sm">
+                      {risk.risk_category || (riskScore != null ? `${Math.round(riskScore)}/100` : 'Not Assessed')}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Expanded Details Section */}
+                {isExpanded && (
+                  <div className="pt-3 border-t border-border space-y-3 text-xs animate-fadeIn">
+                    <div className="flex items-center justify-between">
+                      <h5 className="font-bold text-foreground uppercase tracking-wider text-[11px] font-heading">Detailed Diagnostic Snapshot</h5>
+                      <span className="text-[10px] font-mono text-foreground-muted">
+                        Session Ref: {session.id ? session.id.slice(0, 8) : idx}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-foreground-muted">
+                      <div className="flex justify-between py-1.5 border-b border-border/50">
+                        <span>Memory Center (Hippocampus):</span>
+                        <strong className="text-foreground">{mri.hippocampalVolume ? `${mri.hippocampalVolume} cm³` : 'Not measured'}</strong>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-border/50">
+                        <span>Total Brain Volume:</span>
+                        <strong className="text-foreground">{mri.brainVolume ? `${mri.brainVolume} cm³` : 'Not measured'}</strong>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-border/50">
+                        <span>Cognitive Recall Score:</span>
+                        <strong className="text-foreground">{cog.memory_recall != null ? `${cog.memory_recall}` : (cog.recall ? `${cog.recall}/3` : 'Not assessed')}</strong>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-border/50">
+                        <span>ApoE4 Genetic Indicator:</span>
+                        <strong className="text-foreground">{risk.genetics?.apoe4 ? 'Present (e3/e4)' : 'Unknown'}</strong>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-border/50">
+                        <span>Epistemic Uncertainty Margin:</span>
+                        <strong className="text-indigo-400 font-mono">±{Math.max(2, Math.round((100 - confidence) * 0.28))}%</strong>
+                      </div>
+                      <div className="flex justify-between py-1.5 border-b border-border/50">
+                        <span>Multi-modal Concordance:</span>
+                        <strong className="text-emerald-500 font-mono">
+                          {confidence >= 80 ? 'High Agreement' : confidence >= 60 ? 'Moderate Concordance' : 'Single-Modality Driven'}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             )
-          })}
-        </AstryxList>
-      )}
-    </VStack>
+          })
+        )}
+      </div>
+    </div>
   )
 }

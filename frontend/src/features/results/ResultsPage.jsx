@@ -1,36 +1,24 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef, Suspense, lazy } from 'react';
-import { useNavigate, useLocation, useParams } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
   Brain, Printer, Plus, RefreshCw,
   FileCheck, CheckSquare, Square, ChevronRight, ChevronDown, User, Sparkles, Search, Calendar, FileText,
-  HeartHandshake, Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen, Activity, Mic
+  HeartHandshake, Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getAnalysisResults, setAnalysisResults } from '../../context/ResultsStore';
-import { Button as AstryxButton } from '@astryxdesign/core/Button';
-import { Badge as AstryxBadge } from '@astryxdesign/core/Badge';
-import { Banner as AstryxBanner } from '@astryxdesign/core/Banner';
-import { Card as AstryxCard } from '@astryxdesign/core/Card';
-import { Table as AstryxTable } from '@astryxdesign/core/Table';
-import { TabList as AstryxTabList, Tab as AstryxTab } from '@astryxdesign/core/TabList';
-import { SegmentedControl as AstryxSegmentedControl, SegmentedControlItem as AstryxSegment } from '@astryxdesign/core/SegmentedControl';
-import { Grid } from '@astryxdesign/core/Grid';
-import { HStack } from '@astryxdesign/core/HStack';
-import { VStack } from '@astryxdesign/core/VStack';
-import { Text } from '@astryxdesign/core/Text';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Divider } from '@astryxdesign/core/Divider';
-import { ProgressBar } from '@astryxdesign/core/ProgressBar';
+import Button from '../../shared/components/ui/Button';
+import Badge from '../../shared/components/ui/Badge';
+import Tabs from '../../shared/components/ui/Tabs';
 import Modal from '../../shared/components/ui/Modal';
 import { ResultsPageSkeleton } from '../../shared/components/ui/Skeleton';
-import { Section as ResultSection } from './ResultSection';
 import { useReducedMotionPref } from '../../shared/motion';
 import { analysisApi } from '../analysis/api/analysisApi';
 import { historyApi } from '../history/api/historyApi';
 import ErrorBoundary from '../../shared/components/common/ErrorBoundary';
-import { STAGE_CONFIG, getRiskLevel, stageToBadgeVariant, SIMPLE_STAGE_INFO, getSimpleStageKey, SIMPLE_MODALITY_NAMES, formatSex } from '../../shared/utils/clinicalMappers';
+import { STAGE_CONFIG, getRiskLevel, SIMPLE_STAGE_INFO, getSimpleStageKey, SIMPLE_MODALITY_NAMES, formatSex } from '../../shared/utils/clinicalMappers';
 
 /* Lazy load secondary detailed components */
 const MRIResults = lazy(() => import('./mri/MRIResults').then((m) => ({ default: m.MRIResults })));
@@ -39,71 +27,76 @@ const SpeechResults = lazy(() => import('./speech/SpeechResults').then((m) => ({
 const RiskResults = lazy(() => import('./risk/RiskResults').then((m) => ({ default: m.RiskResults })));
 const XAIPanel = lazy(() => import('./fusion/XAIPanel'));
 
-/* Motion wrappers around Astryx layout primitives: layout stays token-driven,
-   motion only supplies entrance choreography. */
-const MotionVStack = Motion.create(VStack);
-const EASE = [0.16, 1, 0.3, 1];
-
-/* Local clinical badge vocabulary uses `danger`; Astryx calls that `error`. */
-const astryxBadgeVariant = (variant) => (variant === 'danger' ? 'error' : variant || 'neutral');
-
 function PanelLoader() {
   return (
-    <VStack role="status" aria-label="Loading clinical module" gap={2} vAlign="center" className="py-12 text-muted">
-      <VStack gap={0} className="h-4 w-4 animate-spin rounded-full border-2 border-accent/30 border-t-accent" />
-      <Text type="supporting" weight="medium">Loading clinical findings module...</Text>
-    </VStack>
+    <div role="status" aria-label="Loading clinical module" className="py-12 flex items-center justify-center gap-2 text-foreground-muted">
+      <span className="w-4 h-4 rounded-full border-2 border-indigo-500/40 border-t-indigo-500 animate-spin" />
+      <span className="text-xs font-medium">Loading clinical findings module...</span>
+    </div>
   );
 }
 
 /* Four-segment agreement meter for the fusion verdict. 'Full' lights every
-   segment; 'Low' leaves only the first. Filled segments fade in with a small
-   stagger; reduced motion renders the final state immediately. */
+   segment; 'Low' leaves only the first. Filled segments animate in. */
 const AGREEMENT_LEVELS = ['Full', 'High', 'Moderate', 'Low'];
 function AgreementMeter({ agreement }) {
-  const reduced = useReducedMotionPref();
   if (!agreement || agreement === 'N/A') return null;
   const levelIndex = Math.max(0, AGREEMENT_LEVELS.indexOf(agreement));
   const lit = AGREEMENT_LEVELS.length - levelIndex;
-  const litColor = lit >= 4 ? 'bg-success' : lit === 3 ? 'bg-success/70' : lit === 2 ? 'bg-warning' : 'bg-danger';
+  const litColor = lit >= 4 ? 'bg-emerald-400' : lit === 3 ? 'bg-emerald-400/70' : lit === 2 ? 'bg-amber-400' : 'bg-rose-400';
   return (
-    <HStack
-      gap={1.5}
-      vAlign="center"
-      title={`Modality agreement: ${agreement}`}
-      aria-label={`Modality agreement: ${agreement}`}
-    >
+    <div className="flex items-center gap-1.5" title={`Modality agreement: ${agreement}`} aria-label={`Modality agreement: ${agreement}`}>
       {AGREEMENT_LEVELS.map((lvl, i) => (
-        <MotionVStack
+        <Motion.span
           key={lvl}
-          gap={0}
-          className={`h-2 w-7 origin-left rounded-full ${i < lit ? litColor : 'bg-border'}`}
-          initial={reduced ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: reduced ? 0 : 0.24, delay: reduced ? 0 : 0.08 + i * 0.05, ease: EASE }}
+          initial={{ scaleX: 0, opacity: 0 }}
+          animate={{ scaleX: 1, opacity: 1 }}
+          transition={{ delay: 0.15 + i * 0.08, duration: 0.3 }}
+          className={`h-2 w-7 rounded-full origin-left ${i < lit ? litColor : 'bg-border'}`}
         />
       ))}
-    </HStack>
+    </div>
   );
 }
 
-/* Success mark shown only when arriving straight from a finished assessment.
-   A quiet tokenized badge replaces the old spring-drawn SVG. */
+/* Success moment shown only when arriving straight from a finished
+   assessment: the ring draws, the tick draws, then everything settles. */
 function CompletionMark() {
   const reduced = useReducedMotionPref();
+  if (reduced) {
+    return (
+      <span role="img" aria-label="Analysis complete" className="w-9 h-9 rounded-full border-2 border-emerald-500/60 bg-emerald-500/10 flex items-center justify-center">
+        <CheckCircle size={18} className="text-emerald-500" />
+      </span>
+    );
+  }
   return (
-    <MotionVStack
+    <Motion.span
       role="img"
       aria-label="Analysis complete"
-      gap={0}
-      vAlign="center"
-      className="h-9 w-9 shrink-0 items-center justify-center rounded-full border border-success/30 bg-success/10 text-success"
-      initial={reduced ? false : { opacity: 0, scale: 0.92 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: reduced ? 0 : 0.28, ease: EASE }}
+      initial={{ scale: 0.4, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ type: 'spring', damping: 14, stiffness: 260 }}
+      className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
     >
-      <CheckCircle size={18} aria-hidden="true" />
-    </MotionVStack>
+      <svg viewBox="0 0 52 52" className="w-9 h-9" aria-hidden="true">
+        <Motion.circle
+          cx="26" cy="26" r="23" fill="rgba(16,185,129,0.1)"
+          stroke="#10B981" strokeWidth="2.5"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.5, ease: 'easeOut' }}
+        />
+        <Motion.path
+          d="M15 27l8 8 15-17"
+          fill="none" stroke="#10B981" strokeWidth="3.5"
+          strokeLinecap="round" strokeLinejoin="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ delay: 0.35, duration: 0.35, ease: 'easeOut' }}
+        />
+      </svg>
+    </Motion.span>
   );
 }
 
@@ -142,15 +135,14 @@ const GLOSSARY_TERMS = [
 function SanitizedErrorAlert({ errors, retryingModality, onRetry, canRetry }) {
   if (!errors || errors.length === 0) return null;
   return (
-    <AstryxBanner
-      status="warning"
-      container="card"
-      role="alert"
-      collapsible={false}
-      title={`${errors.length} diagnostic module note${errors.length > 1 ? 's' : ''} — interpreted with clinical caution`}
-      className="border border-warning/25 bg-canvas"
-    >
-      <VStack gap={2}>
+    <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3" role="alert">
+      <div className="flex items-center gap-2">
+        <AlertTriangle size={16} className="text-amber-500 shrink-0" />
+        <p className="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+          {errors.length} diagnostic module note{errors.length > 1 ? 's' : ''} — interpreted with clinical caution
+        </p>
+      </div>
+      <div className="space-y-2">
         {errors.map((e, i) => {
           const raw = String(e.error || '');
           const isComplexTraceback = raw.includes('Traceback') || raw.includes('TorchScript') || raw.includes('RuntimeError') || raw.includes('Expected 4-dimensional') || raw.length > 150;
@@ -159,52 +151,51 @@ function SanitizedErrorAlert({ errors, retryingModality, onRetry, canRetry }) {
             : raw;
 
           return (
-            <VStack key={i} gap={2} className="rounded-xl border border-border bg-card p-3">
-              <HStack gap={3} justify="between" vAlign="start" wrap="wrap">
-                <Text type="supporting" color="secondary" className="flex-1 leading-relaxed">
-                  <Text as="span" type="supporting" weight="bold" className="mr-1.5 text-warning">{e.modality}:</Text>
+            <div key={i} className="p-3 rounded-xl bg-surface border border-border/80 flex flex-col gap-2 shadow-xs">
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <p className="text-xs text-foreground font-medium flex-1">
+                  <span className="font-bold text-amber-600 dark:text-amber-400 mr-1.5">{e.modality}:</span>
                   {cleanMessage}
-                </Text>
+                </p>
                 {e.retryable && (
-                  <AstryxButton
-                    variant="secondary"
-                    size="sm"
-                    icon={<RefreshCw size={14} />}
-                    isLoading={retryingModality === e.modalityKey}
+                  <Button
+                    variant="outline"
+                    size="xs"
+                    icon={RefreshCw}
+                    loading={retryingModality === e.modalityKey}
                     onClick={() => onRetry(e.modalityKey)}
-                    label={`Retry ${e.modality}`}
-                    className="shrink-0 text-warning"
-                  />
+                    className="text-[11px] font-bold min-h-[28px] px-2.5 border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 shrink-0"
+                  >
+                    Retry {e.modality}
+                  </Button>
                 )}
-              </HStack>
+              </div>
               {isComplexTraceback && (
-                <details className="text-xs">
-                  <summary className="cursor-pointer select-none font-mono text-muted transition-colors hover:text-foreground">
+                <details className="text-[11px]">
+                  <summary className="font-mono text-foreground-muted cursor-pointer hover:text-foreground select-none">
                     View technical error log
                   </summary>
-                  <pre className="mt-2 max-h-36 overflow-x-auto whitespace-pre-wrap rounded-lg border border-border bg-background p-2 font-mono text-xs text-muted">
+                  <pre className="mt-1.5 p-2 rounded-lg bg-background border border-border font-mono text-[10px] text-foreground-muted overflow-x-auto max-h-36 whitespace-pre-wrap">
                     {raw}
                   </pre>
                 </details>
               )}
-            </VStack>
+            </div>
           );
         })}
-        {canRetry && errors.some((e) => e.retryable) && (
-          <Text type="supporting" color="secondary">
-            Clicking retry re-runs that evaluation from the saved upload and automatically refreshes multimodal fusion.
-          </Text>
-        )}
-      </VStack>
-    </AstryxBanner>
+      </div>
+      {canRetry && errors.some((e) => e.retryable) && (
+        <p className="text-[11px] text-foreground-muted">
+          Clicking retry re-runs that evaluation from the saved upload and automatically refreshes multimodal fusion.
+        </p>
+      )}
+    </div>
   );
 }
 
 export default function ResultsPage() {
-  const { sessionId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const reduced = useReducedMotionPref();
   const [results, setResultsState] = useState(getAnalysisResults());
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -352,33 +343,6 @@ export default function ResultsPage() {
   }, []);
 
   useEffect(() => {
-    if (!sessionId) return undefined
-    let active = true
-    setLoading(true)
-    historyApi.getSessionDetail(sessionId)
-      .then((detail) => {
-        if (!active) return
-        const resolved = detail?.analysis || detail
-        const payload = resolved?.results || resolved?.full_results || resolved
-        if (!payload || typeof payload !== 'object') throw new Error('Report payload is unavailable')
-        payload.session_id = payload.session_id || Number(sessionId)
-        setAnalysisResults(payload)
-        setResultsState(payload)
-        setActiveHistorySessionId(Number(sessionId))
-        setViewMode('detail')
-      })
-      .catch((error) => {
-        if (active) toast.error(error.message || 'Failed to load the diagnostic report.')
-      })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [sessionId])
-
-  useEffect(() => {
-    if (sessionId) {
-      loadHistory()
-      return undefined
-    }
     const passedResults = location.state?.results;
     if (passedResults) {
       setAnalysisResults(passedResults);
@@ -394,7 +358,7 @@ export default function ResultsPage() {
     setLoading(false);
 
     loadHistory();
-  }, [location.state, loadHistory, sessionId]);
+  }, [location.state, loadHistory]);
 
   const handleSelectHistoryReport = async (item) => {
     if (!item) return;
@@ -558,115 +522,124 @@ export default function ResultsPage() {
   /* ── 1. LIST VIEW MODE (Default View showing Past Analysis History) ─────── */
   if (viewMode === 'list' || !results) {
     return (
-      <VStack as="main" gap={6} className="mx-auto max-w-5xl px-4 py-6 pb-12 font-sans">
+      <div className="max-w-5xl mx-auto py-6 space-y-6 font-sans pb-12">
         {/* Header section */}
-        <VStack as="header" gap={0} className="border-b border-border pb-5">
-          <HStack gap={4} justify="between" vAlign="center" wrap="wrap">
-            <HStack gap={3} vAlign="center" className="min-w-0">
-              <VStack gap={0} vAlign="center" className="h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-accent/20 bg-accent/10 text-accent">
-                <Brain size={24} aria-hidden="true" />
-              </VStack>
-              <VStack gap={1} className="min-w-0">
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Heading level={1} className="font-editorial text-2xl tracking-tight text-foreground">
-                    Assessment reports
-                  </Heading>
-                  <AstryxBadge
-                    variant="neutral"
-                    label={historyLoading && pastAnalyses.length === 0
-                      ? 'Loading…'
-                      : `${pastAnalyses.length} ${pastAnalyses.length === 1 ? 'Session' : 'Sessions'}`}
-                  />
-                </HStack>
-                <Text type="body" color="secondary">
-                  Open an existing assessment report or start a new patient evaluation.
-                </Text>
-              </VStack>
-            </HStack>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
+              <Brain size={24} />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-extrabold text-foreground tracking-tight">
+                  Diagnostic Results & History
+                </h1>
+                <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                  {historyLoading && pastAnalyses.length === 0
+                    ? 'Loading…'
+                    : `${pastAnalyses.length} ${pastAnalyses.length === 1 ? 'Session' : 'Sessions'}`}
+                </span>
+              </div>
+              <p className="text-sm font-medium text-foreground-muted mt-0.5">
+                Select any past clinical assessment report below to view full findings, or launch a new patient evaluation.
+              </p>
+            </div>
+          </div>
 
-            <HStack gap={2} wrap="wrap">
-              <AstryxButton
-                variant="primary"
-                size="md"
-                icon={<Plus size={16} />}
-                label="Start New Assessment"
-                onClick={() => navigate('/analysis')}
-              />
-              <AstryxButton
-                variant="ghost"
-                size="md"
-                label="Patient Registry"
-                onClick={() => navigate('/patients')}
-              />
-            </HStack>
-          </HStack>
-        </VStack>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="primary"
+              size="md"
+              icon={Plus}
+              onClick={() => navigate('/analysis')}
+              className="min-h-[40px] text-sm font-semibold"
+            >
+              Start New Assessment
+            </Button>
+
+
+
+            <Button
+              variant="ghost"
+              size="md"
+              onClick={() => navigate('/patients')}
+              className="min-h-[40px] text-sm font-semibold"
+            >
+              Patient Registry
+            </Button>
+          </div>
+        </div>
 
         {/* Search & Stage Filter Bar */}
-        <VStack as="section" gap={3} className="rounded-2xl border border-border bg-card p-3.5">
-          <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="w-full">
-            <HStack gap={0} vAlign="center" className="relative w-full sm:w-96">
-              <Search size={18} className="absolute left-3 text-muted" aria-hidden="true" />
-              <input
-                type="text"
-                aria-label="Search reports by patient name, ID, or stage"
-                placeholder="Search by patient name, ID, or stage..."
-                value={historySearch}
-                onChange={(e) => setHistorySearch(e.target.value)}
-                className="h-11 w-full rounded-xl border border-border bg-background pl-10 pr-4 text-sm font-medium text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
-              />
-            </HStack>
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3.5 p-3.5 rounded-2xl bg-surface border border-border">
+          <div className="relative w-full sm:w-96">
+            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-muted" />
+            <input
+              type="text"
+              placeholder="Search by patient name, ID, or stage..."
+              value={historySearch}
+              onChange={(e) => setHistorySearch(e.target.value)}
+              className="w-full pl-10 pr-4 h-11 rounded-xl border border-border bg-background text-sm font-medium text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+          </div>
 
-            <HStack gap={0} className="w-full overflow-x-auto sm:w-auto">
-              <AstryxSegmentedControl
-                value={historyStageFilter}
-                onChange={setHistoryStageFilter}
-                label="Filter past analyses by clinical stage"
-                size="sm"
+          <div className="flex items-center gap-1.5 bg-surface-secondary p-1 rounded-xl border border-border w-full sm:w-auto overflow-x-auto" role="group" aria-label="Filter past analyses by clinical stage">
+            {[
+              { id: 'ALL', label: 'All Stages' },
+              { id: 'CN', label: 'Normal (CN)' },
+              { id: 'MCI', label: 'MCI Stage' },
+              { id: 'AD', label: "Alzheimer's (AD)" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={historyStageFilter === tab.id}
+                onClick={() => setHistoryStageFilter(tab.id)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  historyStageFilter === tab.id
+                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    : 'text-foreground-muted hover:text-foreground hover:bg-surface'
+                }`}
               >
-                <AstryxSegment value="ALL" label="All Stages" />
-                <AstryxSegment value="CN" label="Normal (CN)" />
-                <AstryxSegment value="MCI" label="MCI Stage" />
-                <AstryxSegment value="AD" label="Alzheimer's (AD)" />
-              </AstryxSegmentedControl>
-            </HStack>
-          </HStack>
-        </VStack>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* History Load Error Banner */}
         {historyError && (
-          <AstryxBanner
-            status="error"
-            container="card"
+          <div
             role="alert"
-            title={`Failed to load past analyses: ${historyError}`}
-            endContent={(
-              <AstryxButton
-                variant="secondary"
-                size="sm"
-                icon={<RefreshCw size={14} />}
-                label="Retry"
-                onClick={loadHistory}
-              />
-            )}
-          />
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border border-rose-500/30 bg-rose-500/10"
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle size={18} className="text-rose-500 dark:text-rose-400 shrink-0" />
+              <p className="text-sm font-semibold text-foreground">
+                Failed to load past analyses: {historyError}
+              </p>
+            </div>
+            <Button variant="outline" size="sm" icon={RefreshCw} onClick={loadHistory}>
+              Retry
+            </Button>
+          </div>
         )}
 
         {/* History Grid of Past Analyses */}
         {historyLoading && pastAnalyses.length === 0 ? (
-          <Grid columns={{ minWidth: 320, max: 2 }} gap={4}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <ResultsPageSkeleton />
-          </Grid>
+          </div>
         ) : filteredHistory.length === 0 ? (
-          <VStack gap={3} vAlign="center" className="rounded-2xl border border-dashed border-border bg-canvas py-16 text-center font-sans">
-            <FileText size={32} className="text-muted opacity-40" aria-hidden="true" />
-            <Text type="body" weight="semibold" color="primary">No matching diagnostic analysis records found.</Text>
-            <Text type="supporting" color="secondary" className="mx-auto max-w-sm">
+          <div className="py-16 text-center text-xs text-foreground-muted space-y-3 border border-dashed border-border rounded-2xl bg-surface/50 font-sans">
+            <FileText size={32} className="mx-auto text-foreground-muted opacity-40" />
+            <p className="font-semibold text-foreground text-sm">No matching diagnostic analysis records found.</p>
+            <p className="text-xs text-foreground-muted max-w-sm mx-auto">
               Try adjusting your search criteria or stage filter, or create a new assessment.
-            </Text>
-          </VStack>
+            </p>
+          </div>
         ) : (
-          <Grid columns={{ minWidth: 320, max: 2 }} gap={4} className="font-sans">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-sans">
             {filteredHistory.map((item) => {
               const itemStage = item.stage || 'Unknown Stage';
               const itemConf = Number(item.confidence || 0).toFixed(1);
@@ -676,51 +649,60 @@ export default function ResultsPage() {
               const isCurrentlySelected = activeHistorySessionId === item.session_id;
 
               return (
-                <VStack
-                  as="button"
-                  type="button"
+                <div
                   key={item.session_id}
                   onClick={() => handleSelectHistoryReport(item)}
-                  gap={3}
-                  className={`rounded-2xl border bg-card p-4 text-left transition-colors duration-200 hover:border-accent/40 hover:bg-hover ${
-                    isCurrentlySelected ? 'border-accent ring-1 ring-accent/30' : 'border-border'
+                  className={`p-4 rounded-2xl border bg-surface hover:bg-surface-hover cursor-pointer transition-all hover:border-indigo-500/40 space-y-3 shadow-xs group ${
+                    isCurrentlySelected ? 'border-indigo-500 ring-1 ring-indigo-500/30' : 'border-border'
                   }`}
                 >
-                  <HStack gap={3} justify="between" vAlign="start">
-                    <HStack gap={3} vAlign="center" className="min-w-0">
-                      <VStack gap={0} vAlign="center" className="h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
-                        <Text type="body" weight="bold" color="accent">{(item.patient_name || 'P')[0]}</Text>
-                      </VStack>
-                      <VStack gap={1} className="min-w-0">
-                        <HStack gap={2} vAlign="center" wrap="wrap">
-                          <Text type="body" weight="bold" color="primary" maxLines={1}>{item.patient_name}</Text>
-                          <Text type="code" className="rounded border border-border bg-background px-2 text-muted">{item.patient_id}</Text>
-                        </HStack>
-                        <HStack gap={1.5} vAlign="center">
-                          <Calendar size={13} aria-hidden="true" />
-                          <Text type="supporting" color="secondary">{itemDate}</Text>
-                        </HStack>
-                      </VStack>
-                    </HStack>
-                    <AstryxBadge variant="neutral" label={`${itemConf}% AI`} />
-                  </HStack>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-11 h-11 rounded-xl bg-indigo-500/10 text-indigo-400 font-bold text-base flex items-center justify-center shrink-0 border border-indigo-500/20">
+                        {(item.patient_name || 'P')[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-[15px] font-bold text-foreground truncate group-hover:text-indigo-400 transition-colors">
+                            {item.patient_name}
+                          </p>
+                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-background border border-border text-foreground-muted">
+                            {item.patient_id}
+                          </span>
+                        </div>
+                        <p className="text-xs text-foreground-muted mt-1 flex items-center gap-1.5 font-medium">
+                          <Calendar size={13} /> {itemDate}
+                        </p>
+                      </div>
+                    </div>
 
-                  <HStack gap={2} justify="between" vAlign="center" className="border-t border-border pt-2">
-                    <AstryxBadge
-                      variant={astryxBadgeVariant(stageToBadgeVariant(itemStage))}
-                      label={itemStage}
-                      className="max-w-sm"
-                    />
-                    <Text type="supporting" weight="semibold" color="accent" className="flex items-center gap-1">
-                      View Detailed Findings <ChevronRight size={14} aria-hidden="true" />
-                    </Text>
-                  </HStack>
-                </VStack>
+                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
+                      {itemConf}% AI
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 truncate max-w-[240px]">
+                      {itemStage}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSelectHistoryReport(item);
+                      }}
+                      className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer"
+                    >
+                      View Detailed Findings <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </div>
               );
             })}
-          </Grid>
+          </div>
         )}
-      </VStack>
+      </div>
     );
   }
 
@@ -847,12 +829,12 @@ export default function ResultsPage() {
 
   /* Show only the modality weights returned by the fusion engine. */
   const MODALITY_META = {
-    mri:       { label: 'MRI structural classifier', category: 'Brain scan', variant: 'accent' },
-    cognitive: { label: 'Cognitive screening score', category: 'Questionnaire', variant: 'warning' },
-    sentiment: { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', variant: 'accent' },
-    speech:    { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', variant: 'accent' },
-    audio:     { label: 'Speech acoustic biomarkers', category: 'Speech & Language', variant: 'accent' },
-    risk:      { label: 'Clinical risk-factor profile', category: 'Risk factors', variant: 'success' },
+    mri:       { label: 'MRI structural classifier', category: 'Brain scan', color: 'bg-rose-500' },
+    cognitive: { label: 'Cognitive screening score', category: 'Questionnaire', color: 'bg-amber-500' },
+    sentiment: { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
+    speech:    { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
+    audio:     { label: 'Speech acoustic biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
+    risk:      { label: 'Clinical risk-factor profile', category: 'Risk factors', color: 'bg-indigo-500' },
   };
   const keyClinicalFindings = Object.entries(fusion.modality_contributions || {})
     .sort((a, b) => b[1] - a[1])
@@ -860,7 +842,7 @@ export default function ResultsPage() {
       label: MODALITY_META[mod]?.label || `${mod} contribution`,
       value: Math.round(Number(pct) || 0),
       category: MODALITY_META[mod]?.category || 'Fusion modality',
-      variant: MODALITY_META[mod]?.variant || 'accent',
+      color: MODALITY_META[mod]?.color || 'bg-indigo-500',
     }));
 
   /* Backend-personalized recommendations drive the checklist (fallback: generic) */
@@ -893,976 +875,994 @@ export default function ResultsPage() {
       ];
 
   const TABS = [
-    { id: 'summary', label: 'Clinical summary', icon: FileCheck },
-    { id: 'details', label: 'Evidence by test', icon: Brain },
-    { id: 'why', label: 'Interpretation & confidence', icon: Sparkles },
+    { id: 'summary', label: 'Summary', icon: FileCheck },
+    { id: 'details', label: 'Test Details', icon: Brain },
+    { id: 'why', label: 'Why This Result', icon: Sparkles },
   ];
 
   return (
-    <VStack as="main" gap={6} className="printable-area mx-auto max-w-6xl px-4 pb-14 font-sans">
+    <div className="printable-area max-w-6xl mx-auto space-y-6 pb-14 font-sans">
 
       {/* ── Patient Bar & Top Header Actions ─────────────────────────────── */}
-      <HStack gap={4} justify="between" vAlign="center" wrap="wrap" className="border-b border-border pb-4 no-print">
-        <HStack gap={3} vAlign="center" className="min-w-0">
-          <AstryxButton
-            variant="secondary"
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border no-print">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <Button
+            variant="outline"
             size="md"
-            icon={<ArrowLeft size={16} />}
-            label="Assessment reports"
+            icon={ArrowLeft}
             onClick={() => setViewMode('list')}
-          />
+            className="shrink-0 font-semibold text-foreground hover:bg-surface-hover min-h-[40px] text-sm"
+          >
+            All Reports
+          </Button>
 
-          <VStack gap={0} vAlign="center" className="h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/20 bg-accent/10 text-accent">
-            <User size={20} aria-hidden="true" />
-          </VStack>
-          <VStack gap={1} className="min-w-0 flex-1">
-            <HStack gap={2} vAlign="center" wrap="wrap" className="min-w-0">
-              <Heading
-                level={2}
-                maxLines={1}
-                title={patient.name || 'Patient Assessment Dossier'}
-                className="font-editorial max-w-sm text-xl tracking-tight text-foreground"
-              >
+          <div className="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-base shrink-0">
+            <User size={20} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
+              <h2 className="text-xl font-bold text-foreground truncate max-w-[360px]" title={patient.name || 'Patient Assessment Dossier'}>
                 {patient.name || 'Patient Assessment Dossier'}
-              </Heading>
+              </h2>
               {patient.patient_id && (
-                <Text type="code" className="shrink-0 rounded border border-border bg-card px-2 text-muted">{patient.patient_id}</Text>
+                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded border bg-surface border-border text-foreground-muted shrink-0">
+                  {patient.patient_id}
+                </span>
               )}
-            </HStack>
-            <Text type="supporting" color="secondary" maxLines={1}>
+            </div>
+            <p className="text-sm font-medium text-foreground-muted mt-0.5 truncate">
               {patient.age ? `${patient.age} yrs` : 'Age N/A'} {patient.sex ? `· ${formatSex(patient.sex)}` : ''} • {results.created_at ? `Evaluated on ${analysisDate}` : analysisDate}
-            </Text>
-          </VStack>
-        </HStack>
+            </p>
+          </div>
+        </div>
 
-        <HStack gap={2} wrap="wrap">
-          <AstryxButton
-            variant="secondary"
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            variant="outline"
             size="md"
-            icon={<Clock size={15} />}
-            label={`Past reports (${pastAnalyses.length})`}
+            icon={Clock}
             onClick={() => setHistoryModalOpen(true)}
-          />
+            className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/20 min-h-[40px] text-sm font-semibold"
+          >
+            Past Reports ({pastAnalyses.length})
+          </Button>
 
           {/* Consolidated Download / Export Dropdown */}
-          <VStack gap={0} className="relative" ref={downloadRef}>
-            <AstryxButton
-              variant="secondary"
+          <div className="relative" ref={downloadRef}>
+            <Button
+              variant="outline"
               size="md"
-              icon={<Download size={15} />}
-              endContent={<ChevronDown size={14} />}
-              isLoading={downloading}
-              label="Export report"
+              icon={Download}
+              loading={downloading}
               onClick={() => setDownloadMenuOpen(o => !o)}
-            />
+              className="min-h-[40px] text-sm font-semibold gap-1.5"
+            >
+              <span>Download / Export</span>
+              <ChevronDown size={14} className="text-foreground-muted" />
+            </Button>
 
             <AnimatePresence>
               {downloadMenuOpen && (
-                <MotionVStack
-                  gap={0.5}
-                  initial={reduced ? false : { opacity: 0, y: 6 }}
+                <Motion.div
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={reduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
-                  transition={{ duration: reduced ? 0 : 0.18, ease: EASE }}
-                  className="absolute right-0 z-50 mt-2 w-52 rounded-xl border border-border bg-card p-1.5 shadow-lg"
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.12 }}
+                  className="absolute right-0 mt-2 w-52 bg-surface border border-border rounded-xl shadow-lg p-1.5 z-50 text-xs font-sans space-y-0.5"
                 >
-                  <VStack
-                    as="button"
+                  <button
                     type="button"
-                    gap={0.5}
                     onClick={() => { setDownloadMenuOpen(false); handleDownloadPdf(); }}
-                    className="w-full rounded-lg px-3 py-2 text-left transition-colors duration-200 hover:bg-hover"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-foreground hover:bg-surface-hover font-semibold transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[38px]"
                   >
-                    <HStack gap={2} vAlign="center">
-                      <FileText size={15} className="shrink-0 text-accent" aria-hidden="true" />
-                      <Text type="supporting" weight="bold" color="primary">Download PDF report</Text>
-                    </HStack>
-                    <Text type="supporting" color="secondary">Full clinical document</Text>
-                  </VStack>
+                    <FileText size={15} className="text-indigo-500 shrink-0" />
+                    <div>
+                      <p className="font-bold">Download PDF Report</p>
+                      <p className="text-[10px] text-foreground-muted font-normal">Full clinical document</p>
+                    </div>
+                  </button>
 
-                  <VStack
-                    as="button"
+                  <button
                     type="button"
-                    gap={0.5}
                     onClick={() => { setDownloadMenuOpen(false); handleExportCsv(); }}
-                    className="w-full rounded-lg px-3 py-2 text-left transition-colors duration-200 hover:bg-hover"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-foreground hover:bg-surface-hover font-semibold transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[38px]"
                   >
-                    <HStack gap={2} vAlign="center">
-                      <Download size={15} className="shrink-0 text-success" aria-hidden="true" />
-                      <Text type="supporting" weight="bold" color="primary">Export CSV data</Text>
-                    </HStack>
-                    <Text type="supporting" color="secondary">Raw diagnostic metrics</Text>
-                  </VStack>
+                    <Download size={15} className="text-emerald-500 shrink-0" />
+                    <div>
+                      <p className="font-bold">Export CSV Dataset</p>
+                      <p className="text-[10px] text-foreground-muted font-normal">Raw diagnostic metrics</p>
+                    </div>
+                  </button>
 
-                  <Divider />
+                  <div className="my-1 border-t border-border" />
 
-                  <VStack
-                    as="button"
+                  <button
                     type="button"
-                    gap={0}
                     onClick={() => { setDownloadMenuOpen(false); handlePrint(); }}
-                    className="w-full rounded-lg px-3 py-2 text-left transition-colors duration-200 hover:bg-hover"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-foreground hover:bg-surface-hover font-semibold transition-colors text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[38px]"
                   >
-                    <HStack gap={2} vAlign="center">
-                      <Printer size={15} className="shrink-0 text-muted" aria-hidden="true" />
-                      <Text type="supporting" weight="bold" color="primary">Print report</Text>
-                    </HStack>
-                  </VStack>
-                </MotionVStack>
+                    <Printer size={15} className="text-foreground-muted shrink-0" />
+                    <div>
+                      <p className="font-bold">Print Dossier</p>
+                    </div>
+                  </button>
+                </Motion.div>
               )}
             </AnimatePresence>
-          </VStack>
+          </div>
 
-          <AstryxButton
-            variant="primary"
-            size="md"
-            icon={<Plus size={15} />}
-            label="New Assessment"
-            onClick={() => navigate('/analysis')}
-          />
-        </HStack>
-      </HStack>
+          <Button variant="primary" size="md" icon={Plus} onClick={() => navigate('/analysis')} className="min-h-[40px] text-sm font-semibold">
+            New Assessment
+          </Button>
+        </div>
+      </div>
 
       {/* ── Perspective Lens Switcher ────────────────────────────────────── */}
-      <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="rounded-xl border border-border bg-card p-4 no-print">
-        <HStack gap={3} vAlign="center">
-          <VStack gap={0} vAlign="center" className="h-9 w-9 items-center justify-center rounded-lg border border-accent/20 bg-accent/10 text-accent">
-            {lens === 'patient' ? <HeartHandshake size={18} aria-hidden="true" /> : <Stethoscope size={18} aria-hidden="true" />}
-          </VStack>
-          <VStack gap={0.5}>
-            <Text type="label" weight="semibold" className="font-mono uppercase tracking-wider text-muted">Perspective View</Text>
-            <Text type="supporting" weight="semibold" color="primary">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface border border-border shadow-xs no-print">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+            {lens === 'patient' ? <HeartHandshake size={18} /> : <Stethoscope size={18} />}
+          </div>
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted block">
+              Perspective View
+            </span>
+            <p className="text-xs font-semibold text-foreground">
               {lens === 'patient'
                 ? 'Patient & Family Lens — Compassionate, clear, non-alarmist guidance'
                 : 'Clinician Detailed Lens — Dense diagnostic telemetry, biomarkers & CDS anchors'}
-            </Text>
-          </VStack>
-        </HStack>
+            </p>
+          </div>
+        </div>
 
-        <AstryxSegmentedControl
-          value={lens}
-          onChange={setLens}
-          label="Perspective View Switcher"
-          size="sm"
-        >
-          <AstryxSegment value="patient" label="Patient & Family" icon={<HeartHandshake size={14} />} />
-          <AstryxSegment value="clinician" label="Clinician Workstation" icon={<Stethoscope size={14} />} />
-        </AstryxSegmentedControl>
-      </HStack>
+        <div className="inline-flex items-center p-1 rounded-xl bg-surface-secondary border border-border shrink-0 self-start sm:self-auto" role="group" aria-label="Perspective View Switcher">
+          <button
+            type="button"
+            aria-pressed={lens === 'patient'}
+            onClick={() => setLens('patient')}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              lens === 'patient'
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'text-foreground-muted hover:text-foreground hover:bg-surface'
+            }`}
+          >
+            <HeartHandshake size={14} />
+            <span>Patient & Family</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={lens === 'clinician'}
+            onClick={() => setLens('clinician')}
+            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              lens === 'clinician'
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'text-foreground-muted hover:text-foreground hover:bg-surface'
+            }`}
+          >
+            <Stethoscope size={14} />
+            <span>Clinician Workstation</span>
+          </button>
+        </div>
+      </div>
 
       {/* ── HERO SECTION: DUAL-LENS PRESENTATION ──────────────────────────── */}
       {lens === 'patient' ? (
-        <VStack as="section" gap={0} aria-label="Patient Cognitive Health Summary">
-          <AstryxCard padding={6} elevation="none" className="surface-luminous border border-border bg-card">
-          <VStack gap={6}>
-            <HStack gap={6} justify="between" vAlign="start" wrap="wrap" className="border-b border-border pb-6">
-              <VStack gap={3} className="flex-1">
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  {location.state?.fromAssessment && <CompletionMark />}
-                  <AstryxBadge variant="success" label="Cognitive Health Summary" icon={<ShieldCheck size={13} />} />
-                  {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
-                    <AstryxBadge variant="neutral" label={`${fusion.modality_agreement} consistency across tests`} />
-                  )}
-                </HStack>
+        <section
+          aria-label="Patient Cognitive Health Summary"
+          className="p-6 sm:p-8 rounded-2xl border bg-surface border-border shadow-xs space-y-6"
+        >
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-border">
+            <div className="space-y-3 flex-1">
+              <div className="flex items-center gap-2 flex-wrap">
+                {location.state?.fromAssessment && <CompletionMark />}
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1.5">
+                  <ShieldCheck size={13} /> Cognitive Health Summary
+                </span>
+                {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-surface-secondary text-foreground-muted border border-border">
+                    {fusion.modality_agreement} consistency across tests
+                  </span>
+                )}
+              </div>
 
-                <Heading level={1} className="font-editorial text-3xl leading-tight tracking-tight text-foreground sm:text-4xl">
-                  {simpleStage.simple}
-                </Heading>
+              <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+                {simpleStage.simple}
+              </h1>
 
-                <Text type="large" color="secondary" className="max-w-2xl leading-relaxed">
-                  {simpleStage.meaning}
-                </Text>
+              <p className="font-body text-base text-foreground-muted leading-relaxed max-w-2xl">
+                {simpleStage.meaning}
+              </p>
 
-                <HStack gap={2} vAlign="center" wrap="wrap" className="rounded-xl border border-accent/20 bg-accent/5 px-3 py-1.5">
-                  <Text type="supporting" weight="bold" color="accent">Recommended Next Step:</Text>
-                  <Text type="supporting" weight="semibold" color="primary">{actionableNextSteps[0]?.text || simpleStage.nextStep}</Text>
-                </HStack>
-              </VStack>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-bold">
+                <span>Recommended Next Step:</span>
+                <span className="text-foreground font-semibold">{simpleStage.nextStep}</span>
+              </div>
+            </div>
 
-              {/* Supportive Summary Stats */}
-              <HStack gap={3} wrap="wrap" className="shrink-0">
-                <VStack gap={1} vAlign="center" className="min-w-36 rounded-xl border border-border bg-canvas p-4 text-center">
-                  <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Evaluations Completed</Text>
-                  <Text type="display-1" className="font-mono text-2xl text-foreground">
-                    {modalityCoverage.filter((m) => m.present).length} / 5
-                  </Text>
-                  <Text type="supporting" color="secondary">Clinical Checks</Text>
-                </VStack>
+            {/* Supportive Summary Stats */}
+            <div className="flex sm:flex-col gap-3 shrink-0">
+              <div className="p-4 rounded-xl bg-surface-secondary border border-border text-center min-w-[140px]">
+                <span className="text-[11px] font-bold uppercase text-foreground-muted block mb-1">
+                  Evaluations Completed
+                </span>
+                <span className="text-2xl font-black font-mono text-foreground">
+                  {modalityCoverage.filter((m) => m.present).length} / 5
+                </span>
+                <span className="text-[10px] text-foreground-muted block mt-0.5">Clinical Checks</span>
+              </div>
 
-                <VStack gap={1} vAlign="center" className="min-w-36 rounded-xl border border-border bg-canvas p-4 text-center">
-                  <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Agreement Level</Text>
-                  <Text type="large" weight="bold" className="text-success">
-                    {fusion.modality_agreement || 'High'} Concordance
-                  </Text>
-                  <Text type="supporting" color="secondary">Multi-Test Harmony</Text>
-                </VStack>
-              </HStack>
-            </HStack>
+              <div className="p-4 rounded-xl bg-surface-secondary border border-border text-center min-w-[140px]">
+                <span className="text-[11px] font-bold uppercase text-foreground-muted block mb-1">
+                  Agreement Level
+                </span>
+                <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 block">
+                  {fusion.modality_agreement || 'High'} Concordance
+                </span>
+                <span className="text-[10px] text-foreground-muted block mt-0.5">Multi-Test Harmony</span>
+              </div>
+            </div>
+          </div>
 
-            {/* Reassurance Callout Box */}
-            <HStack gap={4} vAlign="start" className="rounded-2xl border border-success/20 bg-success/5 p-4 sm:p-5">
-              <ShieldCheck size={22} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-              <VStack gap={1.5}>
-                <Text type="body" weight="bold" color="primary">A Note on Understanding This Screening:</Text>
-                <Text type="body" color="secondary" className="leading-relaxed">
-                  Cognitive vitality fluctuates naturally with everyday factors including sleep depth, nutritional hydration, physical vitality, and temporary stress. This AI-assisted evaluation is designed to help you and your family partner effectively with your doctor to explore personalized wellness habits and early support.
-                </Text>
-              </VStack>
-            </HStack>
+          {/* Reassurance Callout Box */}
+          <div className="p-4 sm:p-5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-foreground flex items-start gap-3.5">
+            <ShieldCheck size={22} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+            <div className="text-xs sm:text-sm leading-relaxed space-y-1.5">
+              <p className="font-bold text-foreground">
+                A Note on Understanding This Screening:
+              </p>
+              <p className="text-foreground-muted leading-relaxed">
+                Cognitive vitality fluctuates naturally with everyday factors including sleep depth, nutritional hydration, physical vitality, and temporary stress. This AI-assisted evaluation is designed to help you and your family partner effectively with your doctor to explore personalized wellness habits and early support.
+              </p>
+            </div>
+          </div>
 
-            {/* Test Modality Completion Pills */}
-            <VStack gap={2}>
-              <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">
-                Evaluations included in this summary:
-              </Text>
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                {modalityCoverage.map((m) => {
-                  const simpleName = SIMPLE_MODALITY_NAMES[m.key]?.simple || m.label;
-                  return (
-                    <HStack
-                      as="span"
-                      key={m.key}
-                      gap={1.5}
-                      vAlign="center"
-                      title={`${m.label}: ${SIMPLE_MODALITY_NAMES[m.key]?.what || ''} — ${m.present ? 'Included' : 'Not completed'}`}
-                      className={`rounded-xl border px-3 py-1.5 transition-colors duration-200 ${
-                        m.present
-                          ? 'border-success/20 bg-success/10 text-success'
-                          : 'border-border bg-card text-muted'
-                      }`}
-                    >
-                      {m.present ? <CheckCircle size={13} className="text-success" aria-hidden="true" /> : <Square size={13} aria-hidden="true" />}
-                      <Text type="supporting" weight="semibold" as="span">
-                        {m.present ? `✓ ${simpleName}` : simpleName}
-                      </Text>
-                    </HStack>
-                  );
-                })}
-              </HStack>
-            </VStack>
-
-            {/* Sanitized error warnings if any module failed */}
-            <SanitizedErrorAlert
-              errors={analysisErrors}
-              retryingModality={retryingModality}
-              onRetry={handleRetryModality}
-              canRetry={canRetry}
-            />
-          </VStack>
-          </AstryxCard>
-        </VStack>
-      ) : (
-        /* ── HERO: CLINICIAN DETAILED LENS ── */
-        <VStack as="section" gap={0} aria-label="Clinician Diagnostic Telemetry">
-          <AstryxCard padding={6} elevation="none" className="surface-luminous border border-border bg-card">
-          <VStack gap={5}>
-            <HStack gap={5} justify="between" vAlign="center" wrap="wrap" className="border-b border-border pb-5">
-              <VStack gap={2}>
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  {location.state?.fromAssessment && <CompletionMark />}
-                  <AstryxBadge variant="teal" label="Clinical Decision Support (CDS)" icon={<Stethoscope size={12} />} />
-                  <AstryxBadge variant={astryxBadgeVariant(stageConf.badgeVariant)} label={stageConf.risk || riskLevel} />
-                </HStack>
-
-                <Heading level={1} className="font-editorial text-3xl leading-tight tracking-tight text-foreground sm:text-4xl">
-                  {stage}
-                </Heading>
-
-                <Text type="supporting" weight="semibold" color="secondary">
-                  Multimodal Fusion: {fusion.method || 'Hierarchical Weighted Consensus'} · Posterior score: {(Number(conf) || 0).toFixed(1)}% (Softmax, uncalibrated)
-                </Text>
-
-                <HStack gap={3} vAlign="center" wrap="wrap" className="pt-1">
-                  {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
-                    <HStack gap={2} vAlign="center">
-                      <Text type="supporting" weight="bold" color="primary">Concordance:</Text>
-                      <AstryxBadge
-                        variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : 'warning'}
-                        label={fusion.modality_agreement}
-                      />
-                      <AgreementMeter agreement={fusion.modality_agreement} />
-                    </HStack>
-                  )}
-                  {fusion.epistemic_uncertainty != null && (
-                    <Text type="code" color="secondary">σ² = {fusion.epistemic_uncertainty}</Text>
-                  )}
-                </HStack>
-              </VStack>
-
-              <HStack gap={5} vAlign="center" className="shrink-0 rounded-xl border border-border bg-canvas p-4">
-                <VStack gap={1} vAlign="center" className="px-3 text-center">
-                  <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Model Posterior</Text>
-                  <Text type="display-1" className="font-mono text-3xl text-accent">{(Number(conf) || 0).toFixed(1)}%</Text>
-                </VStack>
-                <Divider orientation="vertical" />
-                <VStack gap={1} vAlign="center" className="px-3 text-center">
-                  <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Risk Stratum</Text>
-                  <Text type="display-1" className={`font-mono text-3xl ${stageConf.risk === 'High Risk' ? 'text-danger' : 'text-success'}`}>
-                    {stageConf.score}/100
-                  </Text>
-                </VStack>
-              </HStack>
-            </HStack>
-
-            <VStack gap={2} className="pt-1">
-              <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">Clinical Interpretation Summary</Text>
-              <Text type="body" weight="medium" color="secondary" className="leading-relaxed">
-                {fusion.summary || `Multimodal Fusion: ${stage} with a reported score of ${(Number(conf) || 0).toFixed(1)}%. Integrated across available clinical modalities.`}
-              </Text>
-
-              <HStack gap={2} vAlign="center" wrap="wrap" className="mt-3">
-                {modalityCoverage.map((m) => (
-                  <HStack
-                    as="span"
+          {/* Test Modality Completion Pills */}
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-foreground-muted block mb-2">
+              Evaluations included in this summary:
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {modalityCoverage.map((m) => {
+                const simpleName = SIMPLE_MODALITY_NAMES[m.key]?.simple || m.label;
+                return (
+                  <span
                     key={m.key}
-                    gap={1}
-                    vAlign="center"
-                    className={`rounded-lg border px-2.5 py-1 ${
+                    title={`${m.label}: ${SIMPLE_MODALITY_NAMES[m.key]?.what || ''} — ${m.present ? 'Included' : 'Not completed'}`}
+                    className={`text-xs font-bold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 transition-colors ${
                       m.present
-                        ? 'border-success/20 bg-success/10 text-success'
-                        : 'border-border bg-card text-muted'
+                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                        : 'bg-surface text-foreground-muted border-border'
                     }`}
                   >
-                    {m.present ? <CheckCircle size={11} aria-hidden="true" /> : <Square size={11} aria-hidden="true" />}
-                    <Text type="supporting" weight="bold" as="span">{m.label}</Text>
-                  </HStack>
-                ))}
-              </HStack>
-            </VStack>
+                    {m.present ? <CheckCircle size={13} className="text-emerald-500" /> : <Square size={13} />}
+                    {m.present ? `✓ ${simpleName}` : simpleName}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
 
-            {/* Sanitized error warnings */}
-            <SanitizedErrorAlert
-              errors={analysisErrors}
-              retryingModality={retryingModality}
-              onRetry={handleRetryModality}
-              canRetry={canRetry}
-            />
-          </VStack>
-          </AstryxCard>
-        </VStack>
+          {/* Sanitized error warnings if any module failed */}
+          <SanitizedErrorAlert
+            errors={analysisErrors}
+            retryingModality={retryingModality}
+            onRetry={handleRetryModality}
+            canRetry={canRetry}
+          />
+        </section>
+      ) : (
+        /* ── HERO: CLINICIAN DETAILED LENS ── */
+        <section
+          aria-label="Clinician Diagnostic Telemetry"
+          className="p-6 sm:p-8 rounded-2xl border bg-surface border-border shadow-xs space-y-5"
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-border pb-5">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                {location.state?.fromAssessment && <CompletionMark />}
+                <span className="text-xs font-bold uppercase tracking-wider text-indigo-500 bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20 flex items-center gap-1">
+                  <Stethoscope size={12} /> Clinical Decision Support (CDS)
+                </span>
+                <Badge variant={stageConf.badgeVariant}>
+                  {stageConf.risk || riskLevel}
+                </Badge>
+              </div>
+
+              <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
+                {stage}
+              </h1>
+
+              <p className="text-sm font-semibold text-foreground-muted">
+                Multimodal Fusion: {fusion.method || 'Hierarchical Weighted Consensus'} · Posterior score: {(Number(conf) || 0).toFixed(1)}% (Softmax, uncalibrated)
+              </p>
+
+              <div className="flex items-center gap-3 pt-1">
+                {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-foreground">Concordance:</span>
+                    <Badge variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : 'warning'}>
+                      {fusion.modality_agreement}
+                    </Badge>
+                    <AgreementMeter agreement={fusion.modality_agreement} />
+                  </div>
+                )}
+                {fusion.epistemic_uncertainty != null && (
+                  <span className="text-xs font-mono font-medium text-foreground-muted">
+                    σ² = {fusion.epistemic_uncertainty}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-5 bg-background/50 p-4 rounded-xl border border-border shrink-0">
+              <div className="text-center px-3">
+                <span className="text-xs font-bold uppercase text-foreground-muted block">Model Posterior</span>
+                <span className="text-3xl font-black font-mono text-indigo-500">
+                  {(Number(conf) || 0).toFixed(1)}%
+                </span>
+              </div>
+              <div className="h-12 w-px bg-border" />
+              <div className="text-center px-3">
+                <span className="text-xs font-bold uppercase text-foreground-muted block">Risk Stratum</span>
+                <span className={`text-3xl font-black font-mono ${stageConf.risk === 'High Risk' ? 'text-rose-500' : 'text-emerald-500'}`}>
+                  {stageConf.score}/100
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-1">
+            <h3 className="text-xs font-extrabold text-foreground uppercase tracking-wider mb-2">
+              Clinical Interpretation Summary
+            </h3>
+            <p className="text-sm font-medium text-foreground-muted leading-relaxed">
+              {fusion.summary || `Multimodal Fusion: ${stage} with a reported score of ${(Number(conf) || 0).toFixed(1)}%. Integrated across available clinical modalities.`}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              {modalityCoverage.map((m) => (
+                <span
+                  key={m.key}
+                  className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1 ${
+                    m.present
+                      ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+                      : 'bg-surface text-foreground-muted border-border'
+                  }`}
+                >
+                  {m.present ? <CheckCircle size={11} /> : <Square size={11} />}
+                  {m.label}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Sanitized error warnings */}
+          <SanitizedErrorAlert
+            errors={analysisErrors}
+            retryingModality={retryingModality}
+            onRetry={handleRetryModality}
+            canRetry={canRetry}
+          />
+        </section>
       )}
 
       {/* ── Main Tabbed Diagnostic Workstation ────────────────────────────── */}
-      <AstryxCard padding={0} elevation="none" className="surface-luminous overflow-hidden border border-border bg-card">
-        <VStack gap={0}>
-          <VStack gap={0} className="border-b border-border bg-canvas px-5 pt-3 no-print">
-            <AstryxTabList
-              value={activeTab}
-              onChange={setActiveTab}
-              role="tablist"
-              aria-label="Diagnostic report sections"
-              hasDivider
-              size="md"
-            >
-              {TABS.map((tab) => (
-                <AstryxTab key={tab.id} value={tab.id} label={tab.label} panelId="report-panel" icon={<tab.icon size={15} />} />
-              ))}
-            </AstryxTabList>
-          </VStack>
+      <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
+        <div className="px-5 pt-3 border-b border-border bg-background/50 no-print">
+          <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="underline" />
+        </div>
 
-          <VStack gap={0} id="report-panel" role="tabpanel" className="p-6">
+        <div className="p-6">
           <ErrorBoundary title="Diagnostic Section Error">
             <Suspense fallback={<PanelLoader />}>
 
               {/* ── Summary Tab (Dual-Lens aware) ───────────────────────── */}
               {activeTab === 'summary' && (
                 lens === 'patient' ? (
-                  <MotionVStack gap={8} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }} className="font-sans">
-                    {/* 1. At-A-Glance Assessment Highlights */}
-                    <VStack as="section" gap={4} aria-label="What we looked at">
-                      <HStack gap={3} justify="between" vAlign="center">
-                        <VStack gap={0.5}>
-                          <Heading level={3} className="font-editorial text-lg text-foreground">What We Evaluated</Heading>
-                          <Text type="supporting" color="secondary">Everyday breakdown of the completed checks</Text>
-                        </VStack>
-                        <AstryxBadge variant="success" label={`${modalityCoverage.filter((m) => m.present).length} Checks Completed`} />
-                      </HStack>
+                  <div className="space-y-8 font-sans">
+                    {/* 1. At-A-Glance Assessment Highlights (4 friendly cards) */}
+                    <section aria-label="What we looked at">
+                      <div className="flex items-center justify-between mb-4">
+                        <div>
+                          <h3 className="font-heading text-lg font-bold text-foreground">
+                            What We Evaluated
+                          </h3>
+                          <p className="text-xs font-medium text-foreground-muted mt-0.5">
+                            Everyday breakdown of the completed checks
+                          </p>
+                        </div>
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+                          {modalityCoverage.filter((m) => m.present).length} Checks Completed
+                        </span>
+                      </div>
 
-                      <Grid columns={{ minWidth: 320, max: 2 }} gap={4}>
-                        {[
-                          {
-                            icon: Sparkles,
-                            tone: 'text-warning bg-warning/10',
-                            title: 'Memory & Recall Exercises',
-                            detail: '15 guided recall & orientation questions',
-                            body: hasCog
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* Card 1: Memory */}
+                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
+                              <Sparkles size={18} />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-bold text-foreground">Memory & Recall Exercises</h4>
+                              <p className="text-[11px] text-foreground-muted font-medium">15 guided recall & orientation questions</p>
+                            </div>
+                          </div>
+                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                            {hasCog
                               ? `Completed ${cogAnswered} items. Patterns show how you remember short lists and track time. Mild variation was observed, while general orientation remains strong.`
-                              : 'Memory screening questionnaire was not completed for this session.',
-                          },
-                          {
-                            icon: HeartPulse,
-                            tone: 'text-info bg-info/10',
-                            title: 'Voice Acoustics & Speech Flow',
-                            detail: 'Vocal rhythm, hesitation, and expression',
-                            body: transcriptWords > 0
+                              : 'Memory screening questionnaire was not completed for this session.'}
+                          </p>
+                        </div>
+
+                        {/* Card 2: Voice & Speech */}
+                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
+                              <HeartPulse size={18} />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-bold text-foreground">Voice Acoustics & Speech Flow</h4>
+                              <p className="text-[11px] text-foreground-muted font-medium">Vocal rhythm, hesitation, and expression</p>
+                            </div>
+                          </div>
+                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                            {transcriptWords > 0
                               ? `Analyzed ${transcriptWords} words spoken. Natural voice tempo, clarity, and phrasing were measured. Language patterns were coherent and communicative.`
-                              : (sentiment.clinical_summary || 'Voice recording was evaluated for vocal pause cadence and clarity.'),
-                          },
-                          {
-                            icon: Brain,
-                            tone: 'text-accent bg-accent/10',
-                            title: 'Brain Scan Review (MRI)',
-                            detail: 'High-resolution structural imaging',
-                            body: mri.stage
+                              : (sentiment.clinical_summary || 'Voice recording was evaluated for vocal pause cadence and clarity.')}
+                          </p>
+                        </div>
+
+                        {/* Card 3: Brain Scan */}
+                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
+                              <Brain size={18} />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-bold text-foreground">Brain Scan Review (MRI)</h4>
+                              <p className="text-[11px] text-foreground-muted font-medium">High-resolution structural imaging</p>
+                            </div>
+                          </div>
+                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                            {mri.stage
                               ? `Brain scan reviewed for memory centers like the temporal lobe. Deep learning analysis noted patterns corresponding to ${mri.stage}.`
-                              : 'No brain MRI scan was uploaded for this assessment session.',
-                          },
-                          {
-                            icon: ShieldCheck,
-                            tone: 'text-success bg-success/10',
-                            title: 'Health & Cardiovascular Profile',
-                            detail: 'Sleep, blood pressure, and family factors',
-                            body: risk.overall_risk_score != null
+                              : 'No brain MRI scan was uploaded for this assessment session.'}
+                          </p>
+                        </div>
+
+                        {/* Card 4: Health & Lifestyle */}
+                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
+                              <ShieldCheck size={18} />
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-bold text-foreground">Health & Cardiovascular Profile</h4>
+                              <p className="text-[11px] text-foreground-muted font-medium">Sleep, blood pressure, and family factors</p>
+                            </div>
+                          </div>
+                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                            {risk.overall_risk_score != null
                               ? `Scored ${risk.factors_assessed || 18} lifestyle indicators. Modifiable factors such as blood pressure regulation, deep sleep, and routine physical activity support long-term brain resilience.`
-                              : 'Health risk questionnaire not provided.',
-                          },
-                        ].map(({ icon: Icon, tone, title, detail, body }) => (
-                          <VStack key={title} gap={3} className="rounded-2xl border border-border bg-card p-5 transition-colors duration-200 hover:border-border-strong">
-                            <HStack gap={3} vAlign="center">
-                              <VStack gap={0} vAlign="center" className={`h-9 w-9 shrink-0 items-center justify-center rounded-xl ${tone}`}>
-                                <Icon size={18} aria-hidden="true" />
-                              </VStack>
-                              <VStack gap={0.5}>
-                                <Text type="body" weight="bold" color="primary">{title}</Text>
-                                <Text type="supporting" color="secondary">{detail}</Text>
-                              </VStack>
-                            </HStack>
-                            <Text type="supporting" color="secondary" className="leading-relaxed">{body}</Text>
-                          </VStack>
-                        ))}
-                      </Grid>
-                    </VStack>
+                              : 'Health risk questionnaire not provided.'}
+                          </p>
+                        </div>
+                      </div>
+                    </section>
 
                     {/* 2. Interactive "Questions to Ask Your Doctor" Checklist */}
-                    <VStack as="section" gap={4} aria-label="Questions for Your Doctor" className="rounded-2xl border border-accent/20 bg-accent/5 p-5 sm:p-6">
-                      <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
-                        <HStack gap={3} vAlign="center">
-                          <VStack gap={0} vAlign="center" className="h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-                            <ListChecks size={18} aria-hidden="true" />
-                          </VStack>
-                          <VStack gap={0.5}>
-                            <Heading level={3} className="font-editorial text-base text-foreground">
+                    <section aria-label="Questions for Your Doctor" className="p-5 sm:p-6 rounded-2xl border border-primary/20 bg-primary/5 space-y-4 shadow-xs">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 font-bold">
+                            <ListChecks size={18} />
+                          </div>
+                          <div>
+                            <h3 className="font-heading text-base font-bold text-foreground">
                               Questions to Ask Your Neurologist or Physician
-                            </Heading>
-                            <Text type="supporting" color="secondary">
+                            </h3>
+                            <p className="text-xs text-foreground-muted">
                               Check off questions as you prepare for your next clinic appointment.
-                            </Text>
-                          </VStack>
-                        </HStack>
+                            </p>
+                          </div>
+                        </div>
 
-                        <AstryxButton
-                          variant="secondary"
+                        <Button
+                          variant="outline"
                           size="sm"
-                          icon={<Printer size={15} />}
-                          label="Print Checklist for My Visit"
+                          icon={Printer}
                           onClick={handlePrintDoctorQuestions}
-                          className="shrink-0"
-                        />
-                      </HStack>
+                          className="shrink-0 bg-surface text-primary border-primary/30 hover:bg-primary/10 font-bold min-h-[36px]"
+                        >
+                          Print Checklist for My Visit
+                        </Button>
+                      </div>
 
-                      <VStack gap={2} className="pt-1">
+                      <div className="space-y-2 pt-1">
                         {DOCTOR_QUESTIONS.map((q) => {
                           const isChecked = !!checkedQuestions[q.id];
                           return (
-                            <HStack
-                              as="button"
-                              type="button"
+                            <div
                               key={q.id}
-                              gap={3}
-                              vAlign="start"
                               onClick={() => toggleQuestion(q.id)}
-                              aria-pressed={isChecked}
-                              aria-label={isChecked ? 'Uncheck question' : 'Check question'}
-                              className={`w-full rounded-xl border p-3.5 text-left transition-colors duration-200 select-none ${
+                              className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer select-none ${
                                 isChecked
-                                  ? 'border-success/30 bg-success/10 text-foreground'
-                                  : 'border-border bg-card text-foreground hover:border-accent/40'
+                                  ? 'bg-emerald-500/10 border-emerald-500/30 text-foreground'
+                                  : 'bg-surface border-border text-foreground hover:border-primary/40'
                               }`}
                             >
-                              {isChecked ? <CheckSquare size={18} className="mt-0.5 shrink-0 text-success" aria-hidden="true" /> : <Square size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />}
-                              <VStack gap={0} className="flex-1">
-                                <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-accent">[{q.category}]</Text>
-                                <Text type="body" color={isChecked ? 'secondary' : 'primary'} hasStrikethrough={isChecked} className="leading-relaxed">{q.text}</Text>
-                              </VStack>
-                            </HStack>
+                              <button
+                                type="button"
+                                className="mt-0.5 text-primary focus:outline-none"
+                                aria-label={isChecked ? `Uncheck question` : `Check question`}
+                              >
+                                {isChecked ? <CheckSquare size={18} className="text-emerald-500" /> : <Square size={18} />}
+                              </button>
+                              <div className="flex-1 text-xs sm:text-sm leading-relaxed">
+                                <span className="font-bold text-primary mr-1.5 text-[11px] uppercase tracking-wider">[{q.category}]</span>
+                                <span className={isChecked ? 'line-through text-foreground-muted' : 'font-medium text-foreground'}>
+                                  {q.text}
+                                </span>
+                              </div>
+                            </div>
                           );
                         })}
-                      </VStack>
+                      </div>
 
                       {/* Family Notes Box */}
-                      <VStack gap={1.5} className="pt-2">
-                        <Text as="label" htmlFor="doctor-notes" type="supporting" weight="bold" color="primary">
+                      <div className="pt-2">
+                        <label className="text-xs font-bold text-foreground block mb-1.5">
                           Personal Notes to Bring to the Doctor:
-                        </Text>
+                        </label>
                         <textarea
-                          id="doctor-notes"
-                          rows={3}
                           value={doctorNotes}
                           onChange={(e) => setDoctorNotes(e.target.value)}
                           placeholder="Write any symptoms, medication changes, or specific questions you want to discuss with the doctor..."
-                          className="w-full rounded-xl border border-border bg-card p-3 text-sm font-medium text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
+                          className="w-full p-3 rounded-xl border border-border bg-surface text-xs font-medium text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-primary min-h-[70px]"
                         />
-                      </VStack>
-                    </VStack>
+                      </div>
+                    </section>
 
                     {/* 3. Daily Living & Brain Health Habits */}
-                    <VStack as="section" gap={3} aria-label="Everyday Brain Health Guide">
-                      <Heading level={3} className="font-editorial text-lg text-foreground">
+                    <section aria-label="Everyday Brain Health Guide">
+                      <h3 className="font-heading text-lg font-bold text-foreground mb-3">
                         Supportive Habits for Daily Living & Brain Health
-                      </Heading>
-                      <Grid columns={{ minWidth: 240, max: 3 }} gap={4}>
-                        {[
-                          {
-                            n: '1',
-                            tone: 'text-success bg-success/10',
-                            title: 'Routine & Memory Anchors',
-                            body: 'Keep everyday items (keys, glasses, phones) in designated trays. Use a visible wall calendar or phone reminders for appointments and medications.',
-                          },
-                          {
-                            n: '2',
-                            tone: 'text-accent bg-accent/10',
-                            title: 'Nutrition & Gentle Exercise',
-                            body: 'The MIND and Mediterranean diets (berries, leafy greens, olive oil, fish) nourish brain cells. A daily 20–30 minute brisk walk supports cerebral blood flow.',
-                          },
-                          {
-                            n: '3',
-                            tone: 'text-info bg-info/10',
-                            title: 'Social & Mental Vitality',
-                            body: 'Engage in conversational storytelling, music, reading, or puzzles. Regular social interaction strengthens cognitive reserve and elevates mood.',
-                          },
-                        ].map(({ n, tone, title, body }) => (
-                          <VStack key={n} gap={2} className="rounded-2xl border border-border bg-card p-5">
-                            <VStack gap={0} vAlign="center" className={`h-8 w-8 items-center justify-center rounded-lg ${tone}`}>
-                              <Text type="body" weight="bold" color="accent">{n}</Text>
-                            </VStack>
-                            <Text type="body" weight="bold" color="primary">{title}</Text>
-                            <Text type="supporting" color="secondary" className="leading-relaxed">{body}</Text>
-                          </VStack>
-                        ))}
-                      </Grid>
-                    </VStack>
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div className="p-5 rounded-2xl border border-border bg-surface space-y-2 shadow-xs">
+                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-sm">
+                            1
+                          </div>
+                          <h4 className="text-sm font-bold text-foreground">Routine & Memory Anchors</h4>
+                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                            Keep everyday items (keys, glasses, phones) in designated trays. Use a visible wall calendar or phone reminders for appointments and medications.
+                          </p>
+                        </div>
+
+                        <div className="p-5 rounded-2xl border border-border bg-surface space-y-2 shadow-xs">
+                          <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-sm">
+                            2
+                          </div>
+                          <h4 className="text-sm font-bold text-foreground">Nutrition & Gentle Exercise</h4>
+                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                            The MIND and Mediterranean diets (berries, leafy greens, olive oil, fish) nourish brain cells. A daily 20–30 minute brisk walk supports cerebral blood flow.
+                          </p>
+                        </div>
+
+                        <div className="p-5 rounded-2xl border border-border bg-surface space-y-2 shadow-xs">
+                          <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center font-bold text-sm">
+                            3
+                          </div>
+                          <h4 className="text-sm font-bold text-foreground">Social & Mental Vitality</h4>
+                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
+                            Engage in conversational storytelling, music, reading, or puzzles. Regular social interaction strengthens cognitive reserve and elevates mood.
+                          </p>
+                        </div>
+                      </div>
+                    </section>
 
                     {/* 4. Empathetic Guide to Medical Terms */}
-                    <VStack as="section" gap={4} aria-label="Medical Terms Explained">
-                      <VStack gap={4} className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-                        <HStack gap={2} vAlign="center">
-                          <BookOpen size={16} className="text-accent" aria-hidden="true" />
-                          <Heading level={3} className="font-editorial text-sm uppercase tracking-wider text-foreground">
+                    <section aria-label="Medical Terms Explained">
+                      <div className="p-5 sm:p-6 rounded-2xl border border-border bg-surface space-y-3.5 shadow-xs">
+                        <div className="flex items-center gap-2">
+                          <BookOpen size={16} className="text-primary" />
+                          <h3 className="font-heading text-sm font-bold text-foreground uppercase tracking-wider">
                             Understanding Common Terms in This Report
-                          </Heading>
-                        </HStack>
-                        <Grid columns={{ minWidth: 280, max: 2 }} gap={3} className="pt-1">
+                          </h3>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                           {GLOSSARY_TERMS.map((g) => (
-                            <VStack key={g.term} gap={1} className="rounded-xl border border-border bg-canvas p-3.5">
-                              <Text type="body" weight="bold" color="primary">{g.term}</Text>
-                              <Text type="supporting" color="secondary" className="leading-relaxed">{g.simple}</Text>
-                            </VStack>
+                            <div key={g.term} className="p-3.5 rounded-xl bg-surface-secondary border border-border/80 space-y-1">
+                              <span className="text-xs font-bold text-foreground block">{g.term}</span>
+                              <p className="text-[11px] text-foreground-muted leading-relaxed font-medium">
+                                {g.simple}
+                              </p>
+                            </div>
                           ))}
-                        </Grid>
-                      </VStack>
-                    </VStack>
-                  </MotionVStack>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
                 ) : (
                   /* ── CLINICIAN DETAILED SUMMARY VIEW ── */
-                  <MotionVStack gap={6} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}>
-                    {/* 1. Evidence storyboard */}
-                    <VStack as="section" gap={3} aria-label="Evidence storyboard">
-                      <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
-                        <VStack gap={0.5}>
-                          <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">Evidence storyboard</Text>
-                          <Text type="body" color="secondary">Modality evidence, interpretation, and decision-support context in one review flow.</Text>
-                        </VStack>
-                        <AstryxBadge variant="neutral" label={`Model confidence ${conf.toFixed(1)}% (uncalibrated)`} />
-                      </HStack>
+                  <div className="space-y-6">
 
-                      <VStack gap={3}>
-                        {evidenceSummaryRows.map((row, idx) => {
-                          const statusVariant = row.status === 'High Risk' || row.status === 'Error'
-                            ? 'danger'
-                            : row.status === 'Mild Risk'
-                              ? 'warning'
-                              : row.status === 'Normal'
-                                ? 'success'
-                                : 'neutral';
-                          const iconMap = { 'Brain MRI': Brain, 'Cognitive': Activity, 'Speech': Mic, 'Health risks': HeartPulse, 'Lifestyle': Sparkles };
-                          const Icon = iconMap[row.modality] || FileText;
-                          return (
-                            <ResultSection key={`${row.modality}-${idx}`} icon={Icon} title={row.modality} color={statusVariant === 'danger' ? 'text-danger' : statusVariant === 'warning' ? 'text-warning' : statusVariant === 'success' ? 'text-success' : 'text-accent'} defaultOpen={idx < 2}>
-                              <VStack gap={3}>
-                                <HStack gap={2} justify="between" vAlign="start" wrap="wrap">
-                                  <VStack gap={1} className="min-w-0 flex-1">
-                                    <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Finding</Text>
-                                    <Text type="body" weight="semibold" color="primary">{String(row.finding ?? '')}</Text>
-                                  </VStack>
-                                  <AstryxBadge variant={astryxBadgeVariant(statusVariant)} label={String(row.status ?? '')} />
-                                </HStack>
-                                <VStack gap={1}>
-                                  <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Clinical interpretation</Text>
-                                  <Text type="body" color="secondary" className="leading-relaxed">{String(row.interpretation ?? '')}</Text>
-                                </VStack>
-                                <HStack gap={2} wrap="wrap">
-                                  <AstryxBadge variant="neutral" label="Decision support, not diagnosis" />
-                                  {row.status === 'Not run' && <AstryxBadge variant="warning" label="Missing modality" />}
-                                </HStack>
-                              </VStack>
-                            </ResultSection>
-                          );
-                        })}
-                      </VStack>
-                    </VStack>
+                    {/* 1. What we found — all test results in one simple table */}
+                    <section aria-label="What we found">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
+                          What we found
+                        </h3>
+                        <span className="text-sm font-semibold text-foreground-muted">All test results in one place</span>
+                      </div>
+
+                      <div className="overflow-x-auto rounded-xl border border-border">
+                        <table className="w-full text-left text-[15px] border-collapse select-text">
+                          <thead className="bg-background/50 border-b border-border text-foreground-muted text-[15px] font-bold uppercase tracking-wider">
+                            <tr>
+                              <th scope="col" className="py-3.5 px-4 w-1/4">Test</th>
+                              <th scope="col" className="py-3.5 px-4 w-1/3">What we saw</th>
+                              <th scope="col" className="py-3.5 px-4">What it means</th>
+                              <th scope="col" className="py-3.5 px-4 w-32 text-right">Result</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-border font-medium">
+                            {evidenceSummaryRows.map((row, idx) => (
+                              <tr key={idx} className="hover:bg-surface-hover transition-colors">
+                                <td className="py-3.5 px-4 font-bold text-foreground text-[15px]">
+                                  {row.modality}
+                                </td>
+                                <td className="py-3.5 px-4 font-mono text-[15px] text-foreground font-semibold">
+                                  {row.finding}
+                                </td>
+                                <td className="py-3.5 px-4 text-foreground-muted text-[15px] font-medium leading-relaxed">
+                                  {row.interpretation}
+                                </td>
+                                <td className="py-3.5 px-4 text-right">
+                                  <Badge variant={row.status === 'High Risk' || row.status === 'Error' ? 'danger' : row.status === 'Mild Risk' ? 'warning' : row.status === 'Normal' ? 'success' : 'neutral'}>
+                                    {row.status}
+                                  </Badge>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
 
                     {/* 2. How the answer was made (fusion contributions) */}
                     {(fusion.method || (fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0)) && (
-                      <VStack as="section" gap={3} aria-label="How the answer was made">
-                        <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">How the answer was made</Text>
-                        <VStack gap={3} className="rounded-xl border border-border bg-canvas p-4">
-                          <HStack gap={2} vAlign="center" wrap="wrap">
+                      <section aria-label="How the answer was made">
+                        <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider mb-3">
+                          How the answer was made
+                        </h3>
+                        <div className="p-4 rounded-xl border border-border bg-background/50 space-y-3">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
                             {fusion.method && (
-                              <AstryxBadge
-                                variant="teal"
-                                label={`Combined ${(fusion.active_modalities || []).length || 'several'} tests`}
-                                className="capitalize"
-                              />
+                              <span
+                                title={fusion.method}
+                                className="font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
+                              >
+                                Combined {(fusion.active_modalities || []).length || 'several'} tests
+                              </span>
                             )}
                             {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
-                              <HStack gap={2} vAlign="center">
-                                <AstryxBadge
-                                  variant={astryxBadgeVariant(
-                                    fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High'
-                                      ? 'success'
-                                      : fusion.modality_agreement === 'Moderate'
-                                        ? 'warning'
-                                        : 'danger'
-                                  )}
-                                  label={`Tests agree: ${fusion.modality_agreement}`}
-                                />
+                              <div className="flex items-center gap-2">
+                                <Badge variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : fusion.modality_agreement === 'Moderate' ? 'warning' : 'danger'}>
+                                  Tests agree: {fusion.modality_agreement}
+                                </Badge>
                                 <AgreementMeter agreement={fusion.modality_agreement} />
-                              </HStack>
+                              </div>
                             )}
                             {fusion.epistemic_uncertainty != null && (
-                              <Text type="code" color="secondary">uncertainty σ² = {fusion.epistemic_uncertainty}</Text>
+                              <span className="font-mono text-foreground-muted">uncertainty σ² = {fusion.epistemic_uncertainty}</span>
                             )}
-                          </HStack>
+                          </div>
 
                           {fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0 && (
-                            <VStack gap={2}>
+                            <div className="space-y-2">
                               {Object.entries(fusion.modality_contributions)
                                 .sort((a, b) => b[1] - a[1])
                                 .map(([mod, pct]) => (
-                                  <VStack key={mod} gap={1}>
-                                    <HStack gap={2} justify="between" vAlign="center">
-                                      <Text type="supporting" weight="bold" color="primary" className="capitalize">{mod}</Text>
-                                      <Text type="code" weight="bold" color="accent">{Number(pct).toFixed(1)}%</Text>
-                                    </HStack>
-                                    <ProgressBar
-                                      value={Math.min(100, Number(pct) || 0)}
-                                      label={`${mod} fusion weight`}
-                                      isLabelHidden
-                                      variant={MODALITY_META[mod]?.variant || 'accent'}
-                                    />
-                                  </VStack>
+                                  <div key={mod} className="space-y-1">
+                                    <div className="flex items-center justify-between text-xs">
+                                      <span className="font-bold text-foreground capitalize">{mod}</span>
+                                      <span className="font-mono font-bold text-indigo-400">{Number(pct).toFixed(1)}%</span>
+                                    </div>
+                                    <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
+                                      <div className={`h-full rounded-full ${MODALITY_META[mod]?.color || 'bg-indigo-500'}`} style={{ width: `${Math.min(100, Number(pct) || 0)}%` }} />
+                                    </div>
+                                  </div>
                                 ))}
-                            </VStack>
+                            </div>
                           )}
 
-                          <HStack gap={1.5} vAlign="center" wrap="wrap">
+                          <div className="flex flex-wrap gap-1.5">
                             {(fusion.active_modalities || []).map((m) => (
-                              <AstryxBadge
-                                key={`a-${m}`}
-                                variant="success"
-                                label={`✓ ${m}`}
-                                className="capitalize"
-                              />
+                              <span key={`a-${m}`} className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize">
+                                ✓ {m}
+                              </span>
                             ))}
                             {(fusion.missing_modalities || []).map((m) => (
-                              <AstryxBadge
-                                key={`m-${m}`}
-                                variant="neutral"
-                                label={`○ ${m}: not done`}
-                                className="capitalize"
-                              />
+                              <span key={`m-${m}`} className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface text-foreground-muted border border-border capitalize">
+                                ○ {m}: not done
+                              </span>
                             ))}
-                          </HStack>
+                          </div>
 
                           {fusion.evidence_summary?.length > 0 && (
-                            <VStack as="ul" gap={1}>
+                            <ul className="space-y-1">
                               {fusion.evidence_summary.map((e, i) => (
-                                <HStack as="li" key={i} gap={1.5} vAlign="start">
-                                  <ChevronRight size={12} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
-                                  <Text type="supporting" color="secondary" weight="medium">{e}</Text>
-                                </HStack>
+                                <li key={i} className="flex items-start gap-1.5 text-xs text-foreground-muted font-medium">
+                                  <ChevronRight size={12} className="text-indigo-400 shrink-0 mt-0.5" /> {e}
+                                </li>
                               ))}
-                            </VStack>
+                            </ul>
                           )}
 
                           {fusion.uncertainty_factors?.length > 0 && (
-                            <HStack gap={2} vAlign="start" className="rounded-lg border border-warning/20 bg-warning/10 p-2.5">
-                              <AlertTriangle size={13} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-                              <Text type="supporting" color="secondary" weight="medium" className="leading-relaxed">
+                            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                              <AlertTriangle size={13} className="text-amber-500 shrink-0 mt-0.5" />
+                              <p className="text-[11px] text-foreground-muted font-medium leading-relaxed">
                                 {fusion.uncertainty_factors.join(' ')}
-                              </Text>
-                            </HStack>
+                              </p>
+                            </div>
                           )}
-                        </VStack>
-                      </VStack>
+                        </div>
+                      </section>
                     )}
 
                     {/* 3. What the person said (speech test) */}
                     {audioTx?.text && (
-                      <VStack as="section" gap={3} aria-label="What the person said">
-                        <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">What the person said</Text>
-                        <VStack gap={3} className="rounded-xl border border-border bg-canvas p-4">
-                          <Text type="body" weight="medium" color="primary" className="leading-relaxed">
+                      <section aria-label="What the person said">
+                        <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider mb-3">
+                          What the person said
+                        </h3>
+                        <div className="p-4 rounded-xl border border-border bg-background/50 space-y-2.5">
+                          <p className="text-sm text-foreground leading-relaxed font-medium">
                             “{audioTx.text.slice(0, 420)}{audioTx.text.length > 420 ? '…' : ''}”
-                          </Text>
-                          <HStack gap={1.5} vAlign="center" wrap="wrap">
-                            {audioTx.method && <AstryxBadge variant="neutral" label={audioTx.method} className="font-mono" />}
-                          </HStack>
-                        </VStack>
-                      </VStack>
+                          </p>
+                          <div className="flex flex-wrap gap-1.5 text-[11px] font-mono font-bold">
+                            {audioTx.method && <span className="px-2 py-0.5 rounded-md bg-surface text-foreground-muted border border-border">{audioTx.method}</span>}
+                          </div>
+                        </div>
+                      </section>
                     )}
 
                     {/* 4. What to do next — tap to tick off */}
-                    <VStack as="section" gap={3} aria-label="What to do next">
-                      <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">What to do next</Text>
-                      <VStack gap={2}>
+                    <section aria-label="What to do next">
+                      <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider mb-3">
+                        What to do next
+                      </h3>
+                      <div className="space-y-2">
                         {actionableNextSteps.map((step) => {
                           const isDone = !!checkedActions[step.id];
                           return (
-                            <HStack
-                              as="button"
-                              type="button"
+                            <div
                               key={step.id}
-                              gap={3}
-                              vAlign="start"
                               onClick={() => toggleAction(step.id)}
-                              aria-pressed={isDone}
-                              aria-label={isDone ? `Uncheck ${step.text}` : `Check ${step.text}`}
-                              className={`w-full rounded-xl border p-3.5 text-left transition-colors duration-200 select-none ${
+                              className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer select-none ${
                                 isDone
-                                  ? 'border-success/30 bg-success/5 text-muted'
-                                  : 'border-border bg-canvas text-foreground hover:border-accent/40'
+                                  ? 'bg-emerald-500/5 border-emerald-500/30 text-foreground-muted'
+                                  : 'bg-background/50 border-border text-foreground hover:border-indigo-500/40'
                               }`}
                             >
-                              {isDone ? <CheckSquare size={18} className="mt-0.5 shrink-0 text-success" aria-hidden="true" /> : <Square size={18} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />}
-                              <Text type="body" color={isDone ? 'secondary' : 'primary'} hasStrikethrough={isDone} className="flex-1 leading-relaxed">{step.text}</Text>
-                              <AstryxBadge
-                                variant={step.priority === 'High' ? 'error' : step.priority === 'Medium' ? 'warning' : 'neutral'}
-                                label={step.priority}
-                                className="shrink-0 font-mono"
-                              />
-                            </HStack>
+                              <button
+                                type="button"
+                                className="mt-0.5 text-indigo-400 hover:text-indigo-300 focus:outline-none"
+                                aria-label={isDone ? `Uncheck ${step.text}` : `Check ${step.text}`}
+                              >
+                                {isDone ? <CheckSquare size={18} className="text-emerald-400" /> : <Square size={18} />}
+                              </button>
+                              <div className="flex-1 text-sm leading-relaxed">
+                                <span className={isDone ? 'line-through text-foreground-muted' : 'font-medium'}>
+                                  {step.text}
+                                </span>
+                              </div>
+                              <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md ${
+                                step.priority === 'High' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-surface text-foreground-muted border border-border'
+                              }`}>
+                                {step.priority}
+                              </span>
+                            </div>
                           );
                         })}
-                      </VStack>
-                    </VStack>
+                      </div>
+                    </section>
 
-                  </MotionVStack>
+                  </div>
                 )
               )}
 
               {/* ── Test Details Tab (all 3 test groups in one place) ────── */}
               {activeTab === 'details' && (
-                <MotionVStack gap={8} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}>
+                <div className="space-y-8">
                   {Object.keys(mri).length > 0 && (
-                    <VStack gap={3}>
-                      <VStack gap={0.5}>
-                        <Text type="label" weight="bold" color="primary">1. Brain scan (MRI)</Text>
-                        <Text type="supporting" color="secondary">Photo of the brain showing shrinkage</Text>
-                      </VStack>
+                    <div className="space-y-3">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-foreground">1. Brain scan (MRI)</h3>
+                        <p className="text-xs text-foreground-muted font-medium">Photo of the brain showing shrinkage</p>
+                      </div>
                       <MRIResults mri={mri} />
-                    </VStack>
+                    </div>
                   )}
 
                   {Object.keys(cognitive).length > 0 && (
-                    <VStack gap={4}>
-                      <VStack gap={0.5}>
-                        <Text type="label" weight="bold" color="primary">2. Memory & speech tests</Text>
-                        <Text type="supporting" color="secondary">15 short questions + listening to how clearly the person speaks</Text>
-                      </VStack>
-                      <VStack gap={0}>
+                    <div className="space-y-4">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-foreground">2. Memory & speech tests</h3>
+                        <p className="text-xs text-foreground-muted font-medium">15 short questions + listening to how clearly the person speaks</p>
+                      </div>
+                      <div>
                         {(cognitive.impairment_level || cognitive.risk_label) && (
-                          <HStack gap={1.5} vAlign="center" wrap="wrap" className="mb-3">
+                          <div className="flex flex-wrap gap-1.5 mb-3">
                             {cognitive.impairment_level && cognitive.impairment_level !== 'Not Assessed' && (
-                              <AstryxBadge
-                                variant={cognitive.impairment_level === 'Normal' ? 'success' : cognitive.impairment_level === 'Mild' ? 'warning' : 'error'}
-                                label={`${cognitive.impairment_level} impairment`}
-                              />
+                              <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${cognitive.impairment_level === 'Normal' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : cognitive.impairment_level === 'Mild' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'}`}>
+                                {cognitive.impairment_level} impairment
+                              </span>
                             )}
                             {cognitive.risk_label && cognitive.risk_label !== 'Not Assessed' && (
-                              <AstryxBadge variant="neutral" label={cognitive.risk_label} />
+                              <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-surface text-foreground-muted border border-border">
+                                {cognitive.risk_label}
+                              </span>
                             )}
                             {cognitive.total_questions ? (
-                              <AstryxBadge
-                                variant="neutral"
-                                label={`${cognitive.questions_completed ?? cognitive.tests_completed ?? 0}/${cognitive.total_questions} questions answered`}
-                                className="font-mono"
-                              />
+                              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-surface text-foreground-muted border border-border">
+                                {cognitive.questions_completed ?? cognitive.tests_completed ?? 0}/{cognitive.total_questions} questions answered
+                              </span>
                             ) : null}
-                          </HStack>
+                          </div>
                         )}
                         <CognitiveResults cognitive={cognitive} />
-                      </VStack>
-                      <VStack gap={0}>
+                      </div>
+                      <div>
                         {audioTx && (audioTx.acoustic_features || audioTx.linguistic_biomarkers) ? (
-                          <Grid columns={{ minWidth: 240, max: 2 }} gap={2} className="mb-3">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                             {audioTx.acoustic_features && Object.keys(audioTx.acoustic_features).length > 0 && (
-                              <VStack gap={2} className="rounded-xl border border-border bg-background p-3.5">
-                                <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Sound measurements</Text>
+                              <div className="p-3.5 rounded-xl bg-background border border-border/80 space-y-2">
+                                <span className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider block">Sound measurements</span>
                                 {Object.entries(audioTx.acoustic_features).slice(0, 8).map(([k, v]) => (
-                                  <HStack key={k} gap={2} justify="between" vAlign="center">
-                                    <Text type="supporting" color="secondary" maxLines={1}>{k.replace(/_/g, ' ')}</Text>
-                                    <Text type="code" weight="bold" color="primary" className="shrink-0">{typeof v === 'number' ? v.toFixed(2) : String(v)}</Text>
-                                  </HStack>
+                                  <div key={k} className="flex items-center justify-between text-xs gap-2">
+                                    <span className="font-medium text-foreground-muted truncate">{k.replace(/_/g, ' ')}</span>
+                                    <span className="font-mono font-bold text-foreground shrink-0">{typeof v === 'number' ? v.toFixed(2) : String(v)}</span>
+                                  </div>
                                 ))}
-                              </VStack>
+                              </div>
                             )}
                             {audioTx.linguistic_biomarkers && Object.keys(audioTx.linguistic_biomarkers).length > 0 && (
-                              <VStack gap={2} className="rounded-xl border border-border bg-background p-3.5">
-                                <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-muted">Word-use measurements</Text>
+                              <div className="p-3.5 rounded-xl bg-background border border-border/80 space-y-2">
+                                <span className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider block">Word-use measurements</span>
                                 {Object.entries(audioTx.linguistic_biomarkers)
                                   .filter(([, v]) => v == null || ['string', 'number', 'boolean'].includes(typeof v))
                                   .slice(0, 8).map(([k, v]) => (
-                                    <HStack key={k} gap={2} justify="between" vAlign="center">
-                                      <Text type="supporting" color="secondary" maxLines={1}>{k.replace(/_/g, ' ')}</Text>
-                                      <Text type="code" weight="bold" color="primary" className="shrink-0">{typeof v === 'number' ? v.toFixed(2) : String(v).slice(0, 40)}</Text>
-                                    </HStack>
-                                  ))}
-                              </VStack>
+                                  <div key={k} className="flex items-center justify-between text-xs gap-2">
+                                    <span className="font-medium text-foreground-muted truncate">{k.replace(/_/g, ' ')}</span>
+                                    <span className="font-mono font-bold text-foreground shrink-0">{typeof v === 'number' ? v.toFixed(2) : String(v).slice(0, 40)}</span>
+                                  </div>
+                                ))}
+                              </div>
                             )}
-                          </Grid>
+                          </div>
                         ) : null}
                         <SpeechResults sentiment={sentiment} transcription={audioTx} />
-                      </VStack>
-                    </VStack>
+                      </div>
+                    </div>
                   )}
 
                   {Object.keys(risk).length > 0 && (
-                    <VStack gap={3}>
-                      <VStack gap={0.5}>
-                        <Text type="label" weight="bold" color="primary">3. Health risks</Text>
-                        <Text type="supporting" color="secondary">Blood pressure, sleep, lifestyle and family factors (18 checks)</Text>
-                      </VStack>
+                    <div className="space-y-3">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-foreground">3. Health risks</h3>
+                        <p className="text-xs text-foreground-muted font-medium">Blood pressure, sleep, lifestyle and family factors (18 checks)</p>
+                      </div>
                       <RiskResults risk={risk} />
                       {(risk.category_scores && Object.keys(risk.category_scores).length > 0) || risk.modifiable_risk != null ? (
-                        <VStack gap={3} className="rounded-xl border border-border bg-canvas p-4">
-                          <Text type="label" weight="bold" className="font-mono uppercase tracking-wider text-foreground">Risk breakdown</Text>
+                        <div className="p-4 rounded-xl border border-border bg-background/50 space-y-3">
+                          <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">Risk breakdown</h4>
                           {risk.category_scores && Object.keys(risk.category_scores).length > 0 && (
-                            <VStack gap={2}>
+                            <div className="space-y-2">
                               {Object.entries(risk.category_scores)
                                 .sort((a, b) => b[1] - a[1])
                                 .map(([cat, score]) => (
-                                  <VStack key={cat} gap={1}>
-                                    <HStack gap={2} justify="between" vAlign="center">
-                                      <Text type="supporting" weight="bold" color="primary">{cat}</Text>
-                                      <Text type="code" weight="bold" className="text-danger">{Number(score).toFixed(1)}/100</Text>
-                                    </HStack>
-                                    <ProgressBar
-                                      value={Math.min(100, Number(score) || 0)}
-                                      label={`${cat} risk score`}
-                                      isLabelHidden
-                                      variant="warning"
-                                    />
-                                  </VStack>
+                                  <div key={cat} className="space-y-1">
+                                    <div className="flex items-center justify-between text-xs">
+                                      <span className="font-bold text-foreground">{cat}</span>
+                                      <span className="font-mono font-bold text-rose-400">{Number(score).toFixed(1)}/100</span>
+                                    </div>
+                                    <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
+                                      <div className="h-full bg-gradient-to-r from-amber-500 to-rose-500 rounded-full" style={{ width: `${Math.min(100, Number(score) || 0)}%` }} />
+                                    </div>
+                                  </div>
                                 ))}
-                            </VStack>
+                            </div>
                           )}
-                          <Grid columns={2} gap={2}>
+                          <div className="grid grid-cols-2 gap-2 text-xs">
                             {risk.modifiable_risk != null && (
-                              <VStack gap={0.5} vAlign="center" className="rounded-lg border border-border bg-card p-2.5 text-center">
-                                <Text type="supporting" weight="semibold" className="font-mono uppercase tracking-wider text-muted">Can be changed</Text>
-                                <Text type="large" weight="bold" className="font-mono text-warning">{risk.modifiable_risk}/100</Text>
-                              </VStack>
+                              <div className="p-2.5 rounded-lg bg-surface border border-border text-center">
+                                <span className="text-[10px] text-foreground-muted block font-semibold">Can be changed</span>
+                                <span className="text-base font-extrabold font-mono text-amber-400">{risk.modifiable_risk}/100</span>
+                              </div>
                             )}
                             {risk.non_modifiable_risk != null && (
-                              <VStack gap={0.5} vAlign="center" className="rounded-lg border border-border bg-card p-2.5 text-center">
-                                <Text type="supporting" weight="semibold" className="font-mono uppercase tracking-wider text-muted">Cannot be changed (age, genes)</Text>
-                                <Text type="large" weight="bold" className="font-mono text-foreground">{risk.non_modifiable_risk}/100</Text>
-                              </VStack>
+                              <div className="p-2.5 rounded-lg bg-surface border border-border text-center">
+                                <span className="text-[10px] text-foreground-muted block font-semibold">Cannot be changed (age, genes)</span>
+                                <span className="text-base font-extrabold font-mono text-foreground">{risk.non_modifiable_risk}/100</span>
+                              </div>
                             )}
-                          </Grid>
+                          </div>
                           {risk.genetics && (
-                            <Text type="supporting" color="secondary" weight="medium">
-                              Genes: ApoE4 {risk.genetics.apoe4 ? <Text as="span" type="supporting" className="text-danger">found — higher family risk</Text> : 'not found'}.
-                            </Text>
+                            <p className="text-[11px] text-foreground-muted font-medium">
+                              Genes: ApoE4 {risk.genetics.apoe4 ? <strong className="text-rose-400">found — higher family risk</strong> : 'not found'}.
+                            </p>
                           )}
-                        </VStack>
+                        </div>
                       ) : null}
-                    </VStack>
+                    </div>
                   )}
 
                   {Object.keys(mri).length === 0 && Object.keys(cognitive).length === 0 && Object.keys(risk).length === 0 && (
-                    <VStack gap={0} vAlign="center" className="rounded-2xl border border-dashed border-border py-10 text-center">
-                      <Text type="supporting" color="secondary">No test details in this report yet.</Text>
-                    </VStack>
+                    <div className="py-10 text-center text-xs text-foreground-muted border border-dashed border-border rounded-2xl">
+                      No test details in this report yet.
+                    </div>
                   )}
-                </MotionVStack>
+                </div>
               )}
 
               {/* ── Why This Result Tab (simple reasons + full AI proof) ─── */}
               {activeTab === 'why' && (
-                <MotionVStack gap={8} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}>
-                  <VStack gap={3}>
-                    <VStack gap={0.5}>
-                      <Text type="label" weight="bold" color="primary">How evidence was weighted</Text>
-                      <Text type="supporting" color="secondary" weight="medium">These are normalized rule-based modality weights, not feature-level attributions.</Text>
-                    </VStack>
+                <div className="space-y-8">
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-foreground">How evidence was weighted</h3>
+                      <p className="text-xs text-foreground-muted font-medium">These are normalized rule-based modality weights, not feature-level attributions.</p>
+                    </div>
                     {keyClinicalFindings.length === 0 ? (
-                      <VStack gap={0} className="rounded-xl border border-border bg-canvas p-4">
-                        <Text type="supporting" color="secondary">No fusion weights were returned for this result.</Text>
-                      </VStack>
+                      <p className="p-4 rounded-xl border border-border bg-background/50 text-xs text-foreground-muted">No fusion weights were returned for this result.</p>
                     ) : keyClinicalFindings.map((item, idx) => (
-                      <VStack key={idx} gap={2} className="rounded-xl border border-border bg-canvas p-4">
-                        <HStack gap={2} justify="between" vAlign="center">
-                          <Text type="supporting" weight="bold" color="primary">{item.label}</Text>
-                          <Text type="code" weight="bold" color="accent">{item.value}% weight</Text>
-                        </HStack>
-                        <ProgressBar
-                          value={item.value}
-                          label={`${item.label} weight`}
-                          isLabelHidden
-                          variant={item.variant}
-                        />
-                        <Text type="supporting" color="secondary">
+                      <div key={idx} className="p-4 rounded-xl border border-border bg-background/50 space-y-2">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-bold text-foreground">{item.label}</span>
+                          <span className="font-mono font-bold text-indigo-400">{item.value}% weight</span>
+                        </div>
+                        <div className="w-full bg-border rounded-full h-2 overflow-hidden">
+                          <div className={`h-full ${item.color} rounded-full`} style={{ width: `${item.value}%` }} />
+                        </div>
+                        <p className="text-[11px] text-foreground-muted">
                           Source: {item.category}. This is a modality weight, not a patient-specific feature impact.
-                        </Text>
-                      </VStack>
+                        </p>
+                      </div>
                     ))}
-                  </VStack>
+                  </div>
 
-                  <VStack gap={3}>
-                    <VStack gap={0.5}>
-                      <Text type="label" weight="bold" color="primary">Diagnostic Proof & Explainability</Text>
-                      <Text type="supporting" color="secondary" weight="medium">Grad-CAM visual attention, multimodal attribution, and step-by-step reasoning.</Text>
-                    </VStack>
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-foreground">Diagnostic Proof & Explainability</h3>
+                      <p className="text-xs text-foreground-muted font-medium">Grad-CAM visual attention, multimodal attribution, and step-by-step reasoning.</p>
+                    </div>
                     <XAIPanel
                       aiExplanation={aiExplanation}
                       mri={mri}
                       fusion={fusion}
                       results={results}
                     />
-                  </VStack>
-                </MotionVStack>
+                  </div>
+                </div>
               )}
 
             </Suspense>
           </ErrorBoundary>
-          </VStack>
-        </VStack>
-      </AstryxCard>
+        </div>
+      </div>
 
       {/* ── Institutional Clinical Disclaimer ─────────────────────────────── */}
-      <AstryxBanner
-        status="warning"
-        container="card"
-        collapsible={false}
-        title={
-          <Text type="supporting" color="secondary" className="leading-relaxed">
-            <Text as="span" type="supporting" weight="semibold" color="primary">Clinical Decision Support Disclaimer:</Text>{' '}
-            NeuroSense AI is designed strictly as a clinical decision support tool for licensed medical professionals. Automated risk assessments must be correlated with clinical judgment, laboratory evaluations, and standard diagnostic protocols.
-          </Text>
-        }
-      />
+      <div className="flex items-start gap-3 p-3.5 rounded-xl border bg-amber-500/10 border-amber-500/20 text-amber-300">
+        <AlertTriangle size={15} className="text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="text-xs leading-relaxed text-foreground-muted">
+          <strong className="font-semibold text-foreground">Clinical Decision Support Disclaimer:</strong>{' '}
+          NeuroSense AI is designed strictly as a clinical decision support tool for licensed medical professionals. Automated risk assessments must be correlated with clinical judgment, laboratory evaluations, and standard diagnostic protocols.
+        </p>
+      </div>
 
       {/* ── Past Analysis History Modal ────────────────────────────────────── */}
       <Modal
@@ -1871,45 +1871,47 @@ export default function ResultsPage() {
         title={`Past Diagnostic Reports History (${filteredHistory.length})`}
         maxWidth={760}
       >
-        <VStack gap={4} className="pt-1">
-          <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
+        <div className="space-y-4 pt-1">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
             {/* Search Input */}
-            <HStack gap={0} vAlign="center" className="relative w-full sm:w-72">
-              <Search size={14} className="absolute left-3 text-muted" aria-hidden="true" />
+            <div className="relative w-full sm:w-72">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
               <input
                 type="text"
-                aria-label="Search past reports by patient, ID, or stage"
                 placeholder="Search patient, ID, stage..."
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background py-1.5 pl-8 pr-3 text-xs text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-border bg-background text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-primary"
               />
-            </HStack>
+            </div>
 
             {/* Filter Stage Buttons */}
-            <HStack gap={0} className="w-full overflow-x-auto sm:w-auto">
-              <AstryxSegmentedControl
-                value={historyStageFilter}
-                onChange={setHistoryStageFilter}
-                label="Filter past analyses by clinical stage"
-                size="sm"
-              >
-                <AstryxSegment value="ALL" label="All" />
-                <AstryxSegment value="CN" label="CN" />
-                <AstryxSegment value="MCI" label="MCI" />
-                <AstryxSegment value="AD" label="AD" />
-              </AstryxSegmentedControl>
-            </HStack>
-          </HStack>
+            <div className="flex items-center gap-1 bg-surface-secondary p-1 rounded-xl border border-border w-full sm:w-auto overflow-x-auto">
+              {['ALL', 'CN', 'MCI', 'AD'].map((stg) => (
+                <button
+                  key={stg}
+                  type="button"
+                  onClick={() => setHistoryStageFilter(stg)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                    historyStageFilter === stg
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'text-foreground-muted hover:text-foreground'
+                  }`}
+                >
+                  {stg === 'ALL' ? 'All' : stg}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {/* Past Analysis List Table */}
           {filteredHistory.length === 0 ? (
-            <VStack gap={2} vAlign="center" className="rounded-xl border border-dashed border-border py-12 text-center">
-              <FileText size={24} className="text-muted opacity-50" aria-hidden="true" />
-              <Text type="supporting" color="secondary">No historical analysis reports matching filters.</Text>
-            </VStack>
+            <div className="py-12 text-center text-xs text-foreground-muted space-y-2 border rounded-xl border-dashed border-border">
+              <FileText size={24} className="mx-auto text-foreground-muted opacity-50" />
+              <p>No historical analysis reports matching filters.</p>
+            </div>
           ) : (
-            <VStack gap={0} className="max-h-96 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+            <div className="max-h-[380px] overflow-y-auto divide-y divide-border rounded-xl border border-border">
               {filteredHistory.map((item) => {
                 const itemStage = item.stage || 'Unknown';
                 const itemConf = Number(item.confidence || 0).toFixed(1);
@@ -1919,56 +1921,53 @@ export default function ResultsPage() {
                 const isSelected = activeHistorySessionId === item.session_id;
 
                 return (
-                  <HStack
+                  <div
                     key={item.session_id}
-                    gap={3}
-                    justify="between"
-                    vAlign="center"
-                    wrap="wrap"
-                    className={`p-3.5 transition-colors duration-200 hover:bg-hover ${
-                      isSelected ? 'border-l-4 border-accent bg-accent/5' : ''
+                    className={`flex flex-col sm:flex-row sm:items-center justify-between p-3.5 gap-3 hover:bg-surface-hover transition-colors ${
+                      isSelected ? 'bg-indigo-500/10 border-l-4 border-indigo-500' : ''
                     }`}
                   >
-                    <HStack gap={3} vAlign="center" className="min-w-0">
-                      <VStack gap={0} vAlign="center" className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
-                        <Text type="supporting" weight="bold" color="accent">{(item.patient_name || 'P')[0]}</Text>
-                      </VStack>
-                      <VStack gap={0.5} className="min-w-0">
-                        <HStack gap={2} vAlign="center" wrap="wrap">
-                          <Text type="supporting" weight="bold" color="primary" maxLines={1}>{item.patient_name}</Text>
-                          <Text type="code" className="rounded border border-border bg-card px-1.5 text-muted">{item.patient_id}</Text>
-                        </HStack>
-                        <HStack gap={2} vAlign="center" wrap="wrap">
-                          <HStack gap={1} vAlign="center">
-                            <Calendar size={11} aria-hidden="true" />
-                            <Text type="supporting" color="secondary">{itemDate}</Text>
-                          </HStack>
-                          <Text type="supporting" color="secondary">•</Text>
-                          <AstryxBadge
-                            variant={astryxBadgeVariant(stageToBadgeVariant(itemStage))}
-                            label={itemStage}
-                          />
-                        </HStack>
-                      </VStack>
-                    </HStack>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-indigo-500/10 text-indigo-500 font-bold text-xs flex items-center justify-center shrink-0">
+                        {(item.patient_name || 'P')[0]}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <p className="text-xs font-bold text-foreground truncate">{item.patient_name}</p>
+                          <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-surface border border-border text-foreground-muted">
+                            {item.patient_id}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-foreground-muted flex items-center gap-2 mt-0.5">
+                          <span className="flex items-center gap-1">
+                            <Calendar size={11} /> {itemDate}
+                          </span>
+                          <span>•</span>
+                          <span className="font-semibold text-indigo-400">{itemStage}</span>
+                        </p>
+                      </div>
+                    </div>
 
-                    <HStack gap={2} vAlign="center" className="shrink-0">
-                      <AstryxBadge variant="success" label={`${itemConf}% AI`} className="font-mono" />
-                      <AstryxButton
-                        variant={isSelected ? 'primary' : 'secondary'}
-                        size="sm"
-                        label={isSelected ? 'Viewing' : 'View Report'}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        {itemConf}% AI
+                      </span>
+                      <Button
+                        variant={isSelected ? 'primary' : 'outline'}
+                        size="xs"
                         onClick={() => handleSelectHistoryReport(item)}
-                      />
-                    </HStack>
-                  </HStack>
+                      >
+                        {isSelected ? 'Viewing' : 'View Report'}
+                      </Button>
+                    </div>
+                  </div>
                 );
               })}
-            </VStack>
+            </div>
           )}
-        </VStack>
+        </div>
       </Modal>
 
-    </VStack>
+    </div>
   );
 }

@@ -1,15 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { LabeledInput } from '../SharedComponents'
 import { UserCheck, Sparkles, Mic, MicOff, Check, Plus, ShieldAlert, ShieldCheck, User, FileText, Camera, Trash2 } from 'lucide-react'
-import { Button as AstryxButton } from '@astryxdesign/core/Button'
-import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
-import { Card as AstryxCard } from '@astryxdesign/core/Card'
-import { CheckboxInput } from '@astryxdesign/core/CheckboxInput'
-import { Grid } from '@astryxdesign/core/Grid'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Divider } from '@astryxdesign/core/Divider'
 import { useAuth } from '../../../providers/AuthProvider'
 import toast from 'react-hot-toast'
 
@@ -33,31 +24,6 @@ const ETHNICITIES = [
   'Native / Indigenous',
   'Other / Mixed Ancestry'
 ]
-
-/** Quiet case-sheet field: label above a hairline input, error only when touched. */
-function IntakeField({ label, required, error, hint, id: idProp, ...inputProps }) {
-  const generatedId = React.useId()
-  const id = idProp || generatedId
-  return (
-    <VStack gap={1.5}>
-      <HStack gap={2} justify="between" vAlign="center" wrap="wrap">
-        <Text as="label" htmlFor={id} type="label" weight="semibold" className="cursor-pointer">
-          {label}{required && <Text as="span" className="text-danger"> *</Text>}
-        </Text>
-        {hint && <Text type="supporting" color="secondary">{hint}</Text>}
-      </HStack>
-      <input
-        id={id}
-        aria-invalid={!!error}
-        className={`h-11 w-full rounded-xl border bg-surface px-3.5 text-sm text-foreground transition-colors duration-150 ease-out focus:outline-none ${
-          error ? 'border-danger' : 'border-border hover:border-border-strong'
-        }`}
-        {...inputProps}
-      />
-      {error && <Text type="supporting" className="text-danger">{error}</Text>}
-    </VStack>
-  )
-}
 
 export function PatientStep({ patient, setPatient, patientText, setPatientText, onSelectRoster, onLoadSample }) {
   const { user } = useAuth()
@@ -210,159 +176,151 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
   }
 
   return (
-    <VStack gap={6}>
-      {/* ── Intake case sheet header ───────────────────────────────────── */}
-      <AstryxCard padding={5} elevation="low" className="border border-border bg-card">
-        <HStack gap={4} justify="between" vAlign="center" className="flex-col sm:flex-row">
-          <HStack gap={3.5} vAlign="center">
-            <VStack gap={0} className="h-12 w-12 shrink-0 items-center justify-center border border-border bg-surface text-accent">
-              <User size={26} aria-hidden="true" />
-            </VStack>
-            <VStack gap={0.5}>
-              <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Patient information
-              </Heading>
-              <Text type="body" color="secondary">
-                Add the patient record details and the observations relevant to this assessment
-              </Text>
-            </VStack>
-          </HStack>
+    <div className="space-y-6">
+      {/* ── Top Header Banner with Clinical Artwork & Quick Actions ──────── */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50/80 via-blue-50/50 to-indigo-50/40 dark:from-slate-900/90 dark:via-slate-900 dark:to-slate-800/80 border border-sky-200/60 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+          <div className="flex items-center gap-3.5">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+              <User size={28} className="drop-shadow" />
+            </div>
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
+                Patient Intake & Details
+              </h2>
+              <p className="text-sm text-foreground-muted font-medium mt-0.5">
+                Enter primary demographics, medical ID, and chief presenting clinical observations
+              </p>
+            </div>
+          </div>
 
-          <HStack gap={2} wrap="wrap" className="self-start sm:self-auto">
+          <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
             {onSelectRoster && (
-              <AstryxButton
+              <button
                 type="button"
-                variant="secondary"
-                size="sm"
-                label={patient.patient_id ? 'Switch Patient' : 'Select Patient'}
-                icon={<UserCheck size={16} aria-hidden="true" />}
                 onClick={onSelectRoster}
-              />
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-surface border border-sky-200/80 dark:border-slate-700 text-foreground hover:bg-surface-hover transition-colors min-h-[42px] cursor-pointer shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <UserCheck size={18} className="text-primary" />
+                <span>{patient.patient_id ? 'Switch Patient' : 'Select Patient'}</span>
+              </button>
             )}
             {onLoadSample && (
-              <AstryxButton
+              <button
                 type="button"
-                variant="primary"
-                size="sm"
-                label="Sample Case"
-                icon={<Sparkles size={16} aria-hidden="true" />}
                 onClick={onLoadSample}
-              />
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:opacity-95 transition-opacity min-h-[42px] cursor-pointer shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Sparkles size={18} />
+                <span>Sample Case</span>
+              </button>
             )}
-          </HStack>
-        </HStack>
-      </AstryxCard>
+          </div>
+        </div>
+      </div>
 
-      {/* ── Privacy & clinical data assurance ──────────────────────────── */}
-      <AstryxBanner
-        status="info"
-        title="Confidential & local evaluation"
-        description="Diagnostic inference runs on-device. No patient identifiers or protected health information leave this clinical workstation."
-        icon={<ShieldCheck size={16} aria-hidden="true" />}
-      />
+      {/* ── Privacy & Clinical Data Assurance ── */}
+      <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+        <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
+        <span>
+          <strong className="font-bold">Confidential & Local Evaluation:</strong> Diagnostic inference runs on-device. No patient identifiers or protected health information leave this clinical workstation.
+        </span>
+      </div>
 
-      {/* ── Demographics ───────────────────────────────────────────────── */}
-      <AstryxCard padding={5} elevation="low" className="border border-border bg-surface">
-        <VStack gap={4}>
-          <VStack gap={2}>
-            <Heading level={3} className="font-editorial text-xl text-foreground">
-              Patient record details
-            </Heading>
-            <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">
-              Identity &amp; baseline information
-            </Text>
-          </VStack>
 
-          {/* Patient photo — stored with the record and shown in the registry */}
-          <HStack
-            gap={4}
-            vAlign="center"
-            className="border border-border bg-card p-3.5"
-          >
-            <VStack gap={0} className="h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-surface">
-              {patient.photo ? (
-                <img src={patient.photo} alt="Patient" className="h-full w-full object-cover" />
-              ) : (
-                <User size={26} className="text-subtle" aria-hidden="true" />
-              )}
-            </VStack>
-            <VStack gap={0} className="min-w-0 flex-1">
-              <Text type="body" weight="semibold">Patient Photo</Text>
-              <Text type="supporting" color="secondary">Optional — shown on the patient record</Text>
-            </VStack>
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                handlePhotoSelect(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
+
+      {/* ── DEMOGRAPHICS CONTAINER CARD ────────────────────────────────────── */}
+      <div className="p-5 rounded-2xl bg-surface border border-border space-y-4 shadow-2xs">
+        <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider flex items-center gap-2 border-b border-border/40 pb-2">
+          <User size={16} className="text-primary" />
+          Primary Demographic Indicators
+        </h3>
+
+        {/* Patient photo — stored with the record and shown in the registry */}
+        <div className="flex items-center gap-4 p-3.5 rounded-xl bg-surface-secondary/50 border border-border/70">
+          <div className="w-16 h-16 rounded-full overflow-hidden bg-primary/10 border-2 border-primary/25 flex items-center justify-center shrink-0">
             {patient.photo ? (
-              <AstryxButton
-                type="button"
-                variant="ghost"
-                size="sm"
-                label="Remove"
-                icon={<Trash2 size={14} aria-hidden="true" />}
-                onClick={() => setPatient(p => ({ ...p, photo: null }))}
-              />
+              <img src={patient.photo} alt="Patient" className="w-full h-full object-cover" />
             ) : (
-              <AstryxButton
-                type="button"
-                variant="secondary"
-                size="sm"
-                label="Upload"
-                icon={<Camera size={14} aria-hidden="true" />}
-                onClick={() => photoInputRef.current?.click()}
-              />
+              <User size={26} className="text-primary/60" />
             )}
-          </HStack>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold text-foreground">Patient Photo</p>
+            <p className="text-[11px] text-foreground-muted font-medium">Optional — shown on the patient record</p>
+          </div>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              handlePhotoSelect(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+          {patient.photo ? (
+            <button
+              type="button"
+              onClick={() => setPatient(p => ({ ...p, photo: null }))}
+              className="px-3 py-2 rounded-xl text-xs font-bold border border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors min-h-[38px] flex items-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+            >
+              <Trash2 size={13} /> Remove
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              className="px-3 py-2 rounded-xl text-xs font-bold bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 transition-colors min-h-[38px] flex items-center gap-1.5 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              <Camera size={13} /> Upload
+            </button>
+          )}
+        </div>
 
-          <Grid columns={{ minWidth: 200, max: 5 }} gap={4}>
-            <VStack gap={0} className="sm:col-span-2">
-              <IntakeField
-                label="Full Patient Name"
-                required
-                autoFocus
-                value={patient.name}
-                onChange={patSet('name')}
-                onBlur={markTouched('name')}
-                placeholder="e.g. Eleanor Vance"
-                error={touched.name && !patient.name ? 'Patient name is required' : ''}
-              />
-            </VStack>
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
+          <div className="sm:col-span-2">
+            <LabeledInput
+              label="Full Patient Name"
+              required
+              autoFocus
+              value={patient.name}
+              onChange={patSet('name')}
+              onBlur={markTouched('name')}
+              placeholder="e.g. Eleanor Vance"
+              error={touched.name && !patient.name ? 'Patient name is required' : ''}
+            />
+          </div>
 
-            <VStack gap={0}>
-              <HStack gap={2} justify="between" vAlign="center" className="mb-1.5">
-                <Text type="label" weight="semibold">Medical ID <Text as="span" className="text-danger">*</Text></Text>
-                <AstryxButton
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  label="Auto Generate"
-                  onClick={generateDoctorPatientId}
-                  className="-my-1"
-                />
-              </HStack>
-              <input
-                value={patient.patient_id}
-                onChange={patSet('patient_id')}
-                onBlur={markTouched('patient_id')}
-                placeholder="e.g. DOC-PAT-9042"
-                aria-invalid={!!(touched.patient_id && !patient.patient_id)}
-                className={`h-11 w-full rounded-xl border bg-surface px-4 font-mono text-base text-foreground transition-colors duration-150 ease-out focus:outline-none ${
-                  touched.patient_id && !patient.patient_id ? 'border-danger' : 'border-border hover:border-border-strong'
-                }`}
-              />
-              {touched.patient_id && !patient.patient_id && (
-                <Text type="supporting" className="mt-1 text-danger">Medical ID is required</Text>
-              )}
-            </VStack>
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-sm font-bold text-foreground block">
+                Medical ID <span className="text-rose-500 font-bold">*</span>
+              </label>
+              <button
+                type="button"
+                onClick={generateDoctorPatientId}
+                className="text-xs text-primary hover:underline font-extrabold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded px-1"
+              >
+                Auto Generate
+              </button>
+            </div>
+            <input
+              value={patient.patient_id}
+              onChange={patSet('patient_id')}
+              onBlur={markTouched('patient_id')}
+              placeholder="e.g. DOC-PAT-9042"
+              className={`w-full px-4 py-2.5 rounded-xl text-base bg-background text-foreground border transition-colors min-h-[44px] focus:outline-none focus:ring-2 focus:ring-primary/50 font-mono ${
+                touched.patient_id && !patient.patient_id ? 'border-rose-500/50 bg-rose-500/5' : 'border-border'
+              }`}
+            />
+            {touched.patient_id && !patient.patient_id && (
+              <p className="text-xs text-rose-500 font-semibold mt-1">Medical ID is required</p>
+            )}
+          </div>
 
-            <IntakeField
+          <div>
+            <LabeledInput
               label="Age (Years)"
               required
               value={patient.age}
@@ -372,168 +330,182 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
               type="number"
               error={touched.age && !patient.age ? 'Age is required' : ''}
             />
+          </div>
 
-            <VStack gap={1.5}>
-              <Text type="label" weight="semibold">Biological Sex <Text as="span" className="text-danger">*</Text></Text>
-              <HStack gap={1.5} role="group" aria-label="Biological Sex">
-                {['M', 'F', 'Other'].map(s => (
-                  <AstryxButton
-                    key={s}
-                    type="button"
-                    aria-pressed={patient.sex === s}
-                    variant={patient.sex === s ? 'primary' : 'secondary'}
-                    size="sm"
-                    label={s === 'M' ? 'Male' : s === 'F' ? 'Female' : 'Other'}
-                    onClick={() => setPatient(p => ({ ...p, sex: s }))}
-                    className="flex-1"
-                  />
-                ))}
-              </HStack>
-            </VStack>
-          </Grid>
-        </VStack>
-      </AstryxCard>
+          <div>
+            <label className="text-sm block mb-1.5 font-bold text-foreground">
+              Biological Sex <span className="text-rose-500 font-bold">*</span>
+            </label>
+            <div className="flex gap-1.5" role="group" aria-label="Biological Sex">
+              {['M', 'F', 'Other'].map(s => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={patient.sex === s}
+                  onClick={() => setPatient(p => ({ ...p, sex: s }))}
+                  className={`flex-1 py-2.5 rounded-xl text-sm font-extrabold transition-all border min-h-[44px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    patient.sex === s
+                      ? 'bg-primary text-primary-foreground border-primary shadow-sm'
+                      : 'bg-background hover:bg-surface-hover text-foreground-muted border-border'
+                  }`}
+                >
+                  {s === 'M' ? 'Male' : s === 'F' ? 'Female' : 'Other'}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
 
-      {/* ── Presenting symptoms & chief complaint ──────────────────────── */}
-      <AstryxCard padding={5} elevation="low" className="border border-border bg-surface">
-        <VStack gap={4}>
-          <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="border-b border-border pb-2.5">
-            <HStack gap={2} vAlign="center">
-              <FileText size={16} className="shrink-0 text-accent" aria-hidden="true" />
-              <Heading level={3} className="font-editorial text-xl text-foreground">
-                Chief Clinical Complaint &amp; Symptom Intake
-              </Heading>
-            </HStack>
-            <AstryxButton
-              type="button"
-              variant={isListening ? 'primary' : 'secondary'}
-              size="sm"
-              label={isListening ? 'Stop Dictating' : 'Voice Dictate Notes'}
-              icon={isListening ? <MicOff size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
-              onClick={toggleDictation}
-              className={isListening ? 'text-danger' : undefined}
-            />
-          </HStack>
+      {/* ── PRESENTING SYMPTOMS & CHIEF COMPLAINT CARD ─────────────────────── */}
+      <div className="p-5 rounded-2xl bg-surface border border-border space-y-4 shadow-2xs">
+        <div className="flex items-center justify-between border-b border-border/40 pb-2">
+          <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider flex items-center gap-2">
+            <FileText size={16} className="text-indigo-400" />
+            Chief Clinical Complaint & Symptom Intake
+          </h3>
 
-          <VStack gap={2}>
-            <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">
-              Click to toggle presenting symptoms
-            </Text>
-            <HStack gap={2} wrap="wrap" role="group" aria-label="Essential Presenting Symptoms">
-              {ESSENTIAL_SYMPTOM_CHIPS.map(chip => {
-                const active = patientText.includes(chip)
-                return (
-                  <AstryxButton
-                    key={chip}
-                    type="button"
-                    aria-pressed={active}
-                    variant={active ? 'primary' : 'secondary'}
-                    size="sm"
-                    label={chip}
-                    icon={active ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
-                    onClick={() => toggleSymptomChip(chip)}
-                  />
-                )
-              })}
-            </HStack>
-          </VStack>
+          <button
+            type="button"
+            onClick={toggleDictation}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all min-h-[38px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              isListening
+                ? 'bg-rose-500/20 text-rose-400 border border-rose-500/50 animate-pulse'
+                : 'bg-background border border-border text-foreground hover:border-primary/40'
+            }`}
+          >
+            {isListening ? <MicOff size={15} /> : <Mic size={15} className="text-primary" />}
+            {isListening ? 'Stop Dictating' : 'Voice Dictate Notes'}
+          </button>
+        </div>
 
-          <textarea
-            value={patientText}
-            onChange={(e) => setPatientText(e.target.value)}
-            placeholder="Describe symptom onset timeline, memory complaints, speech pauses, or caregiver observations…"
-            rows={3}
-            aria-label="Clinical Observations and Chief Complaint"
-            className="min-h-28 w-full resize-none rounded-xl border border-border bg-surface px-4 py-3 text-base text-foreground transition-colors duration-150 ease-out focus:outline-none"
-          />
-        </VStack>
-      </AstryxCard>
+        {/* Essential Symptom Quick Chips */}
+        <div className="space-y-2">
+          <span className="text-xs font-extrabold text-foreground-muted uppercase tracking-wider block">
+            Click to Toggle Presenting Symptoms:
+          </span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Essential Presenting Symptoms">
+            {ESSENTIAL_SYMPTOM_CHIPS.map(chip => {
+              const active = patientText.includes(chip)
+              return (
+                <button
+                  key={chip}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleSymptomChip(chip)}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 min-h-[40px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    active
+                      ? 'bg-primary text-primary-foreground font-extrabold shadow-sm'
+                      : 'bg-background hover:bg-surface-hover text-foreground border border-border'
+                  }`}
+                >
+                  {active ? <Check size={15} /> : <Plus size={15} />}
+                  {chip}
+                </button>
+              )
+            })}
+          </div>
+        </div>
 
-      {/* ── Optional secondary details ────────────────────────────────── */}
-      <VStack gap={3} className="border-t border-border pt-4">
-        <AstryxButton
-          type="button"
-          variant="ghost"
-          size="sm"
-          aria-expanded={showAdvanced}
-          label={showAdvanced
-            ? 'Hide Secondary Demographics & MRI Clearance'
-            : 'Show Secondary Demographics & MRI Safety Clearance'}
-          onClick={() => setShowAdvanced(!showAdvanced)}
-          icon={<Text as="span" className="text-base leading-none text-accent">{showAdvanced ? '−' : '+'}</Text>}
+        {/* Clinical Observations Textarea */}
+        <textarea
+          value={patientText}
+          onChange={(e) => setPatientText(e.target.value)}
+          placeholder="Describe symptom onset timeline, memory complaints, speech pauses, or caregiver observations…"
+          rows={3}
+          aria-label="Clinical Observations and Chief Complaint"
+          className="w-full px-4 py-3 rounded-xl text-base bg-background text-foreground border border-border resize-none focus:outline-none focus:ring-2 focus:ring-primary/50 min-h-[110px]"
         />
+      </div>
+
+      {/* ── OPTIONAL ADVANCED DETAILS DRAWER ──────────────────────────────── */}
+      <div className="border-t border-border/80 pt-4">
+        <button
+          type="button"
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          aria-expanded={showAdvanced}
+          className="flex items-center gap-2 text-sm font-extrabold text-foreground-muted hover:text-foreground transition-colors min-h-[44px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg px-2"
+        >
+          <span className="text-primary text-lg font-extrabold">{showAdvanced ? '−' : '+'}</span>
+          <span>{showAdvanced ? 'Hide Secondary Demographics & MRI Clearance' : 'Show Secondary Demographics & MRI Safety Clearance'}</span>
+        </button>
 
         {showAdvanced && (
-          <AstryxCard padding={5} elevation="low" className="border border-border bg-surface">
-            <VStack gap={4}>
-              <Grid columns={{ minWidth: 200, max: 3 }} gap={4}>
-                <IntakeField
+          <div className="mt-3 p-5 rounded-2xl bg-surface border border-border space-y-4 shadow-2xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <LabeledInput
                   label="Education (Years)"
                   value={patient.education_years}
                   onChange={patSet('education_years')}
                   placeholder="e.g. 16"
                   type="number"
                 />
+              </div>
 
-                <VStack gap={1.5}>
-                  <Text type="label" weight="semibold">Handedness</Text>
-                  <HStack gap={1.5} role="group" aria-label="Handedness">
-                    {['Right', 'Left', 'Ambi'].map(h => (
-                      <AstryxButton
-                        key={h}
-                        type="button"
-                        aria-pressed={patient.handedness === h}
-                        variant={patient.handedness === h ? 'primary' : 'secondary'}
-                        size="sm"
-                        label={h}
-                        onClick={() => setPatient(p => ({ ...p, handedness: h }))}
-                        className="flex-1"
-                      />
-                    ))}
-                  </HStack>
-                </VStack>
+              <div>
+                <label className="text-sm block mb-1.5 font-bold text-foreground">Handedness</label>
+                <div className="flex gap-1.5" role="group" aria-label="Handedness">
+                  {['Right', 'Left', 'Ambi'].map(h => (
+                    <button
+                      key={h}
+                      type="button"
+                      aria-pressed={patient.handedness === h}
+                      onClick={() => setPatient(p => ({ ...p, handedness: h }))}
+                      className={`flex-1 py-2.5 rounded-xl text-sm font-extrabold border min-h-[44px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                        patient.handedness === h ? 'bg-primary text-primary-foreground border-primary' : 'bg-background border-border text-foreground-muted'
+                      }`}
+                    >
+                      {h}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-                <VStack gap={1.5}>
-                  <Text as="label" htmlFor="patient-ethnicity" type="label" weight="semibold">
-                    Ancestry / Population Cohort
-                  </Text>
-                  <select
-                    id="patient-ethnicity"
-                    value={patient.ethnicity || ''}
-                    onChange={patSet('ethnicity')}
-                    className="h-11 w-full cursor-pointer rounded-xl border border-border bg-surface px-4 text-sm text-foreground focus:outline-none"
-                  >
-                    <option value="">Select Ancestry</option>
-                    {ETHNICITIES.map(eth => (
-                      <option key={eth} value={eth}>{eth}</option>
-                    ))}
-                  </select>
-                </VStack>
-              </Grid>
+              <div>
+                <label className="text-sm block mb-1.5 font-bold text-foreground">Ancestry / Population Cohort</label>
+                <select
+                  value={patient.ethnicity || ''}
+                  onChange={patSet('ethnicity')}
+                  className="w-full px-4 py-2.5 rounded-xl text-base bg-background text-foreground border border-border min-h-[44px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <option value="">Select Ancestry</option>
+                  {ETHNICITIES.map(eth => (
+                    <option key={eth} value={eth}>{eth}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-              <VStack gap={2} className="border border-warning/25 bg-warning/5 p-4">
-                <HStack gap={2} vAlign="center">
-                  <ShieldAlert size={18} className="text-warning" aria-hidden="true" />
-                  <Text type="body" weight="semibold">MRI Safety Clearance Flags</Text>
-                </HStack>
-                <Divider />
-                <HStack gap={6} wrap="wrap" className="pt-1">
-                  <CheckboxInput
-                    label="Pacemaker / Metallic Implants"
-                    value={!!patient.pacemaker_flag}
-                    onChange={(checked) => setPatient(p => ({ ...p, pacemaker_flag: checked }))}
+            {/* MRI Safety Clearance Flags */}
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-2 text-sm">
+              <span className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-2 text-sm">
+                <ShieldAlert size={18} /> MRI Safety Clearance Flags
+              </span>
+              <div className="flex flex-wrap gap-6 pt-1 text-sm">
+                <label className="flex items-center gap-2.5 cursor-pointer font-bold">
+                  <input
+                    type="checkbox"
+                    checked={!!patient.pacemaker_flag}
+                    onChange={(e) => setPatient(p => ({ ...p, pacemaker_flag: e.target.checked }))}
+                    className="rounded accent-rose-500 w-4 h-4 cursor-pointer"
                   />
-                  <CheckboxInput
-                    label="Severe Claustrophobia"
-                    value={!!patient.claustrophobia_flag}
-                    onChange={(checked) => setPatient(p => ({ ...p, claustrophobia_flag: checked }))}
+                  <span>Pacemaker / Metallic Implants</span>
+                </label>
+                <label className="flex items-center gap-2.5 cursor-pointer font-bold">
+                  <input
+                    type="checkbox"
+                    checked={!!patient.claustrophobia_flag}
+                    onChange={(e) => setPatient(p => ({ ...p, claustrophobia_flag: e.target.checked }))}
+                    className="rounded accent-amber-500 w-4 h-4 cursor-pointer"
                   />
-                </HStack>
-              </VStack>
-            </VStack>
-          </AstryxCard>
+                  <span>Severe Claustrophobia</span>
+                </label>
+              </div>
+            </div>
+          </div>
         )}
-      </VStack>
-    </VStack>
+      </div>
+    </div>
   )
 }

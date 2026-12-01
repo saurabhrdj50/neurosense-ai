@@ -1,17 +1,8 @@
 import React from 'react'
 import {
   CheckCircle2, User, Brain, MessageSquare, Mic, HeartPulse,
-  ShieldCheck, ChevronRight, XCircle, FileText
+  ShieldCheck, ChevronRight, XCircle, Zap
 } from 'lucide-react'
-import { Button as AstryxButton } from '@astryxdesign/core/Button'
-import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
-import { Card as AstryxCard } from '@astryxdesign/core/Card'
-import { Grid } from '@astryxdesign/core/Grid'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Divider } from '@astryxdesign/core/Divider'
 
 export function ReviewStep({
   patient,
@@ -82,294 +73,339 @@ export function ReviewStep({
     },
   ]
 
-  const statusPill = (complete, completeText, pendingText) => (
-    <Text
-      type="label"
-      weight="semibold"
-      className={`rounded-full border px-3 py-1 ${
-        complete ? 'border-success/25 bg-success/5 text-success' : 'border-border bg-surface text-muted'
-      }`}
-    >
-      {complete ? completeText : pendingText}
-    </Text>
-  )
-
-  const summaryCard = ({ step, title, description, icon: Icon, status, children, label }) => (
-    <AstryxCard
-      role="button"
-      tabIndex={0}
-      onClick={() => onGoToStep(step)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onGoToStep(step)
-        }
-      }}
-      aria-label={label}
-      padding={5}
-      elevation="low"
-      className="group cursor-pointer border border-border bg-surface transition-colors duration-200 hover:border-accent focus:outline-none"
-    >
-      <VStack gap={3.5}>
-        <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
-          <HStack gap={3} vAlign="center">
-            <VStack gap={0} className="h-10 w-10 shrink-0 items-center justify-center border border-border bg-card text-accent">
-              <Icon size={19} aria-hidden="true" />
-            </VStack>
-            <VStack gap={0}>
-              <HStack gap={2} vAlign="center">
-                <Text type="code" color="secondary">{String(step + 1).padStart(2, '0')}</Text>
-                <Heading level={3} className="font-editorial text-lg text-foreground transition-colors group-hover:text-accent">
-                  {title}
-                </Heading>
-              </HStack>
-              <Text type="supporting" color="secondary">{description}</Text>
-            </VStack>
-          </HStack>
-
-          <HStack gap={2} vAlign="center" className="shrink-0">
-            {status}
-            <ChevronRight size={18} className="text-subtle transition-colors group-hover:text-accent" aria-hidden="true" />
-          </HStack>
-        </HStack>
-        {children}
-      </VStack>
-    </AstryxCard>
-  )
-
   return (
-    <VStack gap={5}>
-      {/* ── Header ───────────────────────────────────────────────────── */}
-      <AstryxCard padding={5} elevation="low" className="border border-border bg-card">
-        <HStack gap={4} justify="between" vAlign="center" className="flex-col sm:flex-row">
-          <HStack gap={3.5} vAlign="center">
-            <VStack gap={0} className="h-12 w-12 shrink-0 items-center justify-center border border-border bg-surface text-accent">
-              <ShieldCheck size={26} aria-hidden="true" />
-            </VStack>
-            <VStack gap={0.5}>
-              <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Review &amp; run
-              </Heading>
-              <Text type="body" color="secondary">
-                Check the patient record and completed tests before generating the existing report
-              </Text>
-            </VStack>
-          </HStack>
+    <div className="space-y-5">
+      {/* ── TOP HEADER BANNER ────────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-sky-50/80 via-blue-50/50 to-indigo-50/40 dark:from-slate-900/90 dark:via-slate-900 dark:to-slate-800/80 border border-sky-200/60 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+          <div className="flex items-center gap-3.5">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shadow-emerald-500/20 shrink-0">
+              <ShieldCheck size={28} className="drop-shadow" />
+            </div>
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2 font-heading">
+                Assessment Review & Report
+              </h2>
+              <p className="text-sm text-foreground-muted font-medium mt-0.5">
+                Review all patient details and test information across all 5 modalities before generating your report
+              </p>
+            </div>
+          </div>
 
-          <HStack gap={4} vAlign="center" className="self-start sm:self-auto">
-            <VStack gap={0} className="text-right">
-              <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">Assessment readiness</Text>
-              <Text type="display-1" className={`font-editorial leading-none ${totalReadiness >= 60 ? 'text-success' : 'text-warning'}`}>
+          {/* Readiness Percentage & Status Badge */}
+          <div className="flex items-center gap-4 self-start sm:self-auto shrink-0">
+            <div className="text-right">
+              <span className="text-xs uppercase font-extrabold tracking-wider text-foreground-muted block">Completion Score</span>
+              <span className={`text-3xl font-extrabold font-mono leading-none ${totalReadiness >= 60 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
                 {totalReadiness}%
-              </Text>
-            </VStack>
-            <Text
-              type="body"
-              weight="semibold"
-              className={`rounded-xl border px-4 py-2.5 ${
-                totalReadiness >= 60
-                  ? 'border-success/25 bg-success/5 text-success'
-                  : 'border-warning/25 bg-warning/5 text-warning'
+              </span>
+            </div>
+            <div className={`px-4 py-2.5 rounded-xl text-sm font-extrabold border shadow-2xs ${
+              totalReadiness >= 60 ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+            }`}>
+              {totalReadiness >= 60 ? 'READY FOR REPORT' : 'INCOMPLETE'}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── WHAT WILL BE ANALYZED ─────────────────────────────────────────── */}
+      {/* Optional inputs are honest about what the report can conclude */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-card border border-border space-y-3 shadow-xs">
+        <h3 className="text-xs font-extrabold text-foreground-muted uppercase tracking-wider flex items-center gap-2">
+          <Zap size={14} className="text-primary" />
+          What the AI will analyze
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {modalityStatus.map(({ label, provided, ok, missing }) => (
+            <div
+              key={label}
+              className={`flex items-start gap-2.5 p-3 rounded-xl border text-xs ${
+                provided
+                  ? 'bg-emerald-500/5 border-emerald-500/25'
+                  : 'bg-surface-secondary/50 border-border'
               }`}
             >
-              {totalReadiness >= 60 ? 'READY TO RUN' : 'NEEDS REVIEW'}
-            </Text>
-          </HStack>
-        </HStack>
-      </AstryxCard>
+              {provided
+                ? <CheckCircle2 size={15} className="text-emerald-500 shrink-0 mt-0.5" />
+                : <XCircle size={15} className="text-foreground-muted/70 shrink-0 mt-0.5" />}
+              <div className="min-w-0">
+                <span className="font-extrabold text-foreground block">{label}</span>
+                <span className={`font-medium ${provided ? 'text-foreground-muted' : 'text-amber-600 dark:text-amber-400'}`}>
+                  {provided ? ok : missing}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="text-[11px] text-foreground-muted font-medium">
+          Analysis typically takes 2–4 minutes. You can add missing items later by re-running the assessment for this patient.
+        </p>
+      </div>
 
-      {/* ── What will be analyzed ────────────────────────────────────── */}
-      {/* Optional inputs are honest about what the report can conclude */}
-      <AstryxCard padding={5} elevation="low" className="border border-border bg-card">
-        <VStack gap={3}>
-          <HStack gap={2} vAlign="center">
-            <FileText size={15} className="text-accent" aria-hidden="true" />
-            <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">
-              What the AI will analyze
-            </Text>
-          </HStack>
-          <Grid columns={{ minWidth: 300, max: 2 }} gap={2}>
-            {modalityStatus.map(({ label, provided, ok, missing }) => (
-              <HStack
-                key={label}
-                gap={2.5}
-                vAlign="start"
-                className={`rounded-xl border p-3 ${
-                  provided ? 'border-success/25 bg-success/5' : 'border-border bg-card'
-                }`}
-              >
-                {provided
-                  ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
-                  : <XCircle size={15} className="mt-0.5 shrink-0 text-subtle" aria-hidden="true" />}
-                <VStack gap={0} className="min-w-0">
-                  <Text type="body" weight="semibold">{label}</Text>
-                  <Text type="supporting" color={provided ? 'secondary' : 'secondary'} className={provided ? undefined : 'text-warning'}>
-                    {provided ? ok : missing}
-                  </Text>
-                </VStack>
-              </HStack>
-            ))}
-          </Grid>
-          <Text type="supporting" color="secondary">
-            Analysis typically takes 2–4 minutes. You can add missing items later by re-running the assessment for this patient.
-          </Text>
-        </VStack>
-      </AstryxCard>
-
-      {/* ── Assessment summary ───────────────────────────────────────── */}
-      <VStack gap={4}>
-        <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">
+      {/* ── 5 ENHANCED SECTION CARDS (Fills Viewport Comfortably) ──────────── */}
+      <div className="space-y-4">
+        <h3 className="text-xs font-extrabold text-foreground-muted uppercase tracking-wider">
           Assessment Summary (Click Any Box to Edit)
-        </Text>
+        </h3>
 
-        {summaryCard({
-          step: 0,
-          title: 'Patient Information',
-          description: 'Patient name, age, and ID details',
-          icon: User,
-          status: statusPill(isPatientComplete, 'Complete', 'Needs Details'),
-          label: 'Review and edit Patient Information',
-          children: (
-            <Grid columns={{ minWidth: 140, max: 4 }} gap={2.5} className="border-t border-border pt-2">
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Full Name</Text>
-                <Text type="body" weight="semibold" className="break-words">{patient.name || 'Not entered'}</Text>
-              </VStack>
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Patient ID</Text>
-                <Text type="body" weight="semibold" className="break-all font-mono text-accent">{patient.patient_id || 'Not entered'}</Text>
-              </VStack>
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Age &amp; Gender</Text>
-                <Text type="body" weight="semibold">{patient.age ? `${patient.age} yrs` : '?'}, {patient.sex || 'M'}</Text>
-              </VStack>
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Years of Schooling</Text>
-                <Text type="body" weight="semibold">{patient.education_years || 12} Years</Text>
-              </VStack>
-            </Grid>
-          ),
-        })}
+        {/* CARD 1: PATIENT INFORMATION */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onGoToStep(0)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGoToStep(0); } }}
+          className="p-5 rounded-2xl bg-surface border border-primary/30 hover:border-primary cursor-pointer transition-all space-y-3.5 group shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label="Review and edit Patient Information"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
+                <User size={20} />
+              </div>
+              <div>
+                <h4 className="text-base font-extrabold text-foreground group-hover:text-primary transition-colors font-heading">
+                  1. Patient Information
+                </h4>
+                <p className="text-sm text-foreground-muted font-medium">Patient name, age, and ID details</p>
+              </div>
+            </div>
 
-        {summaryCard({
-          step: 1,
-          title: 'Brain MRI Scan',
-          description: 'Brain scan image file',
-          icon: Brain,
-          status: statusPill(isMriComplete, 'Scan Uploaded', 'Not Uploaded'),
-          label: 'Review and edit Brain MRI Scan',
-          children: (
-            <HStack gap={2} justify="between" vAlign="center" wrap="wrap" className="rounded-xl border border-border bg-card p-3">
-              <Text type="label" color="secondary" className="shrink-0">Scan Status:</Text>
-              <Text type="body" weight="semibold" className="text-right leading-normal text-accent">
-                {mriFile ? `Uploaded File: ${mriFile.name}` : 'No MRI scan uploaded (Analysis will run using Cognitive & Speech tests)'}
-              </Text>
-            </HStack>
-          ),
-        })}
+            <div className="flex items-center gap-2">
+              <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                isPatientComplete ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+              }`}>
+                {isPatientComplete ? 'Complete' : 'Needs Details'}
+              </span>
+              <ChevronRight size={18} className="text-foreground-muted group-hover:text-primary transition-colors" />
+            </div>
+          </div>
 
-        {summaryCard({
-          step: 2,
-          title: 'Cognitive Screening',
-          description: '15-question multi-domain cognitive screening battery',
-          icon: MessageSquare,
-          status: statusPill(isCognitiveComplete, 'Complete', 'Pending'),
-          label: 'Review and edit Cognitive Screening',
-          children: (
-            <Grid columns={{ minWidth: 140, max: 4 }} gap={2.5} className="border-t border-border pt-2">
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Composite Score</Text>
-                <Text type="body" weight="semibold" className="text-accent">{cognData.composite_score || 0} / 100</Text>
-              </VStack>
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Questions Completed</Text>
-                <Text type="body" weight="semibold" className="text-accent">{cognData.questions_completed || 0} / 15</Text>
-              </VStack>
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Domains Covered</Text>
-                <Text type="body" weight="semibold">{Object.keys(cognData.domains || {}).length || 0} / 11</Text>
-              </VStack>
-              <VStack gap={0} className="rounded-xl border border-border bg-card p-3">
-                <Text type="label" color="secondary">Screening Status</Text>
-                <Text type="body" weight="semibold">{cognData.nia_aa_stage || 'Pending'}</Text>
-              </VStack>
-            </Grid>
-          ),
-        })}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-border/40 text-sm">
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Full Name</span>
+              <span className="font-bold text-foreground block text-sm mt-0.5 break-words">{patient.name || 'Not entered'}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Patient ID</span>
+              <span className="font-bold font-mono text-primary block text-sm mt-0.5 break-all">{patient.patient_id || 'Not entered'}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Age & Gender</span>
+              <span className="font-bold text-foreground block text-sm mt-0.5">{patient.age ? `${patient.age} yrs` : '?'}, {patient.sex || 'M'}</span>
+            </div>
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Years of Schooling</span>
+              <span className="font-bold text-foreground block text-sm mt-0.5">{patient.education_years || 12} Years</span>
+            </div>
+          </div>
+        </div>
 
-        {summaryCard({
-          step: 3,
-          title: 'Voice & Speech Test',
-          description: 'Voice recording and spoken transcript',
-          icon: Mic,
-          status: statusPill(isSpeechComplete,
-            audioFile ? 'Voice Recorded' : 'Transcript Entered',
-            'Not Recorded'),
-          label: 'Review and edit Voice and Speech Test',
-          children: (
-            <HStack gap={2} justify="between" vAlign="center" wrap="wrap" className="rounded-xl border border-border bg-card p-3">
-              <Text type="label" color="secondary" className="shrink-0">Voice Transcript:</Text>
-              <Text type="body" weight="semibold" className="text-right leading-normal text-accent">
-                {speechText ? `Transcript Saved (${speechText.split(/\s+/).filter(Boolean).length} words)` : audioFile ? `Audio File: ${audioFile.name}` : 'No voice recording attached'}
-              </Text>
-            </HStack>
-          ),
-        })}
+        {/* CARD 2: BRAIN MRI SCAN */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onGoToStep(1)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGoToStep(1); } }}
+          className="p-5 rounded-2xl bg-surface border border-indigo-500/30 hover:border-indigo-500 cursor-pointer transition-all space-y-3.5 group shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          aria-label="Review and edit Brain MRI Scan"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold shrink-0">
+                <Brain size={20} />
+              </div>
+              <div>
+                <h4 className="text-base font-extrabold text-foreground group-hover:text-indigo-400 transition-colors font-heading">
+                  2. Brain MRI Scan
+                </h4>
+                <p className="text-sm text-foreground-muted font-medium">Brain scan image file</p>
+              </div>
+            </div>
 
-        {summaryCard({
-          step: 4,
-          title: 'Health & Risk Factors',
-          description: 'Daily habits, heart health, and family history flags',
-          icon: HeartPulse,
-          status: statusPill(isRiskComplete, `${riskFlagCount} Risk Flags Selected`, 'No Risk Flags Selected'),
-          label: 'Review and edit Health and Risk Factors',
-        })}
-      </VStack>
+            <div className="flex items-center gap-2">
+              <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                isMriComplete ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-surface-secondary text-foreground-muted border border-border'
+              }`}>
+                {isMriComplete ? 'Scan Uploaded' : 'Not Uploaded'}
+              </span>
+              <ChevronRight size={18} className="text-foreground-muted group-hover:text-indigo-400 transition-colors" />
+            </div>
+          </div>
 
-      {/* ── Final confirmation ───────────────────────────────────────── */}
+          <div className="p-3 rounded-xl bg-background border border-border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <span className="text-foreground-muted font-semibold shrink-0">Scan Status:</span>
+            <span className="font-bold text-indigo-400 sm:text-right leading-normal">
+              {mriFile ? `Uploaded File: ${mriFile.name}` : 'No MRI scan uploaded (Analysis will run using Cognitive & Speech tests)'}
+            </span>
+          </div>
+        </div>
+
+        {/* CARD 3: MEMORY & BRAIN TEST */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onGoToStep(2)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGoToStep(2); } }}
+          className="p-5 rounded-2xl bg-surface border border-cyan-500/30 hover:border-cyan-500 cursor-pointer transition-all space-y-3.5 group shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500"
+          aria-label="Review and edit Cognitive Screening"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center font-bold shrink-0">
+                <MessageSquare size={20} />
+              </div>
+              <div>
+                <h4 className="text-base font-extrabold text-foreground group-hover:text-cyan-400 transition-colors font-heading">
+                  3. Cognitive Screening
+                </h4>
+                <p className="text-sm text-foreground-muted font-medium">15-question multi-domain cognitive screening battery</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                isCognitiveComplete ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+              }`}>
+                {isCognitiveComplete ? 'Complete' : 'Pending'}
+              </span>
+              <ChevronRight size={18} className="text-foreground-muted group-hover:text-cyan-400 transition-colors" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2 border-t border-border/40 text-sm">
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Composite Score</span>
+              <span className="font-extrabold text-cyan-400 text-sm block mt-0.5">{cognData.composite_score || 0} / 100</span>
+            </div>
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Questions Completed</span>
+              <span className="font-extrabold text-cyan-400 text-sm block mt-0.5">{cognData.questions_completed || 0} / 15</span>
+            </div>
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Domains Covered</span>
+              <span className="font-bold text-foreground block text-sm mt-0.5">{Object.keys(cognData.domains || {}).length || 0} / 11</span>
+            </div>
+            <div className="p-3 rounded-xl bg-background border border-border">
+              <span className="text-xs text-foreground-muted block font-semibold">Screening Status</span>
+              <span className="font-bold text-foreground block text-sm mt-0.5">{cognData.nia_aa_stage || 'Pending'}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* CARD 4: VOICE & SPEECH TEST */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onGoToStep(3)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGoToStep(3); } }}
+          className="p-5 rounded-2xl bg-surface border border-amber-500/30 hover:border-amber-500 cursor-pointer transition-all space-y-3.5 group shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          aria-label="Review and edit Voice and Speech Test"
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center font-bold shrink-0">
+                <Mic size={20} />
+              </div>
+              <div>
+                <h4 className="text-base font-extrabold text-foreground group-hover:text-amber-400 transition-colors font-heading">
+                  4. Voice & Speech Test
+                </h4>
+                <p className="text-sm text-foreground-muted font-medium">Voice recording and spoken transcript</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+                isSpeechComplete ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-surface-secondary text-foreground-muted border border-border'
+              }`}>
+                {audioFile ? 'Voice Recorded' : speechText?.trim() ? 'Transcript Entered' : 'Not Recorded'}
+              </span>
+              <ChevronRight size={18} className="text-foreground-muted group-hover:text-amber-400 transition-colors" />
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-background border border-border text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+            <span className="text-foreground-muted font-semibold shrink-0">Voice Transcript:</span>
+            <span className="font-bold text-amber-400 sm:text-right leading-normal">
+              {speechText ? `Transcript Saved (${speechText.split(/\s+/).filter(Boolean).length} words)` : audioFile ? `Audio File: ${audioFile.name}` : 'No voice recording attached'}
+            </span>
+          </div>
+        </div>
+
+        {/* CARD 5: HEALTH & RISK FACTORS */}
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onGoToStep(4)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGoToStep(4); } }}
+          className="p-5 rounded-2xl bg-surface border border-rose-500/30 hover:border-rose-500 cursor-pointer transition-all flex items-center justify-between group shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+          aria-label="Review and edit Health and Risk Factors"
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center font-bold shrink-0">
+              <HeartPulse size={20} />
+            </div>
+            <div>
+              <h4 className="text-base font-extrabold text-foreground group-hover:text-rose-400 transition-colors font-heading">
+                5. Health & Risk Factors
+              </h4>
+              <p className="text-sm text-foreground-muted font-medium">Daily habits, heart health, and family history flags</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className={`px-3 py-1 rounded-full text-xs font-extrabold ${
+              isRiskComplete ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-surface-secondary text-foreground-muted border border-border'
+            }`}>
+              {isRiskComplete ? `${riskFlagCount} Risk Flags Selected` : 'No Risk Flags Selected'}
+            </span>
+            <ChevronRight size={18} className="text-foreground-muted group-hover:text-rose-400 transition-colors" />
+          </div>
+        </div>
+      </div>
+
+      {/* ── FINAL CONFIRMATION ───────────────────────────────────────────── */}
       {!isPatientComplete ? (
-        <AstryxBanner
-          status="error"
-          title="Required patient demographics are missing"
-          description="Please complete Step 1 (Patient Details) before confirming analysis."
-          icon={<XCircle size={19} aria-hidden="true" />}
-          endContent={(
-            <AstryxButton
-              type="button"
-              variant="primary"
-              size="sm"
-              label="Fix Details"
-              endContent={<Text as="span" aria-hidden="true">&rarr;</Text>}
-              onClick={() => onGoToStep(0)}
-            />
-          )}
-        />
+        <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400">
+          <div className="flex items-center gap-3">
+            <XCircle size={20} className="shrink-0" />
+            <span className="text-xs sm:text-sm font-bold">
+              Required patient demographics are missing. Please complete Step 1 (Patient Details) before confirming analysis.
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onGoToStep(0)}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-500 text-white font-bold text-xs shrink-0 hover:bg-rose-600 transition-colors cursor-pointer"
+          >
+            Fix Details &rarr;
+          </button>
+        </div>
       ) : (
-        <VStack
-          as="label"
-          gap={3}
-          className={`cursor-pointer select-none rounded-xl border p-4 transition-colors duration-200 ${
-            confirmChecked ? 'border-success/40 bg-success/5' : 'border-border bg-card hover:border-accent/40'
+        <label
+          className={`flex items-start gap-3 p-4 rounded-2xl border cursor-pointer select-none transition-colors ${
+            confirmChecked
+              ? 'bg-emerald-500/5 border-emerald-500/40'
+              : 'bg-card border-border hover:border-primary/40'
           }`}
         >
-          <HStack gap={3} vAlign="start">
-            <input
-              type="checkbox"
-              checked={confirmChecked}
-              onChange={(e) => onConfirmChange?.(e.target.checked)}
-              className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-accent"
-            />
-            <VStack gap={0}>
-              <Text type="body" weight="semibold">I have verified the patient identity and the entered data</Text>
-              <Text type="supporting" color="secondary">
-                Required before starting the analysis — the report is generated for the patient shown above.
-              </Text>
-            </VStack>
-          </HStack>
-        </VStack>
+          <input
+            type="checkbox"
+            checked={confirmChecked}
+            onChange={(e) => onConfirmChange?.(e.target.checked)}
+            className="mt-0.5 w-5 h-5 rounded accent-emerald-500 cursor-pointer shrink-0"
+          />
+          <span className="text-sm">
+            <span className="font-extrabold text-foreground block">
+              I have verified the patient identity and the entered data
+            </span>
+            <span className="text-foreground-muted font-medium">
+              Required before starting the analysis — the report is generated for the patient shown above.
+            </span>
+          </span>
+        </label>
       )}
-
-      <Divider />
-    </VStack>
+    </div>
   )
 }

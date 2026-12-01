@@ -1,12 +1,18 @@
 /**
- * @fileoverview Restrained clinical progress bar — no glow or shine.
+ * @fileoverview Clinical progress bar. No glow, no shine — enterprise-grade.
  */
 import React from 'react'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
 
-/** Progress bar with semantic fill and optional label. */
+/**
+ * Enterprise progress bar with semantic fill and optional label.
+ *
+ * @param {number}  [value=0]        Progress 0–100.
+ * @param {string}  [color]          Tailwind CSS custom color (hex for fill only — Recharts compat).
+ * @param {string}  [colorClass]     Tailwind bg-* class string (preferred over color).
+ * @param {string}  [label]          Optional left label.
+ * @param {boolean} [showPercent=true] Show percent value on the right.
+ * @param {number}  [height=6]       Track height in px.
+ */
 export default function ProgressBar({
   value = 0,
   color,
@@ -17,38 +23,38 @@ export default function ProgressBar({
 }) {
   const v = Math.min(100, Math.max(0, value))
 
-  const fillClass = colorClass || (color ? '' : 'bg-primary')
+  // Prefer Tailwind colorClass, fall back to inline style hex for chart colors, defaulting to primary
   const fillStyle = color ? { backgroundColor: color } : {}
+  const fillClass = colorClass || (color ? '' : 'bg-primary')
 
   return (
-    <VStack gap={1.5}>
+    <div>
       {(label || showPercent) && (
-        <HStack gap={3} hAlign="between" className="mb-1.5">
-          {label && <Text className="text-xs font-medium text-muted">{label}</Text>}
-          {showPercent && (
-            <Text className="text-xs font-semibold tabular-nums text-foreground">
-              {v.toFixed(1)}%
-            </Text>
+        <div className="flex items-center justify-between mb-1.5">
+          {label && (
+            <span className="text-xs text-muted font-medium">{label}</span>
           )}
-        </HStack>
+          {showPercent && (
+            <span className="text-xs font-bold text-foreground font-semibold tabular-nums">
+              {v.toFixed(1)}%
+            </span>
+          )}
+        </div>
       )}
-
-      <VStack
-        gap={0}
-        xstyle={{ height }}
+      <div
+        className="rounded-full overflow-hidden bg-surface-secondary border border-border"
+        style={{ height }}
         role="progressbar"
         aria-valuenow={Math.round(v)}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={label || `${Math.round(v)}%`}
-        className="overflow-hidden rounded-full border border-border bg-surface-secondary"
       >
-        <VStack
-          gap={0}
-          xstyle={{ width: `${v}%`, ...fillStyle }}
+        <div
           className={`h-full rounded-full transition-all duration-500 ${fillClass}`}
+          style={{ width: `${v}%`, ...fillStyle }}
         />
-      </VStack>
-    </VStack>
+      </div>
+    </div>
   )
 }

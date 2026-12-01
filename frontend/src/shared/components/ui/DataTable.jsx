@@ -5,14 +5,10 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Search, ChevronDown, ChevronUp, SlidersHorizontal, Download, Printer,
-  Check, FileSpreadsheet, Info, ChevronLeft, ChevronRight
+  Eye, EyeOff, Check, FileSpreadsheet, Layers, Info, Trash, ChevronLeft, ChevronRight
 } from 'lucide-react';
-import { HStack } from '@astryxdesign/core/HStack';
-import { VStack } from '@astryxdesign/core/VStack';
-import { Text } from '@astryxdesign/core/Text';
-import { Heading } from '@astryxdesign/core/Heading';
-import { Divider } from '@astryxdesign/core/Divider';
 import Button from './Button';
+import Badge from './Badge';
 
 export default function DataTable({
   tableId,
@@ -232,7 +228,7 @@ export default function DataTable({
         })
         .join(',');
     });
-
+    
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n');
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement('a');
@@ -254,7 +250,7 @@ export default function DataTable({
         })
         .join('\t');
     });
-
+    
     const tsvContent = 'data:text/tab-separated-values;charset=utf-8,' + encodeURIComponent([headers, ...rows].join('\n'));
     const link = document.createElement('a');
     link.setAttribute('href', tsvContent);
@@ -273,64 +269,45 @@ export default function DataTable({
   }, [columns, visibleColumns]);
 
   return (
-    <VStack gap={3} className="w-full">
+    <div className="w-full space-y-3.5">
       {/* Search and actions bar */}
-      <HStack
-        gap={3}
-        wrap="wrap"
-        hAlign="between"
-        vAlign="center"
-        padding={4}
-        className="rounded-2xl border border-border bg-card shadow-2xs"
-      >
-        <HStack gap={0} className="relative w-full max-w-sm shrink-0">
-          <HStack
-            as="span"
-            gap={0}
-            vAlign="center"
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 pl-3.5 text-foreground-muted"
-          >
-            <Search size={18} />
-          </HStack>
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-card border border-border p-4 rounded-2xl shadow-2xs">
+        <div className="relative w-full max-w-sm shrink-0">
+          <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-foreground-muted">
+            <Search size={18} aria-hidden="true" />
+          </span>
           <input
             type="text"
-            className="w-full min-h-11 rounded-xl border border-border bg-surface-secondary px-4 pl-10 py-2 text-sm text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-accent/30 sm:text-base"
+            className="w-full pl-10 pr-4 py-2 text-sm sm:text-base min-h-[44px] bg-surface-secondary border border-border rounded-xl text-foreground placeholder-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30"
             placeholder={searchPlaceholder}
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
           />
-        </HStack>
+        </div>
 
-        <HStack gap={2} wrap="wrap" vAlign="center">
+        <div className="flex items-center flex-wrap gap-2">
           {actions}
 
           {/* Density toggle */}
-          <HStack
-            gap={0}
-            padding={0.5}
-            role="group"
-            aria-label="Density selector"
-            className="rounded-lg border border-border bg-surface-secondary"
-          >
+          <div className="flex items-center bg-surface-secondary border border-border rounded-lg p-0.5" role="group" aria-label="Density selector">
             <button
               type="button"
               onClick={() => setDensity('comfortable')}
-              className={`tactile-control rounded-md px-2.5 py-1 text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${density === 'comfortable' ? 'bg-card text-accent shadow-2xs' : 'text-muted hover:text-foreground'}`}
+              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${density === 'comfortable' ? 'bg-card text-primary shadow-2xs' : 'text-muted hover:text-foreground'}`}
             >
-              <Text as="span" color="inherit" className="text-xs font-bold">Comfortable</Text>
+              Comfortable
             </button>
             <button
               type="button"
               onClick={() => setDensity('compact')}
-              className={`tactile-control rounded-md px-2.5 py-1 text-xs font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${density === 'compact' ? 'bg-card text-accent shadow-2xs' : 'text-muted hover:text-foreground'}`}
+              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${density === 'compact' ? 'bg-card text-primary shadow-2xs' : 'text-muted hover:text-foreground'}`}
             >
-              <Text as="span" color="inherit" className="text-xs font-bold">Compact</Text>
+              Compact
             </button>
-          </HStack>
+          </div>
 
           {/* Column menu */}
-          <HStack gap={0} className="relative" ref={menuRef}>
+          <div className="relative" ref={menuRef}>
             <Button
               variant="outline"
               size="sm"
@@ -340,149 +317,120 @@ export default function DataTable({
               Columns
             </Button>
             {showVisibilityMenu && (
-              <VStack
-                gap={1.5}
-                className="absolute right-0 z-30 mt-1.5 w-52 rounded-xl border border-border bg-card p-2.5 shadow-xl focus:outline-none"
-              >
-                <Heading level={4} className="px-1 text-xs font-bold uppercase tracking-wider text-muted">
-                  Toggle Columns
-                </Heading>
-                <VStack gap={1} className="max-h-56 overflow-y-auto">
+              <div className="absolute right-0 mt-1.5 w-52 z-30 bg-card border border-border rounded-xl shadow-xl p-2.5 space-y-1.5 focus:outline-none">
+                <h4 className="text-xs font-bold text-muted uppercase tracking-wider px-1">Toggle Columns</h4>
+                <div className="max-h-56 overflow-y-auto space-y-1">
                   {columns.map((col) => {
                     const isVisible = visibleColumns.includes(col.id);
                     return (
-                      <HStack
-                        as="button"
-                        type="button"
+                      <button
                         key={col.id}
-                        gap={2}
-                        hAlign="between"
-                        vAlign="center"
+                        type="button"
                         onClick={() => toggleColumnVisibility(col.id)}
-                        className="tactile-control w-full rounded-lg px-2 py-1.5 text-xs font-medium text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className="w-full flex items-center justify-between px-2 py-1.5 text-xs text-foreground hover:bg-hover rounded-lg transition-colors font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       >
-                        <Text as="span" color="inherit" className="text-xs font-medium">{col.label}</Text>
+                        <span>{col.label}</span>
                         {isVisible ? (
-                          <Check size={14} className="text-accent" aria-hidden="true" />
+                          <Check size={14} className="text-primary" />
                         ) : (
-                          <VStack gap={0} className="h-3.5 w-3.5 rounded border border-border" aria-hidden="true" />
+                          <span className="w-3.5 h-3.5 rounded border border-border" />
                         )}
-                      </HStack>
+                      </button>
                     );
                   })}
-                </VStack>
-              </VStack>
+                </div>
+              </div>
             )}
-          </HStack>
+          </div>
 
           {/* Consolidated Download / Export Dropdown */}
-          <HStack gap={0} className="relative" ref={exportMenuRef}>
+          <div className="relative" ref={exportMenuRef}>
             <Button
-              className="min-h-9 gap-1.5 text-xs font-semibold"
+              className="text-xs font-semibold gap-1.5 min-h-[36px]"
               variant="outline"
               size="sm"
               icon={Download}
               onClick={() => setShowExportMenu(!showExportMenu)}
             >
-              <Text as="span" color="inherit" className="text-xs font-semibold">Download / Export</Text>
-              <ChevronDown size={13} className="text-foreground-muted" aria-hidden="true" />
+              <span>Download / Export</span>
+              <ChevronDown size={13} className="text-foreground-muted" />
             </Button>
             {showExportMenu && (
-              <VStack
-                gap={1}
-                padding={1.5}
-                className="absolute right-0 z-30 mt-1.5 w-56 rounded-xl border border-border bg-card text-xs shadow-xl focus:outline-none"
-              >
-                <HStack
-                  as="button"
+              <div className="absolute right-0 mt-1.5 w-56 z-30 bg-card border border-border rounded-xl shadow-xl p-1.5 space-y-1 focus:outline-none text-xs">
+                <button
                   type="button"
-                  vAlign="center"
                   onClick={() => { setShowExportMenu(false); exportToCSV(); }}
-                  className="tactile-control w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
                 >
-                  <Download size={14} className="shrink-0 text-success" aria-hidden="true" />
-                  <Text as="span" color="inherit" className="text-xs font-medium">Export CSV Data (.csv)</Text>
-                </HStack>
-                <HStack
-                  as="button"
+                  <Download size={14} className="text-emerald-500 shrink-0" />
+                  <span>Export CSV Data (.csv)</span>
+                </button>
+                <button
                   type="button"
-                  vAlign="center"
                   onClick={() => { setShowExportMenu(false); exportToExcel(); }}
-                  className="tactile-control w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
                 >
-                  <FileSpreadsheet size={14} className="shrink-0 text-info" aria-hidden="true" />
-                  <Text as="span" color="inherit" className="text-xs font-medium">Export Excel (.xls)</Text>
-                </HStack>
+                  <FileSpreadsheet size={14} className="text-indigo-500 shrink-0" />
+                  <span>Export Excel (.xls)</span>
+                </button>
                 {extraExportOptions}
-                <Divider className="my-1" />
-                <HStack
-                  as="button"
+                <div className="my-1 border-t border-border" />
+                <button
                   type="button"
-                  vAlign="center"
                   onClick={() => { setShowExportMenu(false); handlePrint(); }}
-                  className="tactile-control w-full gap-2.5 rounded-lg px-3 py-2 text-left text-foreground hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
                 >
-                  <Printer size={14} className="shrink-0 text-foreground-muted" aria-hidden="true" />
-                  <Text as="span" color="inherit" className="text-xs font-medium">Print View</Text>
-                </HStack>
-              </VStack>
+                  <Printer size={14} className="text-foreground-muted shrink-0" />
+                  <span>Print View</span>
+                </button>
+              </div>
             )}
-          </HStack>
-        </HStack>
-      </HStack>
+          </div>
+        </div>
+      </div>
 
       {/* Main table */}
-      <VStack gap={0} className="overflow-hidden rounded-xl border border-border bg-card shadow-2xs">
-        <VStack
-          gap={0}
-          className="w-full overflow-x-auto"
-          // Keeps the original scroll cap; no tokenized height utility maps to it.
-          style={{ maxHeight: 520 }}
-        >
-          <table className="w-full table-fixed border-collapse select-text text-left">
-            <thead className="sticky top-0 z-10 border-b border-border bg-surface-secondary">
+      <div className="border border-border rounded-xl overflow-hidden bg-card shadow-2xs">
+        <div className="w-full overflow-x-auto max-h-[520px]">
+          <table className="w-full border-collapse text-left select-text table-fixed">
+            <thead className="sticky top-0 z-10 bg-surface-secondary border-b border-border">
               <tr>
                 {selectable && (
-                  <th className="w-10 bg-surface-secondary px-3 py-2.5 text-center">
+                  <th className="w-10 px-3 py-2.5 text-center bg-surface-secondary">
                     <input
                       type="checkbox"
-                      className="shrink-0 rounded border-border text-accent focus:ring-accent"
+                      className="rounded border-border text-primary focus:ring-primary shrink-0"
                       checked={processedData.length > 0 && selectedRows.length === processedData.length}
                       onChange={handleSelectAll}
                     />
                   </th>
                 )}
-
+                
                 {activeColumns.map((col, index) => {
                   const width = columnWidths[col.id] || col.width || 120;
                   const isSorted = sortState.columnId === col.id;
                   const isStickyLeft = col.sticky === 'left' && index === 0;
-
+                  
                   return (
                     <th
                       key={col.id}
-                      // Dynamic widths and sticky offsets come from saved prefs and column config.
                       style={{
                         width,
                         left: isStickyLeft ? 0 : undefined,
                         zIndex: isStickyLeft ? 12 : undefined,
                       }}
-                      className={`relative bg-surface-secondary px-4 text-sm font-bold uppercase tracking-wider text-foreground-muted select-none sm:text-base ${isStickyLeft ? 'sticky left-0 border-r border-border shadow-sm' : ''} ${col.sortable !== false ? 'cursor-pointer hover:text-foreground' : ''} ${density === 'compact' ? 'py-2.5' : 'py-3.5'}`}
+                      className={`relative bg-surface-secondary text-[15px] font-bold text-foreground-muted uppercase tracking-wider select-none px-4 ${isStickyLeft ? 'sticky left-0 border-r border-border shadow-[2px_0_5px_rgba(0,0,0,0.05)]' : ''} ${col.sortable !== false ? 'cursor-pointer hover:text-foreground' : ''} ${density === 'compact' ? 'py-2.5' : 'py-3.5'}`}
                       onClick={() => col.sortable !== false && handleSortToggle(col.id)}
                     >
-                      <HStack as="span" gap={1.5} vAlign="center">
-                        <Text as="span" color="inherit" className="text-sm font-bold uppercase tracking-wider sm:text-base">{col.label}</Text>
+                      <div className="flex items-center gap-1.5">
+                        <span>{col.label}</span>
                         {col.sortable !== false && isSorted && (
-                          sortState.direction === 'asc'
-                            ? <ChevronUp size={14} className="text-accent" aria-hidden="true" />
-                            : <ChevronDown size={14} className="text-accent" aria-hidden="true" />
+                          sortState.direction === 'asc' ? <ChevronUp size={14} className="text-primary" /> : <ChevronDown size={14} className="text-primary" />
                         )}
-                      </HStack>
-
-                      <HStack
-                        as="span"
-                        gap={0}
-                        className="absolute bottom-0 right-0 top-0 z-10 w-1.5 cursor-col-resize hover:bg-accent/50"
+                      </div>
+                      
+                      <div
+                        className="absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-primary/50 z-10"
                         onMouseDown={(e) => handleResizeStart(e, col.id)}
                         onClick={(e) => {
                           e.preventDefault();
@@ -499,10 +447,10 @@ export default function DataTable({
               {paginatedData.length === 0 ? (
                 <tr>
                   <td colSpan={activeColumns.length + (selectable ? 1 : 0)} className="py-12 text-center">
-                    <VStack gap={1.5} hAlign="center">
-                      <Info size={20} className="text-muted" aria-hidden="true" />
-                      <Text as="p" type="supporting" color="secondary" weight="medium">{emptyMessage}</Text>
-                    </VStack>
+                    <div className="flex flex-col items-center gap-1.5">
+                      <Info size={20} className="text-muted" />
+                      <p className="text-sm text-foreground-muted font-medium">{emptyMessage}</p>
+                    </div>
                   </td>
                 </tr>
               ) : (
@@ -512,9 +460,7 @@ export default function DataTable({
                     <tr
                       key={row.patient_id || row.id || row.key}
                       onClick={() => onRowClick?.(row)}
-                      data-interactive={onRowClick ? 'true' : undefined}
-                      data-selected={isSelected ? 'true' : undefined}
-                      className={`data-table-row ${isSelected ? 'bg-primary-soft' : 'hover:bg-hover'} ${onRowClick ? 'cursor-pointer' : ''}`}
+                      className={`transition-colors duration-100 ${isSelected ? 'bg-primary-soft' : 'hover:bg-hover'} ${onRowClick ? 'cursor-pointer' : ''}`}
                     >
                       {selectable && (
                         <td
@@ -524,7 +470,7 @@ export default function DataTable({
                           <input
                             type="checkbox"
                             checked={isSelected}
-                            className="shrink-0 rounded border-border text-accent focus:ring-accent"
+                            className="rounded border-border text-primary focus:ring-primary shrink-0"
                             onChange={(e) => handleSelectRow(row, e)}
                           />
                         </td>
@@ -534,16 +480,15 @@ export default function DataTable({
                         const isStickyLeft = col.sticky === 'left' && index === 0;
                         const cellVal = col.accessor ? (typeof col.accessor === 'function' ? col.accessor(row) : row[col.accessor]) : row[col.id];
                         const rendered = col.render ? col.render(cellVal, row) : cellVal;
-
+                        
                         return (
                           <td
                             key={col.id}
-                            // Sticky cell offset is dynamic geometry from the column config.
                             style={{
                               left: isStickyLeft ? 0 : undefined,
                               zIndex: isStickyLeft ? 5 : undefined,
                             }}
-                            className={`overflow-hidden text-ellipsis whitespace-nowrap px-4 text-sm font-medium text-foreground sm:text-base ${isStickyLeft ? 'sticky left-0 border-r border-border bg-card shadow-sm' : ''} ${isStickyLeft ? 'font-bold' : ''} ${density === 'compact' ? 'py-2.5' : 'py-3.5'}`}
+                            className={`text-foreground font-medium px-4 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] ${isStickyLeft ? 'sticky left-0 bg-card border-r border-border shadow-[2px_0_5px_rgba(0,0,0,0.03)] font-bold' : ''} ${density === 'compact' ? 'py-2.5' : 'py-3.5'}`}
                           >
                             {rendered}
                           </td>
@@ -555,91 +500,81 @@ export default function DataTable({
               )}
             </tbody>
           </table>
-        </VStack>
+        </div>
 
         {/* Pagination controls */}
         {processedData.length > 0 && (
-          <HStack
-            gap={3}
-            wrap="wrap"
-            hAlign="between"
-            vAlign="center"
-            className="border-t border-border bg-surface-secondary px-4 py-3.5 text-sm font-medium"
-          >
-            <Text type="supporting" color="secondary" className="font-medium">
-              Showing{' '}
-              <Text as="span" color="primary" weight="bold">{(currentPage - 1) * pageSize + 1}</Text>{' '}
-              to{' '}
-              <Text as="span" color="primary" weight="bold">{Math.min(currentPage * pageSize, processedData.length)}</Text>{' '}
-              of{' '}
-              <Text as="span" color="primary" weight="bold">{processedData.length}</Text>{' '}
-              records
-            </Text>
+          <div className="flex flex-wrap items-center justify-between border-t border-border px-4 py-3.5 bg-surface-secondary gap-3 text-sm font-medium">
+            <span className="text-foreground-muted">
+              Showing <span className="font-semibold text-foreground">{(currentPage - 1) * pageSize + 1}</span> to{' '}
+              <span className="font-semibold text-foreground">{Math.min(currentPage * pageSize, processedData.length)}</span> of{' '}
+              <span className="font-semibold text-foreground">{processedData.length}</span> records
+            </span>
 
-            <HStack gap={3} wrap="wrap" vAlign="center" className="font-medium">
-              <HStack gap={2} vAlign="center" className="font-medium">
-                <Text type="supporting" color="secondary" weight="semibold" className="text-sm uppercase">
-                  Rows per page
-                </Text>
+            <div className="flex items-center flex-wrap gap-3">
+              <div className="flex items-center gap-2 font-medium">
+                <span className="text-foreground-muted text-sm font-semibold uppercase">Rows per page</span>
                 <select
                   value={pageSize}
                   onChange={(e) => {
                     setPageSize(Number(e.target.value));
                     setCurrentPage(1);
                   }}
-                  className="tactile-control h-9 cursor-pointer rounded-lg border border-border bg-card px-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-accent"
+                  className="bg-card border border-border rounded-lg h-9 px-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
                 >
                   <option value={5}>5</option>
                   <option value={10}>10</option>
                   <option value={20}>20</option>
                   <option value={50}>50</option>
                 </select>
-              </HStack>
+              </div>
 
-              <HStack gap={1.5} vAlign="center" className="font-semibold">
+              <div className="flex items-center gap-1.5 font-semibold">
                 <button
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage(1)}
-                  className="tactile-control min-h-9 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="px-3 py-1.5 min-h-[36px] border border-border rounded-lg bg-card text-foreground text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label="Go to first page"
                 >
-                  <Text as="span" color="inherit" className="text-sm font-bold">First</Text>
+                  First
                 </button>
                 <button
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center border border-border rounded-lg bg-card text-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label="Go to previous page"
                 >
-                  <ChevronLeft size={16} aria-hidden="true" />
+                  <ChevronLeft size={16} />
                 </button>
-                <Text type="supporting" weight="bold" className="px-2">{currentPage} / {totalPages}</Text>
+                <span className="px-2 text-sm font-bold text-foreground">
+                  {currentPage} / {totalPages}
+                </span>
                 <button
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                  className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-card text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center border border-border rounded-lg bg-card text-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label="Go to next page"
                 >
-                  <ChevronRight size={16} aria-hidden="true" />
+                  <ChevronRight size={16} />
                 </button>
                 <button
                   type="button"
                   disabled={currentPage === totalPages}
                   onClick={() => setCurrentPage(totalPages)}
-                  className="tactile-control min-h-9 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-bold text-foreground hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40"
+                  className="px-3 py-1.5 min-h-[36px] border border-border rounded-lg bg-card text-foreground text-sm font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-hover transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label="Go to last page"
                 >
-                  <Text as="span" color="inherit" className="text-sm font-bold">Last</Text>
+                  Last
                 </button>
-              </HStack>
-            </HStack>
-          </HStack>
+              </div>
+            </div>
+          </div>
         )}
-      </VStack>
-    </VStack>
+      </div>
+    </div>
   );
 }
 

@@ -6,43 +6,37 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="NeuroSense AI — an investigational clinical decision-support workspace for multimodal MRI, speech, cognitive, and risk evidence review." />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f8f9ff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090d16" />
+    <meta name="description" content="NeuroSense Advanced — Multimodal AI platform for Alzheimer's detection using MRI, cognitive assessment, and behavioral analysis." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8FAFC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1120" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NeuroSense Advanced" />
-    <meta property="og:title" content="NeuroSense AI — Clinical Decision Support" />
-    <meta property="og:description" content="An investigational workspace that assembles MRI, speech, cognitive, and risk evidence into a reviewable clinical dossier." />
+    <meta property="og:title" content="NeuroSense Advanced — AI Alzheimer's Detection" />
+    <meta property="og:description" content="Multimodal AI platform for Alzheimer's detection: MRI classification, cognitive screening, and speech analysis fused into one clinical report." />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>NeuroSense AI — Clinical Decision Support</title>
+    <title>NeuroSense Advanced — AI Alzheimer's Detection</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Font CSS is render-blocking on purpose: real 500-800 weights avoid
-         faux-bold UI labels, Figtree matches --font-family-body, and Newsreader
-         covers the editorial display weights used across the workspace. -->
+    <!-- Render-blocking font CSS moved here from index.css so weights 800/900
+         (used by font-extrabold/font-black) are actually downloaded instead of
+         faux-bolded by the browser, and Sora is available as the display face. -->
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Geist:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
     />
     <script>
-      /* Apply the persisted (or system) theme and motion preference BEFORE
-         React boots so the first paint already carries the right classes —
-         no white flash, no motion flash. Keep in sync with getInitialTheme()
-         and getInitialMotion() in src/providers/ThemeProvider.jsx. */
+      /* Apply the persisted (or system) theme BEFORE React boots so the first
+         paint already carries the `dark` class — no white flash on load. Must
+         stay in sync with getInitialTheme() in src/providers/ThemeProvider.jsx. */
       (function () {
         try {
+          var stored = localStorage.getItem('neurosense_theme');
+          var dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;
-          var storedTheme = localStorage.getItem('neurosense_theme');
-          var dark = storedTheme === 'dark' || (storedTheme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           root.classList.toggle('dark', dark);
           root.classList.toggle('light', !dark);
           root.setAttribute('data-theme', dark ? 'dark' : 'light');
           root.style.colorScheme = dark ? 'dark' : 'light';
-
-          var storedMotion = localStorage.getItem('neurosense_motion');
-          var reduced = storedMotion === 'reduced' || (storedMotion !== 'full' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-          root.classList.toggle('reduce-motion', reduced);
-          root.setAttribute('data-motion', reduced ? 'reduced' : 'full');
         } catch (e) { /* noop */ }
       })();
     </script>

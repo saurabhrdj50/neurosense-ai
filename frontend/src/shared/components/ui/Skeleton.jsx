@@ -1,27 +1,18 @@
 /**
  * @fileoverview Clinical skeleton shimmer placeholders.
- * No framer-motion, no dark rgba backgrounds — token-based pulse surfaces.
- * Layout uses Astryx stacks so skeletons inherit the same spacing system as
- * the screens they stand in for.
+ * No framer-motion, no dark rgba backgrounds — uses Tailwind shimmer animation.
  */
 import React from 'react'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
 
 /**
  * Generic shimmer block.
- * Callers may pass any CSS width/height/radius; those are the only dynamic
- * geometry values, handled through layout props plus a minimal radius style.
  */
 export function Skeleton({ width = '100%', height = 20, rounded = 6, className = '' }) {
   return (
-    <VStack
-      width={width}
-      height={height}
-      gap={0}
+    <div
+      className={`animate-pulse bg-surface-hover dark:bg-surface-hover ${className}`}
+      style={{ width, height, borderRadius: rounded }}
       aria-hidden="true"
-      className={`animate-pulse bg-surface-hover ${className}`}
-      style={{ borderRadius: rounded }}
     />
   )
 }
@@ -31,14 +22,14 @@ export function Skeleton({ width = '100%', height = 20, rounded = 6, className =
  */
 export function StatCardSkeleton() {
   return (
-    <VStack gap={0} padding={4} className="rounded-lg border border-border bg-card">
-      <HStack gap={3} hAlign="between" vAlign="start" className="mb-4">
+    <div className="p-4 rounded-lg bg-card border border-border">
+      <div className="flex justify-between items-start mb-4">
         <Skeleton width={36} height={36} rounded={8} />
         <Skeleton width={56} height={20} rounded={4} />
-      </HStack>
+      </div>
       <Skeleton width="40%" height={28} rounded={4} className="mb-2" />
       <Skeleton width="60%" height={12} rounded={3} />
-    </VStack>
+    </div>
   )
 }
 
@@ -47,11 +38,11 @@ export function StatCardSkeleton() {
  */
 export function SectionSkeleton({ rows = 3 }) {
   return (
-    <VStack gap={2} role="status" aria-label="Loading content">
+    <div className="space-y-2.5" role="status" aria-label="Loading content">
       {Array.from({ length: rows }).map((_, i) => (
         <Skeleton key={i} height={52} rounded={8} />
       ))}
-    </VStack>
+    </div>
   )
 }
 
@@ -60,37 +51,37 @@ export function SectionSkeleton({ rows = 3 }) {
  */
 export function ResultsPageSkeleton() {
   return (
-    <VStack gap={4} role="status" aria-label="Loading results" className="mx-auto max-w-6xl">
+    <div className="space-y-4 max-w-6xl mx-auto" role="status" aria-label="Loading results">
       {/* Patient bar */}
       <Skeleton height={40} rounded={8} />
 
       {/* Verdict hero */}
-      <VStack gap={0} padding={5} className="rounded-lg border border-border bg-card">
-        <HStack gap={5} vAlign="center">
+      <div className="p-5 rounded-lg bg-card border border-border">
+        <div className="flex items-center gap-5">
           <Skeleton width={96} height={96} rounded="50%" />
-          <VStack gap={2} className="flex-1">
+          <div className="flex-1 space-y-2">
             <Skeleton width={100} height={20} rounded={4} />
             <Skeleton width={200} height={28} rounded={4} />
             <Skeleton width="70%" height={16} rounded={4} />
-          </VStack>
-          <VStack gap={2} className="hidden sm:flex">
+          </div>
+          <div className="hidden sm:flex flex-col gap-2">
             <Skeleton width={100} height={32} rounded={6} />
             <Skeleton width={100} height={32} rounded={6} />
-          </VStack>
-        </HStack>
-      </VStack>
+          </div>
+        </div>
+      </div>
 
       {/* Tabs */}
       <Skeleton height={40} rounded={6} />
 
       {/* Content panels */}
       {[1, 2].map(i => (
-        <VStack key={i} gap={3} padding={4} className="rounded-lg border border-border bg-card">
+        <div key={i} className="p-4 rounded-lg bg-card border border-border space-y-3">
           <Skeleton width={150} height={18} rounded={4} />
           <Skeleton width="100%" height={60} rounded={6} />
-        </VStack>
+        </div>
       ))}
-    </VStack>
+    </div>
   )
 }
 
@@ -99,19 +90,19 @@ export function ResultsPageSkeleton() {
  */
 export function PatientRowSkeleton() {
   return (
-    <HStack gap={4} vAlign="center" className="border-b border-border-subtle px-3.5 py-3">
+    <div className="flex items-center gap-4 px-3.5 py-3 border-b border-border-subtle">
       <Skeleton width={72} height={14} rounded={3} />
-      <HStack vAlign="center" className="gap-2.5">
+      <div className="flex items-center gap-2.5">
         <Skeleton width={28} height={28} rounded={6} />
         <Skeleton width={110} height={14} rounded={3} />
-      </HStack>
+      </div>
       <Skeleton width={36} height={14} rounded={3} />
       <Skeleton width={56} height={20} rounded={4} />
       <Skeleton width={90} height={14} rounded={3} />
-      <HStack gap={1.5} className="ml-auto">
+      <div className="flex gap-1.5 ml-auto">
         <Skeleton width={28} height={28} rounded={6} />
         <Skeleton width={28} height={28} rounded={6} />
-      </HStack>
-    </HStack>
+      </div>
+    </div>
   )
 }

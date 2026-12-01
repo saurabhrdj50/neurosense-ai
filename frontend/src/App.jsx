@@ -1,22 +1,16 @@
 import React from 'react'
-import { BrowserRouter, Link } from 'react-router-dom'
+import { BrowserRouter } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
-import { LinkProvider } from '@astryxdesign/core/Link'
 import { AuthProvider } from './providers/AuthProvider'
 import { ThemeProvider } from './providers/ThemeProvider'
 import AnimatedBg from './shared/components/AnimatedBg'
 import PwaUpdater from './shared/components/common/PwaUpdater'
 import AppRoutes from './app/routes'
 
-function RouterLink({ href = '/', ...props }) {
-  return <Link to={href} {...props} />
-}
-
 export default function App() {
   return (
     <BrowserRouter>
-      <LinkProvider component={RouterLink}>
-        <ThemeProvider>
+      <ThemeProvider>
         <AuthProvider>
           <AnimatedBg />
           <AppRoutes />
@@ -33,9 +27,10 @@ export default function App() {
                 background: 'rgb(var(--surface-card))',
                 color: 'rgb(var(--text-primary))',
                 border: '1px solid rgb(var(--border))',
-                borderRadius: 'var(--radius-element)',
+                borderRadius: '16px',
                 fontSize: '13px',
-                fontFamily: 'var(--font-family-body)',
+                fontFamily: 'Noto Sans, Figtree, system-ui, sans-serif',
+                backdropFilter: 'blur(20px)',
                 boxShadow: 'var(--shadow-lg)',
                 padding: '12px 16px',
               },
@@ -58,7 +53,6 @@ export default function App() {
           />
         </AuthProvider>
       </ThemeProvider>
-      </LinkProvider>
     </BrowserRouter>
   )
 }

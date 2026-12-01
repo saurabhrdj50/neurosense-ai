@@ -1,19 +1,13 @@
 import React from 'react'
 import { Section, DataRow } from '../ResultSection'
 import { Activity } from 'lucide-react'
-import { Grid } from '@astryxdesign/core/Grid'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { ProgressBar as AstryxProgressBar } from '@astryxdesign/core/ProgressBar'
 
 /* Token tags produced by the backend linguistic analysis
-   (app/ml/speech/transcriber.py → annotated_tokens). The restrained styles
-   below remain paired with the full text labels in the legend and tooltips. */
+   (app/ml/speech/transcriber.py → annotated_tokens). */
 const TOKEN_STYLES = {
-  filler: 'bg-warning/10 text-warning underline decoration-warning/60 decoration-wavy underline-offset-2',
-  pronoun: 'bg-accent/10 text-accent underline decoration-accent/50 underline-offset-2',
-  pause: 'bg-surface text-foreground font-mono',
+  filler: 'bg-amber-500/20 text-amber-700 dark:text-amber-300 underline decoration-amber-500/60 decoration-wavy underline-offset-2',
+  pronoun: 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 underline decoration-indigo-500/50 underline-offset-2',
+  pause: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 font-mono',
 }
 
 const TOKEN_LABELS = {
@@ -32,68 +26,39 @@ function AnnotatedTranscript({ transcription }) {
   const shown = tokens.slice(0, 400)
 
   return (
-    <VStack gap={2} padding={3} className="rounded-xl border border-border bg-card">
-      <HStack gap={2} justify="between" wrap="wrap">
-        <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+    <div className="p-3.5 rounded-xl bg-background border border-border space-y-2.5">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider">
           Annotated transcript
-        </Text>
-        <HStack gap={2} wrap="wrap">
+        </span>
+        <div className="flex items-center gap-2 flex-wrap">
           {presentTags.map((tag) => (
-            <Text
-              key={tag}
-              as="span"
-              className={`rounded-md border border-border px-2 py-0.5 text-xs font-semibold ${TOKEN_STYLES[tag]}`}
-            >
+            <span key={tag} className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border border-border ${TOKEN_STYLES[tag]}`}>
               {TOKEN_LABELS[tag].split(' — ')[0]}
-            </Text>
+            </span>
           ))}
-        </HStack>
-      </HStack>
+        </div>
+      </div>
 
-      <Text type="body" className="select-text leading-loose text-foreground">
+      <p className="text-sm leading-loose text-foreground select-text">
         {shown.map((t, i) => {
           const cls = TOKEN_STYLES[t.tag]
-          return cls ? (
-            <abbr key={i} title={TOKEN_LABELS[t.tag]} className={`rounded px-0.5 ${cls}`}>
-              <Text as="span">{t.word}{' '}</Text>
-            </abbr>
-          ) : (
-            <Text as="span" key={i}>{t.word}{' '}</Text>
-          )
+          return cls
+            ? <span key={i} className={`px-0.5 rounded ${cls}`} title={TOKEN_LABELS[t.tag]}>{t.word}{' '}</span>
+            : <span key={i}>{t.word}{' '}</span>
         })}
         {tokens.length > shown.length && (
-          <Text as="span" className="text-xs text-muted"> … ({tokens.length - shown.length} more words)</Text>
+          <span className="text-foreground-muted text-xs"> … ({tokens.length - shown.length} more words)</span>
         )}
-      </Text>
+      </p>
 
       {presentTags.length > 0 && (
-        <Text type="supporting" className="leading-relaxed text-muted">
+        <p className="text-[11px] text-foreground-muted leading-relaxed">
           {presentTags.map((tag) => TOKEN_LABELS[tag].split(' — ')[1]).join(' · ')}.
           These language patterns are observed heuristics, not diagnoses.
-        </Text>
+        </p>
       )}
-    </VStack>
-  )
-}
-
-function MetricTile({ label, hint, status, statusTone, children }) {
-  return (
-    <VStack gap={1} padding={2} className="rounded-lg border border-border bg-surface">
-      <Text type="label" weight="semibold" className="uppercase tracking-wide text-subtle">
-        {label}
-      </Text>
-      <HStack gap={2} justify="between" align="center">
-        {children}
-        {status && (
-          <Text as="span" className={`rounded px-1.5 py-0.5 text-xs font-semibold ${statusTone}`}>
-            {status}
-          </Text>
-        )}
-      </HStack>
-      <Text type="supporting" className="text-subtle">
-        {hint}
-      </Text>
-    </VStack>
+    </div>
   )
 }
 
@@ -115,121 +80,141 @@ function AcousticBiomarkersPanel({ sentiment, transcription }) {
   const hasAcoustics = jitter != null || shimmer != null || hnr != null || riskScore != null
   if (!hasAcoustics) return null
 
-  // Risk styling keeps its original thresholds; only the palette is tokenized.
+  // Risk styling
   const riskPct = riskScore != null ? Math.round(Number(riskScore) * 100) : null
-  const riskColor = riskPct == null || riskPct < 30 ? 'text-risk-low' : riskPct < 60 ? 'text-risk-moderate' : 'text-risk-high'
-  const riskVariant = riskPct == null || riskPct < 30 ? 'success' : riskPct < 60 ? 'warning' : 'error'
-  const lowStatus = 'bg-risk-low-bg text-risk-low'
-  const moderateStatus = 'bg-risk-moderate-bg text-risk-moderate'
-  const highStatus = 'bg-risk-high-bg text-risk-high'
+  const riskColor = riskPct == null || riskPct < 30 ? 'text-emerald-500' : riskPct < 60 ? 'text-amber-500' : 'text-rose-500'
+  const riskBg = riskPct == null || riskPct < 30 ? 'bg-emerald-500' : riskPct < 60 ? 'bg-amber-500' : 'bg-rose-500'
 
   return (
-    <VStack gap={3} padding={4} className="rounded-xl border border-border bg-card">
-      <HStack gap={2} justify="between" wrap="wrap">
-        <HStack gap={2}>
-          <VStack gap={0} className="h-2 w-2 shrink-0 rounded-full bg-accent" />
-          <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+    <div className="p-4 rounded-xl bg-background border border-purple-500/30 space-y-3.5">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+          <span className="text-[11px] font-bold text-foreground-muted uppercase tracking-wider">
             Acoustic Biomarkers (Vocal DSP & Micro-Perturbation)
-          </Text>
-        </HStack>
+          </span>
+        </div>
         {riskPct != null && (
-          <HStack gap={2}>
-            <Text type="supporting" className="text-muted">Vocal Risk Index:</Text>
-            <Text as="span" className={`font-mono text-xs font-bold ${riskColor}`}>{riskPct}%</Text>
-          </HStack>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-foreground-muted font-medium">Vocal Risk Index:</span>
+            <span className={`text-xs font-mono font-bold ${riskColor}`}>{riskPct}%</span>
+          </div>
         )}
-      </HStack>
+      </div>
 
       {riskPct != null && (
-        <AstryxProgressBar
-          label="Vocal Risk Index"
-          value={riskPct}
-          isLabelHidden
-          variant={riskVariant}
-        />
+        <div className="w-full bg-surface rounded-full h-1.5 overflow-hidden border border-border">
+          <div
+            className={`h-full ${riskBg} transition-all duration-500 rounded-full`}
+            style={{ width: `${Math.min(Math.max(riskPct, 4), 100)}%` }}
+          />
+        </div>
       )}
 
-      <Grid columns={{ minWidth: 180, max: 3 }} gap={2}>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         {jitter != null && (
-          <MetricTile
-            label="Jitter (Local %)"
-            hint="Pitch micro-perturbation"
-            status={Number(jitter) <= 1.04 ? 'Norm <1.04%' : 'Elevated'}
-            statusTone={Number(jitter) <= 1.04 ? lowStatus : highStatus}
-          >
-            <Text as="span" className="text-sm font-bold tabular-nums text-foreground">
-              {Number(jitter).toFixed(2)}%
-            </Text>
-          </MetricTile>
+          <div className="p-2.5 rounded-lg bg-surface/50 border border-border">
+            <div className="text-[10px] text-foreground-muted uppercase font-bold">Jitter (Local %)</div>
+            <div className="flex items-baseline justify-between mt-1">
+              <span className="text-sm font-mono font-bold text-foreground">
+                {Number(jitter).toFixed(2)}%
+              </span>
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                Number(jitter) <= 1.04
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+              }`}>
+                {Number(jitter) <= 1.04 ? 'Norm <1.04%' : 'Elevated'}
+              </span>
+            </div>
+            <div className="text-[9px] text-foreground-muted mt-0.5">Pitch micro-perturbation</div>
+          </div>
         )}
 
         {shimmer != null && (
-          <MetricTile
-            label="Shimmer (Local %)"
-            hint="Amplitude instability"
-            status={Number(shimmer) <= 3.81 ? 'Norm <3.81%' : 'Elevated'}
-            statusTone={Number(shimmer) <= 3.81 ? lowStatus : highStatus}
-          >
-            <Text as="span" className="text-sm font-bold tabular-nums text-foreground">
-              {Number(shimmer).toFixed(2)}%
-            </Text>
-          </MetricTile>
+          <div className="p-2.5 rounded-lg bg-surface/50 border border-border">
+            <div className="text-[10px] text-foreground-muted uppercase font-bold">Shimmer (Local %)</div>
+            <div className="flex items-baseline justify-between mt-1">
+              <span className="text-sm font-mono font-bold text-foreground">
+                {Number(shimmer).toFixed(2)}%
+              </span>
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                Number(shimmer) <= 3.81
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+              }`}>
+                {Number(shimmer) <= 3.81 ? 'Norm <3.81%' : 'Elevated'}
+              </span>
+            </div>
+            <div className="text-[9px] text-foreground-muted mt-0.5">Amplitude instability</div>
+          </div>
         )}
 
         {hnr != null && (
-          <MetricTile
-            label="HNR (Harmonics/Noise)"
-            hint="Vocal tract periodicity"
-            status={Number(hnr) >= 20 ? 'Norm >20dB' : 'Breathiness'}
-            statusTone={Number(hnr) >= 20 ? lowStatus : Number(hnr) >= 15 ? moderateStatus : highStatus}
-          >
-            <Text as="span" className="text-sm font-bold tabular-nums text-foreground">
-              {Number(hnr).toFixed(1)} dB
-            </Text>
-          </MetricTile>
+          <div className="p-2.5 rounded-lg bg-surface/50 border border-border">
+            <div className="text-[10px] text-foreground-muted uppercase font-bold">HNR (Harmonics/Noise)</div>
+            <div className="flex items-baseline justify-between mt-1">
+              <span className="text-sm font-mono font-bold text-foreground">
+                {Number(hnr).toFixed(1)} dB
+              </span>
+              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                Number(hnr) >= 20
+                  ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                  : Number(hnr) >= 15
+                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                  : 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+              }`}>
+                {Number(hnr) >= 20 ? 'Norm >20dB' : 'Breathiness'}
+              </span>
+            </div>
+            <div className="text-[9px] text-foreground-muted mt-0.5">Vocal tract periodicity</div>
+          </div>
         )}
 
         {f0Mean != null && (
-          <MetricTile label="Pitch F0 (Mean ± Std)" hint="Fundamental frequency">
-            <Text as="span" className="text-sm font-bold tabular-nums text-foreground">
+          <div className="p-2.5 rounded-lg bg-surface/50 border border-border">
+            <div className="text-[10px] text-foreground-muted uppercase font-bold">Pitch F0 (Mean ± Std)</div>
+            <div className="text-sm font-mono font-bold text-foreground mt-1">
               {Math.round(Number(f0Mean))} Hz
               {f0Std != null && (
-                <Text as="span" className="text-xs font-normal text-muted"> ± {Math.round(Number(f0Std))} Hz</Text>
+                <span className="text-xs font-normal text-foreground-muted"> ± {Math.round(Number(f0Std))} Hz</span>
               )}
-            </Text>
-          </MetricTile>
+            </div>
+            <div className="text-[9px] text-foreground-muted mt-0.5">Fundamental frequency</div>
+          </div>
         )}
 
         {(f1 != null || f2 != null) && (
-          <MetricTile label="Formants (F1 / F2)" hint="Vocal tract resonances">
-            <Text as="span" className="text-sm font-bold tabular-nums text-foreground">
+          <div className="p-2.5 rounded-lg bg-surface/50 border border-border">
+            <div className="text-[10px] text-foreground-muted uppercase font-bold">Formants (F1 / F2)</div>
+            <div className="text-sm font-mono font-bold text-foreground mt-1">
               {f1 != null ? Math.round(Number(f1)) : '—'} / {f2 != null ? Math.round(Number(f2)) : '—'} Hz
-            </Text>
-          </MetricTile>
+            </div>
+            <div className="text-[9px] text-foreground-muted mt-0.5">Vocal tract resonances</div>
+          </div>
         )}
 
         {(pauseRatio != null || articulationRate != null || pauseCount != null) && (
-          <MetricTile
-            label="Speech Rhythm & Pauses"
-            hint={pauseCount != null ? `${pauseCount} hesitation pauses detected` : 'Temporal rhythm analysis'}
-          >
-            <Text as="span" className="text-sm font-bold tabular-nums text-foreground">
+          <div className="p-2.5 rounded-lg bg-surface/50 border border-border">
+            <div className="text-[10px] text-foreground-muted uppercase font-bold">Speech Rhythm & Pauses</div>
+            <div className="text-sm font-mono font-bold text-foreground mt-1">
               {pauseRatio != null ? `${Math.round(Number(pauseRatio) * 100)}% silence` : ''}
               {articulationRate != null ? ` · ${Number(articulationRate).toFixed(1)} syl/s` : ''}
-            </Text>
-          </MetricTile>
+            </div>
+            <div className="text-[9px] text-foreground-muted mt-0.5">
+              {pauseCount != null ? `${pauseCount} hesitation pauses detected` : 'Temporal rhythm analysis'}
+            </div>
+          </div>
         )}
-      </Grid>
+      </div>
 
       {impression && (
-        <VStack gap={0} padding={2} className="rounded-lg border border-border bg-surface">
-          <Text type="supporting" className="leading-relaxed text-muted">
-            <Text as="span" weight="bold" className="text-foreground">Clinical Impression: </Text>
-            {impression}
-          </Text>
-        </VStack>
+        <div className="p-2.5 rounded-lg bg-purple-500/10 border border-purple-500/20 text-xs text-foreground-muted leading-relaxed">
+          <span className="font-semibold text-foreground">Clinical Impression: </span>
+          {impression}
+        </div>
       )}
-    </VStack>
+    </div>
   )
 }
 
@@ -240,44 +225,44 @@ export function SpeechResults({ sentiment, transcription }) {
   const prediction = transcription?.dementia_prediction
 
   return (
-    <Section icon={Activity} title="Speech and Text Summary" color="text-accent" defaultOpen={true}>
-      <VStack gap={4}>
+    <Section icon={Activity} title="Speech and Text Summary" color="#a855f7" defaultOpen={true}>
+      <div className="space-y-4">
         <AnnotatedTranscript transcription={transcription} />
 
         <AcousticBiomarkersPanel sentiment={sentiment} transcription={transcription} />
 
-        <Grid columns={{ minWidth: 180, max: 3 }} gap={3}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           <DataRow label="Detected tone" value={sentiment.dominant_emotion || 'Not assessed'} />
           <DataRow label="Lexical density (heuristic)" value={sentiment.lexical_density || 'Not available'} />
           <DataRow label="Filler words (transcript count)" value={sentiment.filler_word_count ?? 'Not available'} />
           <DataRow label="Pause category" value={sentiment.pause_frequency || 'Not available'} />
           <DataRow label="Pitch variation category" value={sentiment.pitch_variation || 'Not available'} />
-        </Grid>
+        </div>
         {probability != null && (
-          <VStack gap={1.5} padding={3} className="rounded-xl border border-border bg-card">
-            <HStack gap={2} justify="between" wrap="wrap">
-              <Text type="label" weight="semibold" className="uppercase tracking-wider text-muted">
+          <div className="p-3.5 rounded-xl bg-background border border-purple-300/60 space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider">
                 Speech NLP screening signal (research model)
-              </Text>
-              <Text as="span" className="shrink-0 font-mono text-sm font-bold text-foreground">
+              </span>
+              <span className="font-mono font-bold text-foreground text-sm shrink-0">
                 {(probability * 100).toFixed(1)}%
-              </Text>
-            </HStack>
-            <Text type="supporting" className="leading-relaxed text-muted">
+              </span>
+            </div>
+            <p className="text-xs text-foreground-muted leading-relaxed">
               {prediction === 'dementia'
                 ? 'Model leans toward dementia-associated language patterns.'
                 : 'Model leans toward control (non-dementia) language patterns.'}
               {' '}Included in the fusion calculation as a research-grade signal only.
-            </Text>
-          </VStack>
+            </p>
+          </div>
         )}
-        <Text type="supporting" className="leading-relaxed text-muted">
+        <p className="text-xs text-foreground-muted leading-relaxed">
           {sentiment.clinical_summary || 'Speech summaries are unavailable.'}{' '}
           {probability != null
             ? 'The speech NLP model output is a screening signal, not a diagnosis or a calibrated probability.'
             : 'Speech is not an input to the active fusion calculation.'}
-        </Text>
-      </VStack>
+        </p>
+      </div>
     </Section>
   )
 }

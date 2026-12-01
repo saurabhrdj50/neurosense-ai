@@ -5,9 +5,6 @@
  */
 import React, { useEffect, useState } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
 import Modal from './Modal'
 import Button from './Button'
 
@@ -56,32 +53,21 @@ export default function ConfirmModal({
 
   return (
     <Modal open={open} onClose={busy ? undefined : onClose} title={title} maxWidth={440}>
-      <VStack gap={4}>
-        <HStack gap={3} vAlign="start">
-          <HStack
-            gap={0}
-            hAlign="center"
-            vAlign="center"
-            className="h-9 w-9 shrink-0 rounded-xl border border-danger/20 bg-danger/10 text-danger"
-          >
-            <AlertTriangle size={18} aria-hidden="true" />
-          </HStack>
-          <Text as="p" type="body" color="secondary" className="pt-1 leading-relaxed">{message}</Text>
-        </HStack>
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 rounded-xl bg-danger/10 border border-danger/20 text-danger flex items-center justify-center shrink-0">
+            <AlertTriangle size={18} />
+          </div>
+          <p className="text-sm text-muted leading-relaxed pt-1">{message}</p>
+        </div>
 
         {error && (
-          <Text
-            as="p"
-            role="alert"
-            type="supporting"
-            weight="semibold"
-            className="rounded-lg border border-danger/20 bg-danger/10 p-2.5 text-danger"
-          >
+          <p className="text-xs font-medium text-danger p-2.5 rounded-lg bg-danger/10 border border-danger/20" role="alert">
             {error}
-          </Text>
+          </p>
         )}
 
-        <HStack hAlign="end" className="gap-2.5 pt-1">
+        <div className="flex justify-end gap-2.5 pt-1">
           <Button variant="secondary" size="sm" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
@@ -94,8 +80,8 @@ export default function ConfirmModal({
               confirmLabel
             )}
           </Button>
-        </HStack>
-      </VStack>
+        </div>
+      </div>
     </Modal>
   )
 }

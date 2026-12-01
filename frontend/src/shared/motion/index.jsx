@@ -1,34 +1,22 @@
 /**
  * @fileoverview Shared framer-motion vocabulary for the app.
  *
- * Design rules: near-critical springs for physical interactions, 150–250ms
- * eased opacity for data screens, subtle 8–16px distances. Every export honors the user's motion
+ * Design rules: 150–250ms, easeOut curves, subtle 8–16px distances. No bouncy
+ * springs on clinical data screens. Every export honors the user's motion
  * preference (`neurosense_motion` in localStorage, or the OS
  * `prefers-reduced-motion` setting) by returning no-op variants / static
  * numbers when motion is reduced.
  */
-import React, { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { animate, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
-import { HStack } from '@astryxdesign/core/HStack'
-import { Text } from '@astryxdesign/core/Text'
 
 const MOTION_STORAGE_KEY = 'neurosense_motion'
 const MOTION_CHANGE_EVENT = 'neurosense:motion-change'
 
-/* Near-critical spring: quick to settle, no visible bounce. */
-const SPRING_CONFIG = { stiffness: 320, damping: 34, mass: 0.8 }
-export const softSpring = { type: 'spring', ...SPRING_CONFIG }
-
-const MotionHStack = motion.create(HStack)
-const MotionText = motion.create(Text)
-
 /** Reads the effective motion preference without React (also used at module scope). */
 export function isReducedMotionPreferred() {
   try {
-    const stored = localStorage.getItem(MOTION_STORAGE_KEY)
-    // An explicit in-app choice always wins — including "full", which must not
-    // be silently overridden by the OS setting on every subsequent load.
-    if (stored === 'reduced' || stored === 'full') return stored === 'reduced'
+    if (localStorage.getItem(MOTION_STORAGE_KEY) === 'reduced') return true
   } catch {
     // Storage unavailable — fall through to the media query
   }
@@ -73,19 +61,9 @@ export function useReducedMotionPref() {
 
 /* ─── Page transition (route swaps) ──────────────────────────────────────── */
 export const pageTransition = {
-  initial: { opacity: 0, y: 10, scale: 0.995 },
-  animate: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { type: 'spring', stiffness: 280, damping: 32, mass: 0.9 },
-  },
-  exit: {
-    opacity: 0,
-    y: -8,
-    scale: 0.997,
-    transition: { duration: 0.15, ease: 'easeOut' },
-  },
+  initial: { opacity: 0, y: 8 },
+  animate: { opacity: 1, y: 0, transition: { duration: 0.22, ease: 'easeOut' } },
+  exit: { opacity: 0, y: -8, transition: { duration: 0.15, ease: 'easeOut' } },
 }
 
 const REDUCED_PAGE_TRANSITION = {
@@ -108,11 +86,7 @@ const STAGGER_CONTAINER = {
 
 const STAGGER_ITEM = {
   hidden: { opacity: 0, y: 8 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { type: 'spring', stiffness: 300, damping: 30, mass: 0.85 },
-  },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.22, ease: 'easeOut' } },
 }
 
 const REDUCED_STAGGER = {
@@ -132,6 +106,8 @@ export function useStagger() {
 }
 
 /* ─── Count-up numbers ───────────────────────────────────────────────────── */
+const COUNT_UP_DEFAULTS = { duration: 0.8, decimals: 0 }
+
 /**
  * Animated numeric readout built entirely on framer-motion motion values —
  * no React state, so nothing re-renders per frame. Falls back to the plain
@@ -168,29 +144,24 @@ export function CountUp({ value, duration = 0.8, decimals = 0, suffix = '', clas
 
   if (reduced) {
     return (
-      <Text as="span" color="inherit" className={className}>
+      <span className={className}>
         {target.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}
         {suffix}
-      </Text>
+      </span>
     )
   }
 
   return (
-    <Text as="span" color="inherit" className={className}>
-      {/* A motion-wrapped Text subscribes to the string MotionValue; plain
-          Text cannot bind it without a React re-render every frame. */}
-      <MotionText as="span" color="inherit">{display}</MotionText>
+    <span className={className}>
+      <motion.span>{display}</motion.span>
       {suffix}
-    </Text>
+    </span>
   )
 }
 
 /**
  * Pre-bound motion.div that animates as a staggered list item (or renders
  * statically when motion is reduced). Keeps list consumers one-liner simple.
- *
- * These stay polymorphic motion elements (rather than Astryx stacks) because
- * consumers pass `as` and grid/flex classes that depend on a plain block box.
  */
 export function StaggerItem({ children, className = '', as = 'div', ...props }) {
   const { item } = useStagger()
@@ -238,11 +209,11 @@ export function Magnetic({ children, strength = 0.22, className = '' }) {
   const ref = useRef(null)
   const x = useMotionValue(0)
   const y = useMotionValue(0)
-  const springX = useSpring(x, SPRING_CONFIG)
-  const springY = useSpring(y, SPRING_CONFIG)
+  const springX = useSpring(x, { stiffness: 260, damping: 20 })
+  const springY = useSpring(y, { stiffness: 260, damping: 20 })
 
   if (reduced) {
-    return <HStack gap={0} className={`inline-flex ${className}`}>{children}</HStack>
+    return <div className={className}>{children}</div>
   }
 
   const handleMove = (e) => {
@@ -257,17 +228,14 @@ export function Magnetic({ children, strength = 0.22, className = '' }) {
   }
 
   return (
-    <MotionHStack
+    <motion.div
       ref={ref}
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      gap={0}
-      className={`inline-flex ${className}`}
-      // MotionValues can only reach the DOM through `style`; keep only x/y
-      // here — static geometry lives in className.
-      style={{ x: springX, y: springY }}
+      style={{ x: springX, y: springY, display: 'inline-flex' }}
+      className={className}
     >
       {children}
-    </MotionHStack>
+    </motion.div>
   )
 }

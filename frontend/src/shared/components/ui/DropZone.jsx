@@ -1,13 +1,10 @@
 /**
- * @fileoverview Editorial drag-and-drop file upload zone.
- * No dark hardcoded backgrounds, no neon accent hovers — semantic tokens only.
+ * @fileoverview Enterprise drag-and-drop file upload zone.
+ * No dark hardcoded backgrounds, no neon accent hovers.
  */
 import React, { useCallback } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { Upload, X, CheckCircle, Image, FileAudio, FileText } from 'lucide-react'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
 
 const ICON_MAP = {
   image:   Image,
@@ -41,68 +38,54 @@ export default function DropZone({
 
   if (file) {
     return (
-      <HStack
-        gap={3}
-        vAlign="center"
-        className="rounded-lg border border-success/20 bg-success/10 p-3.5"
-      >
-        <CheckCircle size={18} className="shrink-0 text-success" aria-hidden="true" />
-        <VStack gap={0} className="min-w-0 flex-1">
-          <Text type="supporting" weight="semibold" className="truncate text-foreground">{file.name}</Text>
-          <Text type="supporting" color="secondary" className="mt-0.5 text-xs">
+      <div className="flex items-center gap-3 p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/50">
+        <CheckCircle size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
+        <div className="flex-1 min-w-0">
+          <p className="text-xs font-semibold text-foreground truncate">{file.name}</p>
+          <p className="text-[11px] text-muted mt-0.5">
             {(file.size / 1024).toFixed(1)} KB · Ready for analysis
-          </Text>
-        </VStack>
+          </p>
+        </div>
         <button
-          type="button"
           onClick={onClear}
           aria-label="Remove selected file"
-          className="rounded-md border border-border bg-card p-1.5 text-muted transition-colors hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="p-1.5 rounded-md text-muted hover:text-foreground bg-card border border-border transition-colors"
         >
           <X size={14} aria-hidden="true" />
         </button>
-      </HStack>
+      </div>
     )
   }
 
   return (
-    <VStack
+    <div
       {...getRootProps()}
-      gap={3}
-      hAlign="center"
-      vAlign="center"
-      minHeight={130}
-      padding={8}
-      className={`cursor-pointer rounded-lg border-2 border-dashed text-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+      className={`flex flex-col items-center justify-center gap-3 p-8 rounded-lg cursor-pointer transition-colors text-center border-2 border-dashed ${
         isDragActive
-          ? 'border-accent bg-primary-soft'
-          : 'border-border-strong bg-surface-secondary/50 hover:border-accent hover:bg-primary-soft'
+          ? 'border-primary bg-primary-soft'
+          : 'border-border-strong bg-surface-secondary/50 hover:border-primary hover:bg-primary-soft'
       }`}
+      style={{ minHeight: 130 }}
     >
       <input {...getInputProps()} />
 
-      <HStack
-        gap={0}
-        hAlign="center"
-        vAlign="center"
-        className={`h-12 w-12 rounded-lg transition-colors ${
-          isDragActive
-            ? 'border border-accent/30 bg-primary-soft text-accent'
-            : 'border border-border bg-surface-secondary text-muted'
-        }`}
-      >
+      <div className={`w-12 h-12 rounded-lg flex items-center justify-center transition-colors ${
+        isDragActive
+          ? 'bg-primary-soft border border-primary/30 text-primary'
+          : 'bg-surface-secondary border border-border text-muted'
+      }`}>
         {isDragActive
           ? <Upload size={22} aria-hidden="true" />
           : <Icon    size={22} aria-hidden="true" />
         }
-      </HStack>
+      </div>
 
-      <VStack gap={0}>
-        <Text type="body" weight="semibold" className="text-foreground">
+      <div>
+        <p className="text-sm font-semibold text-foreground">
           {isDragActive ? 'Drop file here…' : label}
-        </Text>
-        <Text type="supporting" color="secondary" className="mt-1">{hint}</Text>
-      </VStack>
-    </VStack>
+        </p>
+        <p className="text-xs text-muted mt-1">{hint}</p>
+      </div>
+    </div>
   )
 }

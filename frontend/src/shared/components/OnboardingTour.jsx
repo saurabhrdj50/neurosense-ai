@@ -13,27 +13,25 @@ import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Button } from '@astryxdesign/core/Button'
-import { softSpring, useReducedMotionPref } from '../motion'
-
-const MotionVStack = motion.create(VStack)
+import Button from './ui/Button'
+import { useReducedMotionPref } from '../motion'
 
 const TOUR_STEPS = [
   {
     selector: '[data-tour="sidebar-nav"]',
+    placement: 'right',
     title: 'Your navigation hub',
-    body: 'Use Overview, Patients, and Assessments to move through your clinical work. The sidebar collapses when you need more room.',
+    body: 'Jump between the Dashboard, the Patient List, and new assessments from here. The sidebar collapses when you need more room.',
   },
   {
     selector: '[data-tour="command-palette"]',
+    placement: 'bottom',
     title: 'Everything is searchable',
     body: 'Press Ctrl+K (⌘K on Mac) any time to find a patient or jump to any page without clicking around.',
   },
   {
     selector: '[data-tour="new-assessment"]',
+    placement: 'bottom',
     title: 'Start your first assessment',
     body: 'The assessment wizard walks through patient details, MRI, cognition, speech, and risk factors. Drafts auto-save, so you can safely step away.',
   },
@@ -56,6 +54,8 @@ export default function OnboardingTour({ open, onClose }) {
 
   const step = TOUR_STEPS[stepIndex]
 
+  // Reset to the first step when the tour (re)opens. Adjusting state during
+  // render (documented React pattern) instead of a setState-in-effect.
   const [prevOpen, setPrevOpen] = useState(open)
   if (open !== prevOpen) {
     setPrevOpen(open)
@@ -66,6 +66,7 @@ export default function OnboardingTour({ open, onClose }) {
     if (!open) return
     const el = document.querySelector(step?.selector)
     if (!isElementVisible(el)) {
+      // Anchor missing (e.g. collapsed layout) — finish gracefully.
       setTargetRect(null)
       setCardPos(null)
       return
@@ -73,6 +74,9 @@ export default function OnboardingTour({ open, onClose }) {
     const rect = el.getBoundingClientRect()
     setTargetRect(rect)
 
+    // Prefer below the anchor, flip above when the card would overflow, and
+    // center for very tall anchors (e.g. the full-height sidebar) where
+    // neither above nor below placement can fit.
     const cardHeightEstimate = 230
     const viewportH = window.innerHeight
     let top
@@ -89,12 +93,15 @@ export default function OnboardingTour({ open, onClose }) {
       Math.max(VIEWPORT_MARGIN, rect.left),
       window.innerWidth - CARD_WIDTH - VIEWPORT_MARGIN
     )
-    setCardPos({ top, left })
+    setCardPos({ top, left, placeBelow: top >= rect.bottom })
   }, [open, step?.selector])
 
   useLayoutEffect(() => {
     if (!open) return undefined
+    // Schedule rather than measure synchronously: the shell's entrance
+    // animation is still settling on the first frames.
     const raf = requestAnimationFrame(measure)
+    // Measure again once entrance animations have fully settled.
     const t = setTimeout(measure, 450)
     window.addEventListener('resize', measure)
     window.addEventListener('scroll', measure, true)
@@ -131,89 +138,97 @@ export default function OnboardingTour({ open, onClose }) {
     : null
 
   return createPortal(
-    <VStack
-      gap={0}
+    <div
       role="dialog"
       aria-modal="true"
       aria-label={`Guided tour, step ${stepIndex + 1} of ${TOUR_STEPS.length}: ${step.title}`}
-      className="fixed inset-0 z-60"
+      className="fixed inset-0 z-[80]"
     >
-      <motion.button
-        type="button"
-        aria-label="Skip tour"
-        initial={reduced ? false : { opacity: 0 }}
+      {/* Dimmer with a punched hole over the anchor (box-shadow spread trick) */}
+      <motion.div
+        initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: reduced ? 0 : 0.2 }}
+        className="absolute inset-0 cursor-pointer"
         onClick={onClose}
-        className="absolute inset-0 cursor-pointer bg-foreground/40 backdrop-blur-sm"
+        style={{ background: 'rgba(2, 6, 23, 0.55)' }}
+        aria-hidden="true"
       />
-
       {spotlight && (
-        <MotionVStack
-          gap={0}
-          initial={reduced ? false : { opacity: 0, scale: 1.02 }}
+        <motion.div
+          initial={reduced ? false : { opacity: 0, scale: 1.04 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: reduced ? 0 : 0.24, ease: 'easeOut' }}
-          xstyle={spotlight}
-          className="pointer-events-none absolute rounded-lg border border-accent ring-2 ring-accent/20"
+          transition={{ duration: reduced ? 0 : 0.25, ease: 'easeOut' }}
+          className="absolute rounded-2xl pointer-events-none"
+          style={{
+            ...spotlight,
+            boxShadow: '0 0 0 4px rgba(255,255,255,0.35), 0 0 0 9999px rgba(2, 6, 23, 0)',
+            outline: '2px solid rgb(var(--primary))',
+            outlineOffset: '2px',
+          }}
           aria-hidden="true"
         />
       )}
 
-      <MotionVStack
+      {/* Coach-mark card */}
+      <motion.div
         key={stepIndex}
-        gap={0}
-        initial={reduced ? false : { opacity: 0, y: 8 }}
+        initial={reduced ? false : { opacity: 0, y: cardPos?.placeBelow ? -8 : 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={reduced ? { duration: 0 } : softSpring}
-        xstyle={{
-          top: cardPos?.top ?? VIEWPORT_MARGIN,
+        transition={{ duration: reduced ? 0 : 0.22, ease: 'easeOut' }}
+        className="fixed rounded-2xl border border-border bg-surface-card text-foreground shadow-lg p-5"
+        style={{
+          top: cardPos?.top ?? 'auto',
           left: cardPos?.left ?? VIEWPORT_MARGIN,
           width: CARD_WIDTH,
           maxWidth: `calc(100vw - ${VIEWPORT_MARGIN * 2}px)`,
         }}
-        className="surface-glass hairline-highlight fixed rounded-lg border border-border p-5 text-foreground"
       >
-        <HStack gap={3} hAlign="between" vAlign="center">
-          <HStack gap={1.5} aria-hidden="true">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
             {TOUR_STEPS.map((_, i) => (
-              <VStack
+              <span
                 key={i}
                 className={`h-1.5 rounded-full transition-all duration-200 ${
-                  i === stepIndex ? 'w-5 bg-accent' : 'w-1.5 bg-border-strong'
+                  i === stepIndex ? 'w-5 bg-primary' : 'w-1.5 bg-border-strong'
                 }`}
               />
             ))}
-          </HStack>
-          <Button
-            label="Skip tour"
-            icon={<X size={14} aria-hidden="true" />}
-            variant="ghost"
-            size="sm"
-            isIconOnly
+          </div>
+          <button
+            type="button"
             onClick={onClose}
-          />
-        </HStack>
+            aria-label="Skip tour"
+            className="p-1.5 rounded-lg text-foreground-subtle hover:text-foreground hover:bg-surface-hover transition-colors cursor-pointer min-w-[32px] min-h-[32px] flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <X size={14} />
+          </button>
+        </div>
 
-        <Text className="mt-3 font-editorial text-base font-semibold tracking-tight">{step.title}</Text>
-        <Text as="p" type="supporting" className="mt-1.5 leading-relaxed">{step.body}</Text>
+        <h3 className="text-base font-extrabold tracking-tight mt-3">{step.title}</h3>
+        <p className="text-xs text-foreground-muted font-medium leading-relaxed mt-1.5">
+          {step.body}
+        </p>
 
-        <HStack gap={3} padding={3} hAlign="between" className="mt-4 border-t border-border">
-          <Text type="supporting" className="font-mono">
+        <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
+          <span className="text-[11px] font-mono font-bold text-foreground-subtle">
             {stepIndex + 1} / {TOUR_STEPS.length}
-          </Text>
-          <HStack gap={2}>
-            <Button label="Skip tour" variant="ghost" size="sm" onClick={onClose} />
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Skip tour
+            </Button>
             <Button
-              label={stepIndex < TOUR_STEPS.length - 1 ? 'Next' : 'Got it'}
               variant="primary"
               size="sm"
               onClick={() => (stepIndex < TOUR_STEPS.length - 1 ? setStepIndex((i) => i + 1) : onClose())}
-            />
-          </HStack>
-        </HStack>
-      </MotionVStack>
-    </VStack>,
+            >
+              {stepIndex < TOUR_STEPS.length - 1 ? 'Next' : 'Got it'}
+            </Button>
+          </div>
+        </div>
+      </motion.div>
+    </div>,
     document.body
   )
 }

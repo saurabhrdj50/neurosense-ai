@@ -2,38 +2,32 @@ import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Menu, Search, Shield,
-  Settings, HelpCircle, User, LogOut, ChevronDown, Stethoscope, Command
+  Settings, HelpCircle, User, LogOut, ChevronDown
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
 import { useAuth } from '../../../providers/AuthProvider'
-import { softSpring, useReducedMotionPref } from '../../../shared/motion'
 import ThemeToggle from '../ThemeToggle'
 import SettingsModal from '../SettingsModal'
 import CommandPalette from '../CommandPalette'
 import HelpCenterModal from '../HelpCenterModal'
 
-const MotionVStack = motion.create(VStack)
-
 const PAGE_TITLES = {
-  '/admin/dashboard': { title: 'Overview',               subtitle: 'System health and operational priorities' },
-  '/admin/panel':     { title: 'Administration',         subtitle: 'People, clinical activity, and audit records' },
-  '/dashboard':       { title: 'Overview',               subtitle: 'Patient priorities and recent clinical activity' },
+  '/admin/dashboard': { title: 'Admin Dashboard',      subtitle: 'System overview & user management' },
+  '/admin/panel':     { title: 'User Management',       subtitle: 'Manage user access & permissions' },
+  '/dashboard':       { title: 'Patient Dashboard',     subtitle: 'Patient overview & quick health insights' },
   '/analysis':        { title: 'Patient Assessment',    subtitle: 'Step-by-step patient diagnostic testing' },
-  '/patients':        { title: 'Patients',              subtitle: 'Patient records, reports, and longitudinal history' },
-  '/assessments':     { title: 'Assessments',           subtitle: 'Completed clinical assessment records' },
+  '/patients':        { title: 'Patient List',          subtitle: 'All patient records & test history' },
   '/results':         { title: 'Diagnostic Report',     subtitle: 'Detailed test results & recommendations' },
   '/history':         { title: 'Health History',        subtitle: 'Patient test history over time' },
 }
 
-/** Top bar rendered inside the authenticated layout shell. */
-export default function TopBar({ onMenuClick, headerRef }) {
+/**
+ * Top Bar rendered inside the authenticated layout shell.
+ */
+export default function TopBar({ onMenuClick }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const { user, isAdmin, logout } = useAuth()
-  const reduced = useReducedMotionPref()
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -55,7 +49,9 @@ export default function TopBar({ onMenuClick, headerRef }) {
         e.preventDefault()
         setHelpOpen(o => !o)
       }
-      if (e.key === 'Escape') setProfileOpen(false)
+      if (e.key === 'Escape') {
+        setProfileOpen(false)
+      }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
@@ -63,7 +59,9 @@ export default function TopBar({ onMenuClick, headerRef }) {
 
   useEffect(() => {
     const handler = (e) => {
-      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false)
+      if (profileRef.current && !profileRef.current.contains(e.target)) {
+        setProfileOpen(false)
+      }
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
@@ -71,134 +69,134 @@ export default function TopBar({ onMenuClick, headerRef }) {
 
   return (
     <>
-      <HStack
-        ref={headerRef}
-        as="header"
-        hAlign="between"
-        padding={4}
-        data-scrolled="false"
-        className="surface-glass hairline-highlight sticky top-0 z-20 h-16 flex-shrink-0 border-b border-border px-4 sm:px-6"
+      <header
+        className="flex items-center justify-between px-4 sm:px-6 flex-shrink-0 bg-surface/80 backdrop-blur-xl border-b border-border z-20 sticky top-0"
+        style={{ height: 64 }}
       >
-        {/* Breadcrumb */}
-        <HStack gap={3} className="min-w-0">
+        {/* Left Title / Breadcrumb Area */}
+        <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onMenuClick}
             aria-label="Open mobile navigation menu"
-            className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-surface-secondary text-muted transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
+            className="p-2 rounded-lg lg:hidden bg-surface-secondary text-foreground-muted hover:bg-surface-hover hover:text-foreground transition-colors border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 min-h-[36px] min-w-[36px] flex items-center justify-center"
           >
             <Menu size={20} />
           </button>
 
-          <VStack gap={0.5} className="min-w-0">
-            <HStack gap={2} className="min-w-0 text-sm">
-              <HStack gap={1.5} vAlign="center" className="shrink-0 rounded-full border border-border bg-surface-secondary px-2 py-0.5">
-                {pathname.startsWith('/admin') ? <Shield size={11} className="text-accent" /> : <Stethoscope size={11} className="text-accent" />}
-                <Text className="font-mono text-[10px] uppercase tracking-widest text-muted">{pathname.startsWith('/admin') ? 'Admin' : 'Doctor'}</Text>
-              </HStack>
-              <Text className="font-mono text-xs text-subtle">/</Text>
-              <Text className="truncate font-medium tracking-tight text-foreground">{title}</Text>
-            </HStack>
-            <Text className="hidden truncate text-xs text-muted sm:block">{subtitle}</Text>
-          </VStack>
-        </HStack>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-sm font-bold">
+              <span className="text-foreground tracking-tight">Clinic</span>
+              <span className="text-foreground-subtle font-mono text-xs">/</span>
+              <span className="text-primary truncate font-extrabold">{title}</span>
+            </div>
+            <p className="text-xs sm:text-sm text-foreground-muted truncate font-medium mt-0.5 hidden sm:block">{subtitle}</p>
+          </div>
+        </div>
 
-        {/* Actions */}
-        <HStack gap={2} className="shrink-0">
+        {/* Right Action Controls */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {/* Command Palette trigger — discoverable alternative to Ctrl/⌘+K */}
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
             data-tour="command-palette"
+            className="hidden sm:flex items-center gap-2 h-9 pl-3 pr-2 rounded-lg bg-surface-secondary border border-border text-foreground-subtle hover:text-foreground hover:border-border-strong transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
             title="Search patients, navigate (Ctrl+K)"
             aria-label="Open command palette"
-            className="tactile-control hidden h-9 items-center gap-2 rounded-lg border border-border bg-surface-secondary/80 pl-3 pr-2 text-subtle transition-colors hover:border-accent/30 hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent sm:flex"
           >
             <Search size={14} />
-            <Text className="text-xs">Search patients, commands…</Text>
-            <HStack gap={1} vAlign="center" className="ml-2 rounded-md border border-border bg-card px-1.5 py-0.5 text-subtle">
-              <Command size={10} />
-              <Text className="font-mono text-[10px]">K</Text>
-            </HStack>
+            <span className="text-xs font-medium">Search…</span>
+            <kbd className="ml-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border border-border bg-card text-[10px] font-mono font-bold text-foreground-subtle">
+              {navigator.platform?.toLowerCase().includes('mac') ? '⌘' : 'Ctrl'} K
+            </kbd>
           </button>
 
+          {/* System Admin Role Badge */}
           {isAdmin && (
-            <HStack gap={1.5} padding={2} className="hidden rounded-full border border-accent/20 bg-accent-muted text-accent md:flex">
+            <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold">
               <Shield size={13} />
-              <Text className="text-xs font-medium">Admin</Text>
-            </HStack>
+              <span>Admin</span>
+            </div>
           )}
 
-          <ThemeToggle compact className="tactile-control bg-surface-secondary hover:bg-hover" />
+          {/* Theme Toggle */}
+          <ThemeToggle compact className="bg-surface-secondary hover:bg-surface-hover" />
 
+          {/* Settings Trigger */}
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
+            className="p-2 rounded-lg bg-surface-secondary text-foreground-muted hover:bg-surface-hover hover:text-foreground transition-colors border border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 min-h-[36px] min-w-[36px] flex items-center justify-center"
             title="System Settings"
             aria-label="System Settings"
-            className="tactile-control flex h-9 w-9 min-h-9 min-w-9 items-center justify-center rounded-lg border border-border bg-surface-secondary text-muted transition-colors hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
           >
             <Settings size={16} />
           </button>
 
-          <HStack ref={profileRef} className="relative">
+          {/* User Profile Popover */}
+          <div className="relative" ref={profileRef}>
             <button
               type="button"
               onClick={() => setProfileOpen(o => !o)}
               aria-label="User account menu"
               aria-expanded={profileOpen}
-              className="tactile-control flex min-h-9 items-center gap-1.5 rounded-lg border border-transparent p-1 transition-colors hover:border-border hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex items-center gap-1.5 p-1 rounded-lg hover:bg-surface-hover transition-colors border border-transparent hover:border-border focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 min-h-[36px]"
             >
-              <VStack className="h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
+              <div className="w-7 h-7 rounded-md bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                 {(user?.full_name || user?.username || 'U')[0].toUpperCase()}
-              </VStack>
-              <ChevronDown size={14} className="hidden text-subtle sm:block" />
+              </div>
+              <ChevronDown size={14} className="text-foreground-subtle hidden sm:block" />
             </button>
 
             <AnimatePresence>
               {profileOpen && (
-                <MotionVStack
-                  gap={0}
-                  initial={reduced ? false : { opacity: 0, y: 6 }}
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
-                  transition={reduced ? { duration: 0 } : softSpring}
-                  className="surface-glass absolute right-0 top-full z-50 mt-2 w-56 rounded-lg border border-border p-1.5"
+                  transition={{ duration: 0.12 }}
+                  className="absolute right-0 mt-2 w-56 bg-card border border-border rounded-xl shadow-lg p-1.5 z-50 text-xs"
                 >
-                  <VStack gap={0} padding={2} className="border-b border-border">
-                    <Text className="truncate text-sm font-medium text-foreground">
-                      {user?.full_name || user?.username || 'User'}
-                    </Text>
-                    <Text className="truncate text-xs text-muted">{user?.email || '—'}</Text>
-                  </VStack>
+                  <div className="p-2 border-b border-border">
+                    <p className="font-bold text-foreground truncate">{user?.full_name || user?.username || 'User'}</p>
+                    <p className="text-[10px] text-muted truncate">{user?.email || '—'}</p>
+                  </div>
 
-                  <VStack gap={0.5} padding={1}>
-                    <HStack as="button" type="button" gap={2} padding={2} onClick={() => { setProfileOpen(false); navigate('/') }} className="min-h-8 w-full rounded-md text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
-                      <User size={14} className="text-muted" />
-                      <Text className="text-xs">Landing Page</Text>
-                    </HStack>
-                    <HStack as="button" type="button" gap={2} padding={2} onClick={() => { setProfileOpen(false); setSettingsOpen(true) }} className="min-h-8 w-full rounded-md text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
-                      <Settings size={14} className="text-muted" />
-                      <Text className="text-xs">Profile & Settings</Text>
-                    </HStack>
-                    <HStack as="button" type="button" gap={2} padding={2} onClick={() => { setProfileOpen(false); setHelpOpen(true) }} className="min-h-8 w-full rounded-md text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent">
-                      <HelpCircle size={14} className="text-muted" />
-                      <Text className="text-xs">Help & Documentation</Text>
-                    </HStack>
-                  </VStack>
+                  <div className="py-1 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => { setProfileOpen(false); setSettingsOpen(true) }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-foreground hover:bg-surface-hover font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-h-[32px]"
+                    >
+                      <User size={14} className="text-muted" /> Profile & Settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setProfileOpen(false); setHelpOpen(true) }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-foreground hover:bg-surface-hover font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-h-[32px]"
+                    >
+                      <HelpCircle size={14} className="text-muted" /> Help & Documentation
+                    </button>
+                  </div>
 
-                  <VStack gap={0} padding={1} className="border-t border-border">
-                    <HStack as="button" type="button" gap={2} padding={2} onClick={() => { setProfileOpen(false); logout(); navigate('/login') }} className="min-h-8 w-full rounded-md text-left font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-danger">
-                      <LogOut size={14} />
-                      <Text className="text-xs">Log Out</Text>
-                    </HStack>
-                  </VStack>
-                </MotionVStack>
+                  <div className="pt-1 border-t border-border">
+                    <button
+                      type="button"
+                      onClick={() => { setProfileOpen(false); logout(); navigate('/login') }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-danger hover:bg-danger/10 font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger text-left min-h-[32px]"
+                    >
+                      <LogOut size={14} /> Log Out
+                    </button>
+                  </div>
+                </motion.div>
               )}
             </AnimatePresence>
-          </HStack>
-        </HStack>
-      </HStack>
+          </div>
+        </div>
+      </header>
 
+      {/* Modals & Command Overlays */}
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <CommandPalette isOpen={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <HelpCenterModal isOpen={helpOpen} onClose={() => setHelpOpen(false)} />

@@ -1,129 +1,88 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
-import { motion } from 'framer-motion'
 import {
   Users, UserCog, Brain, FileText, TrendingUp, Activity, Shield,
-  ArrowRight, RefreshCw, Search, Stethoscope, ChevronRight, X, ExternalLink,
-  AlertTriangle, Clock3, Database, Server, Trash2
+  ArrowRight, RefreshCw, Search, Stethoscope, Building, ChevronRight, X, ExternalLink
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Button as AstryxButton } from '@astryxdesign/core/Button'
-import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
-import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
-import { Card as AstryxCard } from '@astryxdesign/core/Card'
-import { Drawer } from '@astryxdesign/core/Drawer'
-import { Grid } from '@astryxdesign/core/Grid'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Heading } from '@astryxdesign/core/Heading'
-import { ProgressBar } from '@astryxdesign/core/ProgressBar'
-import { StatusDot } from '@astryxdesign/core/StatusDot'
-import { TabList, Tab } from '@astryxdesign/core/TabList'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import {
-  Table as AstryxTable, TableHeader, TableBody, TableRow, TableCell, TableHeaderCell,
-} from '@astryxdesign/core/Table'
+import StatCard from '../../../shared/components/ui/StatCard'
 import Badge from '../../../shared/components/ui/Badge'
-import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
-import {
-  CountUp, StaggerGrid, StaggerCell, useReducedMotionPref,
-} from '../../../shared/motion'
 import { useAuth } from '../../../providers/AuthProvider'
+import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
 import { adminApi } from '../api/adminApi'
 import { doctorDisplayName } from '../../../shared/utils/clinicalMappers'
 
-// ── Stage → tokenized clinical treatment ───────────────────────────────────
+// ── Stage → design token mapping ─────────────────────────────────────────
 // Canonical 3-stage labels first; legacy 4-stage labels kept for old records.
-// Badge variants use the clinical risk tokens; bars use semantic progress
-// variants so no stage depends on a hardcoded color class.
-const STAGE_TREATMENT = {
-  'Cognitively Normal (CN)': { badge: 'low', bar: 'success' },
-  'Mild Cognitive Impairment (MCI)': { badge: 'moderate', bar: 'warning' },
-  "Alzheimer's Disease (AD)": { badge: 'high', bar: 'error' },
-  'Non-Demented':       { badge: 'low', bar: 'success' },
-  'Non Demented':       { badge: 'low', bar: 'success' },
-  'Very Mild Demented': { badge: 'low', bar: 'accent' },
-  'Mild Demented':      { badge: 'moderate', bar: 'warning' },
-  'Moderate Demented':  { badge: 'high', bar: 'error' },
-  'Normal':             { badge: 'low', bar: 'success' },
-  'Very Mild':          { badge: 'low', bar: 'accent' },
-  'Mild':               { badge: 'moderate', bar: 'warning' },
-  'Moderate':           { badge: 'high', bar: 'error' },
-  'Severe':             { badge: 'critical', bar: 'error' },
+const STAGE_BADGE_VARIANT = {
+  'Cognitively Normal (CN)': 'success',
+  'Mild Cognitive Impairment (MCI)': 'warning',
+  "Alzheimer's Disease (AD)": 'danger',
+  'Non-Demented':       'success',
+  'Non Demented':       'success',
+  'Very Mild Demented': 'purple',
+  'Mild Demented':      'warning',
+  'Moderate Demented':  'danger',
+  'Normal':             'success',
+  'Very Mild':          'purple',
+  'Mild':               'warning',
+  'Moderate':           'danger',
+  'Severe':             'danger',
 }
 
-const MotionVStack = motion.create(VStack)
-const EASE = [0.16, 1, 0.3, 1]
-
-function Enter({ children, delay = 0, y = 8 }) {
-  const reduced = useReducedMotionPref()
-  return (
-    <MotionVStack
-      gap={0}
-      initial={reduced ? false : { opacity: 0, y }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.3, delay: reduced ? 0 : delay, ease: EASE }}
-    >
-      {children}
-    </MotionVStack>
-  )
-}
-
-function clinicianInitials(doc) {
-  return (
-    doc.full_name?.split(' ').map((name) => name[0]).join('').slice(0, 2).toUpperCase()
-    || doc.username?.[0]?.toUpperCase()
-    || '?'
-  )
-}
-
-function patientStageVariant(stage) {
-  const normalized = stage || 'Normal'
-  if (/moderate|severe|high/i.test(normalized)) return 'high'
-  if (/mild/i.test(normalized)) return 'moderate'
-  return 'low'
+// Progress bar color per severity
+const STAGE_BAR_COLOR = {
+  'Cognitively Normal (CN)': 'bg-emerald-500',
+  'Mild Cognitive Impairment (MCI)': 'bg-amber-500',
+  "Alzheimer's Disease (AD)": 'bg-red-500',
+  'Non-Demented':       'bg-emerald-500',
+  'Non Demented':       'bg-emerald-500',
+  'Very Mild Demented': 'bg-violet-500',
+  'Mild Demented':      'bg-amber-500',
+  'Moderate Demented':  'bg-red-500',
+  'Normal':             'bg-emerald-500',
+  'Very Mild':          'bg-violet-500',
+  'Mild':               'bg-amber-500',
+  'Moderate':           'bg-orange-500',
+  'Severe':             'bg-red-500',
 }
 
 // ── Stage distribution bar ────────────────────────────────────────────────
 function StageBar({ stage, count, total }) {
   const pct = total > 0 ? Math.round((count / total) * 100) : 0
-  const treatment = STAGE_TREATMENT[stage] || { badge: 'neutral', bar: 'neutral' }
+  const barColor = STAGE_BAR_COLOR[stage] ?? 'bg-primary'
   return (
-    <VStack gap={1.5}>
-      <HStack gap={2} justify="between" vAlign="center">
-        <Badge variant={treatment.badge}>{stage}</Badge>
-        <HStack gap={1} vAlign="center">
-          <Text type="supporting" weight="semibold" color="primary">{count}</Text>
-          <Text type="supporting" color="secondary">({pct}%)</Text>
-        </HStack>
-      </HStack>
-      <ProgressBar
-        label={`${stage}: ${pct}%`}
-        value={pct}
-        max={100}
-        variant={treatment.bar}
-        isLabelHidden
-      />
-    </VStack>
+    <div className="space-y-1.5 font-sans">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Badge variant={STAGE_BADGE_VARIANT[stage] ?? 'neutral'}>{stage}</Badge>
+        </div>
+        <span className="text-xs font-semibold text-foreground-muted">
+          {count} <span className="font-normal text-foreground-subtle">({pct}%)</span>
+        </span>
+      </div>
+      <div className="h-2 rounded-full overflow-hidden bg-surface-secondary border border-border" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${stage}: ${pct}%`}>
+        <div className={`h-full rounded-full transition-all duration-500 ${barColor}`} style={{ width: `${pct}%` }} />
+      </div>
+    </div>
   )
 }
 
-// ── System status row ─────────────────────────────────────────────────────
-function SystemStatusItem({ label, status, healthy, icon: Icon = Activity }) {
+// ── System status item ────────────────────────────────────────────────────
+function SystemStatusItem({ label, status, healthy }) {
   return (
-    <HStack gap={3} justify="between" vAlign="center" padding={3} className="min-w-0 rounded-xl border border-border bg-surface-secondary/30 transition-colors duration-200 hover:bg-card">
-      <HStack gap={2.5} vAlign="center" className="min-w-0">
-        <VStack gap={0} className={`h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${healthy ? 'border-success/20 bg-success/10 text-success' : 'border-warning/20 bg-warning/10 text-warning'}`}>
-          <Icon size={14} aria-hidden="true" />
-        </VStack>
-        <Text type="body" weight="medium" color="primary" className="truncate">{label}</Text>
-      </HStack>
-      <HStack gap={2} vAlign="center" className="shrink-0">
-        <StatusDot variant={healthy ? 'success' : 'warning'} label={status} />
-        <Text type="supporting" weight="semibold" className={healthy ? 'text-success' : 'text-warning'}>{status}</Text>
-      </HStack>
-    </HStack>
+    <div className="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-surface-secondary border border-border font-sans">
+      <span className="text-sm font-medium text-foreground">{label}</span>
+      <div className="flex items-center gap-2">
+        <div
+          className={`w-2 h-2 rounded-full ${healthy ? 'bg-emerald-500' : 'bg-amber-400'}`}
+          aria-hidden="true"
+        />
+        <span className={`text-xs font-bold ${healthy ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}`}>
+          {status}
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -131,15 +90,13 @@ function SystemStatusItem({ label, status, healthy, icon: Icon = Activity }) {
 export default function AdminDashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
-
+  
   // Dashboard & Loading States
   const [loading, setLoading] = useState(true)
   const [stats, setStats] = useState({})
   const [systemStatus, setSystemStatus] = useState([])
-  const [auditLogs, setAuditLogs] = useState([])
   const [lastUpdated, setLastUpdated] = useState(null)
-  const [fetchError, setFetchError] = useState(null)
-
+  
   // Clinicians States
   const [doctors, setDoctors] = useState([])
   const [searchTerm, setSearchTerm] = useState('')
@@ -150,17 +107,14 @@ export default function AdminDashboard() {
 
   const loadData = useCallback(async () => {
     setLoading(true)
-    setFetchError(null)
     try {
-      const [dashData, healthData, doctorsData, auditData] = await Promise.all([
+      const [dashData, healthData, doctorsData] = await Promise.all([
         adminApi.getDashboard(),
         adminApi.getHealth().catch(() => null),
         adminApi.getDoctors().catch(() => ({ doctors: [] })),
-        adminApi.getAuditLog({ maxRows: 10 }).catch(() => ({ audit_logs: [] })),
       ])
       setStats(dashData)
       setDoctors(doctorsData.doctors || [])
-      setAuditLogs(auditData.audit_logs || [])
 
       const services = []
       if (healthData) {
@@ -168,19 +122,17 @@ export default function AdminDashboard() {
           label: 'API Gateway',
           status: healthData.status === 'healthy' ? 'Operational' : 'Degraded',
           healthy: healthData.status === 'healthy',
-          icon: Server,
         })
-        services.push({ label: 'Database', status: 'Connected', healthy: true, icon: Database })
+        services.push({ label: 'Database Cluster', status: 'Connected', healthy: true })
         if (healthData.models) {
           Object.entries(healthData.models).forEach(([name, info]) => {
-            services.push({ label: name, status: info.loaded ? 'Loaded' : 'Offline', healthy: !!info.loaded, icon: Activity })
+            services.push({ label: name, status: info.loaded ? 'Loaded' : 'Offline', healthy: info.loaded })
           })
         }
       }
       setSystemStatus(services)
       setLastUpdated(new Date())
     } catch (err) {
-      setFetchError('Failed to load admin dashboard data.')
       toast.error('Failed to load dashboard data')
       console.error(err)
     } finally {
@@ -194,7 +146,7 @@ export default function AdminDashboard() {
   const filteredDoctors = useMemo(() => {
     if (!searchTerm.trim()) return doctors
     const term = searchTerm.toLowerCase()
-    return doctors.filter(doc =>
+    return doctors.filter(doc => 
       (doc.full_name || '').toLowerCase().includes(term) ||
       (doc.username || '').toLowerCase().includes(term) ||
       (doc.department || '').toLowerCase().includes(term) ||
@@ -219,475 +171,350 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <VStack as="section" gap={5} className="mx-auto max-w-6xl pb-8">
+      <div className="max-w-6xl mx-auto space-y-5">
         <SectionSkeleton rows={4} />
-      </VStack>
+      </div>
     )
   }
 
   const totalAnalyses = stats.total_analyses || 0
   const stageDist     = stats.stage_distribution || {}
 
-  const kpis = [
-    { label: 'Registered Users', value: stats.total_users || 0, icon: Users },
-    { label: 'Active Clinicians', value: stats.total_doctors || 0, icon: UserCog },
-    { label: 'Patient Roster', value: stats.total_patients || 0, icon: Brain },
-    { label: 'Executed Analyses', value: totalAnalyses, icon: FileText },
-  ]
-
   return (
-    <VStack as="section" gap={5} className="mx-auto max-w-6xl pb-8 font-sans">
-      {/* Editorial masthead */}
-      <Enter delay={0}>
-        <AstryxCard padding={5} elevation="none" className="border border-border bg-card">
-          <HStack gap={4} justify="between" vAlign="center" wrap="wrap">
-            <HStack gap={3} vAlign="center" className="min-w-0">
-              <VStack
-                gap={0}
-                className="h-10 w-10 shrink-0 items-center justify-center border border-border bg-surface text-accent"
-                aria-hidden="true"
-              >
-                <Activity size={20} />
-              </VStack>
-              <VStack gap={0.5} className="min-w-0">
-                <Heading
-                  level={1}
-                  className="font-editorial text-3xl leading-tight tracking-tight text-foreground sm:text-4xl"
-                >
-                  Admin Workstation
-                </Heading>
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Text type="body" color="secondary">
-                    {user?.full_name || user?.username}
-                  </Text>
-                  {lastUpdated && (
-                    <Text type="code" className="text-subtle">
-                      · Updated {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
-                    </Text>
-                  )}
-                </HStack>
-              </VStack>
-            </HStack>
+    <div className="max-w-6xl mx-auto space-y-5 font-sans">
+      {/* Header */}
+      <div className="flex items-center justify-between flex-wrap gap-3 pb-2 border-b border-border">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary-subtle border border-primary/20 text-primary flex items-center justify-center font-bold">
+            <Activity size={20} aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="text-xl font-extrabold text-foreground tracking-tight font-heading">Admin Workstation</h1>
+            <p className="text-xs font-medium text-foreground-muted mt-0.5 animate-fade-in font-sans">
+              {user?.full_name || user?.username}
+              {lastUpdated && (
+                <span className="ml-2 text-foreground-subtle">
+                  · Updated {lastUpdated.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={loadData}
+            aria-label="Refresh dashboard data"
+            className="p-2.5 rounded-xl bg-surface border border-border text-foreground-muted hover:text-foreground hover:bg-surface-hover transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+          >
+            <RefreshCw size={16} aria-hidden="true" />
+          </button>
+          <button
+            onClick={() => navigate('/admin/panel')}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-surface border border-border text-foreground hover:bg-surface-hover transition-colors min-h-[40px]"
+          >
+            <Shield size={14} aria-hidden="true" /> Admin Panel <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
 
-            <HStack gap={2} wrap="wrap" className="shrink-0">
-              <AstryxButton
-                variant="secondary"
-                size="sm"
-                isIconOnly
-                isLoading={loading}
-                label="Refresh dashboard data"
-                tooltip="Refresh dashboard data"
-                icon={<RefreshCw size={15} />}
-                onClick={loadData}
-              />
-              <AstryxButton
-                variant="secondary"
-                size="sm"
-                label="Clinical Workspace"
-                icon={<Stethoscope size={14} />}
-                onClick={() => navigate('/dashboard')}
-              />
-              <AstryxButton
-                variant="primary"
-                size="sm"
-                label="Admin Panel"
-                icon={<Shield size={14} />}
-                onClick={() => navigate('/admin/panel')}
-              />
-            </HStack>
-          </HStack>
-        </AstryxCard>
-      </Enter>
+      {/* KPI Stat Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard icon={Users}    iconVariant="blue"    label="Registered Users"   value={stats.total_users   || 0} />
+        <StatCard icon={UserCog}  iconVariant="cyan"    label="Active Clinicians"  value={stats.total_doctors || 0} />
+        <StatCard icon={Brain}    iconVariant="emerald" label="Patient Roster"     value={stats.total_patients || 0} />
+        <StatCard icon={FileText} iconVariant="amber"   label="Executed Analyses"  value={totalAnalyses} />
+      </div>
 
-      {fetchError && (
-        <AstryxBanner
-          status="error"
-          role="alert"
-          title={`${fetchError} Some panels may be incomplete.`}
-          endContent={<AstryxButton variant="secondary" size="sm" label="Retry" icon={<RefreshCw size={14} />} onClick={loadData} />}
-        />
-      )}
-
-      {/* Quiet editorial stat cards */}
-      <StaggerGrid className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {kpis.map((kpi) => (
-          <StaggerCell key={kpi.label}>
-            <AstryxCard
-              padding={4}
-              elevation="none"
-              className="surface-luminous tactile-lift h-full border border-border bg-card hover:border-accent/30"
-            >
-              <VStack gap={4} className="h-full justify-between">
-                <HStack gap={2} justify="between" vAlign="center">
-                  <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-muted">
-                    {kpi.label}
-                  </Text>
-                  <kpi.icon size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                </HStack>
-                <VStack gap={1}>
-                  <Text type="display-2" className="font-editorial text-3xl leading-none tabular-nums text-foreground">
-                    <CountUp value={kpi.value} duration={0.3} />
-                  </Text>
-                  <Text type="supporting" color="secondary">Current total</Text>
-                </VStack>
-              </VStack>
-            </AstryxCard>
-          </StaggerCell>
-        ))}
-      </StaggerGrid>
-
-      {/* Tab switcher: clinician roster stays first */}
-      <Enter delay={0.06}>
-        <TabList
-          value={activeTab}
-          onChange={setActiveTab}
-          size="sm"
-          hasDivider
-          role="tablist"
-          aria-label="Workstation Tabs"
+      {/* Tab Switcher: Clinician Roster & Assignments FIRST */}
+      <div className="flex border-b border-border my-4" role="tablist" aria-label="Workstation Tabs">
+        <button
+          onClick={() => setActiveTab('doctors')}
+          role="tab"
+          aria-selected={activeTab === 'doctors'}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-colors flex items-center gap-2 cursor-pointer ${
+            activeTab === 'doctors'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-foreground-muted hover:text-foreground'
+          }`}
         >
-          <Tab
-            value="doctors"
-            label="Clinician Roster & Assignments"
-            endContent={doctors.length > 0 ? <AstryxBadge label={doctors.length} /> : undefined}
-          />
-          <Tab value="summary" label="System Overview" />
-        </TabList>
-      </Enter>
+          Clinician Roster & Assignments
+          {doctors.length > 0 && (
+            <span className="px-2 py-0.5 rounded-full bg-surface-secondary text-xs font-mono font-bold border border-border text-foreground-muted">
+              {doctors.length}
+            </span>
+          )}
+        </button>
 
+        <button
+          onClick={() => setActiveTab('summary')}
+          role="tab"
+          aria-selected={activeTab === 'summary'}
+          className={`px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer ${
+            activeTab === 'summary'
+              ? 'border-primary text-primary'
+              : 'border-transparent text-foreground-muted hover:text-foreground'
+          }`}
+        >
+          System Overview
+        </button>
+      </div>
+
+      {/* Content panel */}
       {activeTab === 'summary' ? (
-        <Enter delay={0.12}>
-          <VStack gap={5}>
-            <Grid columns={{ minWidth: 320, max: 3 }} gap={5}>
-              <AstryxCard padding={5} elevation="none" className="h-full border border-border bg-card lg:col-span-2">
-                <VStack gap={4}>
-                  <HStack gap={2} vAlign="center" className="border-b border-border pb-3">
-                    <TrendingUp size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                    <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">Patient Stage Distribution</Heading>
-                  </HStack>
-                  {Object.keys(stageDist).length === 0 ? (
-                    <Text type="supporting" color="secondary" className="py-8 text-center">No analysis telemetry recorded yet</Text>
-                  ) : (
-                    <VStack gap={4}>
-                      {Object.entries(stageDist).map(([stage, count]) => (
-                        <StageBar key={stage} stage={stage} count={count} total={totalAnalyses} />
-                      ))}
-                    </VStack>
-                  )}
-                </VStack>
-              </AstryxCard>
-
-              <AstryxCard padding={5} elevation="none" className="h-full border border-border bg-card">
-                <VStack gap={4}>
-                  <HStack gap={2} vAlign="center" className="border-b border-border pb-3">
-                    <Activity size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                    <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">System Health</Heading>
-                  </HStack>
-                  {systemStatus.length > 0 ? (
-                    <VStack gap={2}>
-                      {systemStatus.map(({ label, status, healthy, icon }) => (
-                        <SystemStatusItem key={label} label={label} status={status} healthy={healthy} icon={icon} />
-                      ))}
-                    </VStack>
-                  ) : (
-                    <Text type="supporting" color="secondary" role="status" className="py-4 text-center">Unable to fetch service telemetry</Text>
-                  )}
-                  <AstryxBanner status="info" title="Health reflects available runtime signals. Model availability is reported by the backend health endpoint." />
-                </VStack>
-              </AstryxCard>
-            </Grid>
-
-            <AstryxCard padding={5} elevation="none" className="border border-border bg-card">
-              <VStack gap={4}>
-                <HStack gap={3} justify="between" vAlign="center" wrap="wrap" className="border-b border-border pb-3">
-                  <HStack gap={2} vAlign="center">
-                    <Shield size={18} className="shrink-0 text-accent" aria-hidden="true" />
-                    <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">Recent Audit Activity</Heading>
-                  </HStack>
-                  <AstryxButton variant="ghost" size="sm" label="Open audit log" endContent={<ArrowRight size={14} />} onClick={() => navigate('/admin/panel?tab=audit')} />
-                </HStack>
-                <AstryxBanner status="warning" icon={<AlertTriangle size={14} />} title="Audit coverage is currently delete-only. This view does not represent all admin actions." />
-                {auditLogs.length === 0 ? (
-                  <Text type="supporting" color="secondary" className="py-4 text-center">No delete audit events recorded.</Text>
-                ) : (
-                  <AstryxTable hasHover dividers="rows" density="compact" aria-label="Recent audit activity">
-                    <TableHeader>
-                      <TableRow isHeaderRow>
-                        <TableHeaderCell><Text type="label" weight="semibold">Action</Text></TableHeaderCell>
-                        <TableHeaderCell><Text type="label" weight="semibold">Actor</Text></TableHeaderCell>
-                        <TableHeaderCell><Text type="label" weight="semibold">Resource</Text></TableHeaderCell>
-                        <TableHeaderCell className="text-right"><Text type="label" weight="semibold">Time</Text></TableHeaderCell>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {auditLogs.slice(0, 6).map((log, idx) => (
-                        <TableRow key={log.id || idx}>
-                          <TableCell><HStack gap={2} vAlign="center"><Trash2 size={13} className="text-warning" /><Text type="body" weight="semibold">{String(log.action || 'delete').replace(/_/g, ' ')}</Text></HStack></TableCell>
-                          <TableCell><Text type="supporting" color="secondary">{log.actor_name || log.actor_username || log.actor_id || 'System'}</Text></TableCell>
-                          <TableCell><Text type="supporting" className="font-mono text-subtle">{log.resource_type || '—'} {log.resource_id ? `· ${log.resource_id}` : ''}</Text></TableCell>
-                          <TableCell className="text-right"><HStack gap={1} justify="end" vAlign="center" className="text-subtle"><Clock3 size={12} /><Text type="supporting">{log.created_at ? new Date(log.created_at).toLocaleString() : '—'}</Text></HStack></TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </AstryxTable>
-                )}
-              </VStack>
-            </AstryxCard>
-          </VStack>
-        </Enter>
-      ) : (
-        <Enter delay={0.12}>
-          <VStack gap={4}>
-            <VStack gap={2} maxWidth="28rem" className="w-full">
-              <TextInput
-                type="search"
-                label="Search clinicians"
-                isLabelHidden
-                value={searchTerm}
-                onChange={(value) => setSearchTerm(value)}
-                placeholder="Search clinicians by name, department, or hospital..."
-                startIcon={<Search size={16} />}
-                width="100%"
-              />
-            </VStack>
-
-            {searchTerm && (
-              <AstryxButton
-                variant="ghost"
-                size="sm"
-                label="Clear Search"
-                onClick={() => setSearchTerm('')}
-              />
-            )}
-
-            {filteredDoctors.length > 0 ? (
-              <AstryxCard padding={0} elevation="none" className="overflow-hidden border border-border bg-card">
-                <AstryxTable hasHover dividers="rows" density="compact" aria-label="Clinician roster">
-                  <TableHeader>
-                    <TableRow isHeaderRow>
-                      <TableHeaderCell scope="col" className="whitespace-nowrap">
-                        <Text type="label" weight="semibold">Clinician</Text>
-                      </TableHeaderCell>
-                      <TableHeaderCell scope="col" className="whitespace-nowrap">
-                        <Text type="label" weight="semibold">Department</Text>
-                      </TableHeaderCell>
-                      <TableHeaderCell scope="col" className="whitespace-nowrap">
-                        <Text type="label" weight="semibold">Institution</Text>
-                      </TableHeaderCell>
-                      <TableHeaderCell scope="col" className="whitespace-nowrap text-right">
-                        <Text type="label" weight="semibold">Managed Patients</Text>
-                      </TableHeaderCell>
-                      <TableHeaderCell scope="col" className="whitespace-nowrap text-right">
-                        <Text type="label" weight="semibold">Action</Text>
-                      </TableHeaderCell>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredDoctors.map((doc) => (
-                      <TableRow
-                        key={doc.id}
-                        tabIndex={0}
-                        role="button"
-                        onClick={() => handleSelectDoctor(doc)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter' || event.key === ' ') {
-                            event.preventDefault()
-                            handleSelectDoctor(doc)
-                          }
-                        }}
-                        className="cursor-pointer transition-colors duration-200 hover:bg-hover focus:bg-hover"
-                        aria-label={`View managed patients for ${doctorDisplayName(doc.full_name || doc.username)}`}
-                      >
-                        <TableCell>
-                          <HStack gap={3} vAlign="center" className="min-w-0">
-                            <VStack
-                              gap={0}
-                              className="h-10 w-10 shrink-0 items-center justify-center border border-border bg-surface font-semibold text-accent"
-                              aria-hidden="true"
-                            >
-                              {clinicianInitials(doc)}
-                            </VStack>
-                            <VStack gap={0.5} className="min-w-0">
-                              <Text weight="semibold" color="primary" className="truncate">
-                                {doctorDisplayName(doc.full_name || doc.username)}
-                              </Text>
-                              <Text type="supporting" color="secondary" className="truncate">{doc.email}</Text>
-                              <Text type="supporting" color="accent" className="truncate">
-                                {doc.role === 'clinician' ? 'Clinician' : 'Doctor'}
-                              </Text>
-                            </VStack>
-                          </HStack>
-                        </TableCell>
-                        <TableCell>
-                          <Text type="supporting" color="secondary" className="truncate">
-                            {doc.department || 'General Neurology'}
-                          </Text>
-                        </TableCell>
-                        <TableCell>
-                          <Text type="supporting" color="secondary" className="truncate">
-                            {doc.institution || 'Unknown Institution'}
-                          </Text>
-                        </TableCell>
-                        <TableCell className="text-right font-mono font-semibold text-foreground">
-                          {doc.patient_count ?? 0}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <HStack gap={1} vAlign="center" className="text-accent">
-                            <Text type="supporting" weight="semibold" className="whitespace-nowrap">
-                              View Managed Patients
-                            </Text>
-                            <ChevronRight size={14} />
-                          </HStack>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </AstryxTable>
-              </AstryxCard>
+        <div className="grid lg:grid-cols-3 gap-5 animate-fade-in">
+          {/* Stage Distribution */}
+          <div className="bg-surface border border-border rounded-2xl p-5 lg:col-span-2 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 pb-2 border-b border-border">
+              <TrendingUp size={18} className="text-amber-500" aria-hidden="true" />
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-wider font-heading">Patient Stage Distribution</h2>
+            </div>
+            {Object.keys(stageDist).length === 0 ? (
+              <p className="text-xs text-foreground-subtle text-center py-8 font-medium">No analysis telemetry recorded yet</p>
             ) : (
-              <AstryxCard padding={6} elevation="none" className="border border-border bg-card text-center">
-                <Text type="body" color="secondary">No clinicians match your search criteria.</Text>
-              </AstryxCard>
+              <div className="space-y-4">
+                {Object.entries(stageDist).map(([stage, count]) => (
+                  <StageBar key={stage} stage={stage} count={count} total={totalAnalyses} />
+                ))}
+              </div>
             )}
-          </VStack>
-        </Enter>
+          </div>
+
+          {/* System Telemetry */}
+          <div className="bg-surface border border-border rounded-2xl p-5 space-y-4 shadow-xs">
+            <div className="flex items-center gap-2 pb-2 border-b border-border">
+              <Activity size={18} className="text-emerald-500" aria-hidden="true" />
+              <h2 className="text-sm font-bold text-foreground uppercase tracking-wider font-heading">System Telemetry</h2>
+            </div>
+            <div className="space-y-2.5">
+              {systemStatus.length > 0 ? (
+                systemStatus.map(({ label, status, healthy }) => (
+                  <SystemStatusItem key={label} label={label} status={status} healthy={healthy} />
+                ))
+              ) : (
+                <p className="text-xs text-foreground-subtle text-center py-4" role="status">Unable to fetch service telemetry</p>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* Doctor / Clinician List Tab */
+        <div className="space-y-4 animate-fade-in">
+          {/* Search bar row */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface border border-border rounded-2xl p-3.5">
+            <div className="relative flex-1 max-w-md">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-foreground-subtle shrink-0" size={16} />
+              <input
+                type="text"
+                placeholder="Search clinicians by name, department, or hospital..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm bg-surface-secondary border border-border focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 text-foreground transition-all placeholder:text-foreground-subtle font-medium"
+              />
+            </div>
+            {searchTerm && (
+              <button
+                onClick={() => setSearchTerm('')}
+                className="text-xs font-semibold text-primary hover:text-primary-hover px-3 py-1.5 rounded-lg bg-primary-subtle border border-primary/20"
+              >
+                Clear Search
+              </button>
+            )}
+          </div>
+
+          {/* Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredDoctors.map(doc => (
+              <div
+                key={doc.id}
+                onClick={() => handleSelectDoctor(doc)}
+                className={`p-4 rounded-2xl bg-surface border transition-all duration-200 text-left cursor-pointer hover:shadow-md hover:-translate-y-0.5 ${
+                  selectedDoctor?.id === doc.id
+                    ? 'border-primary ring-1 ring-primary/20'
+                    : 'border-border hover:border-indigo-500/40'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2.5 mb-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-xl bg-primary-subtle border border-primary/20 flex items-center justify-center text-primary font-bold text-base">
+                      {doc.full_name?.split(' ').map(n=>n[0]).join('').slice(0, 2).toUpperCase() || doc.username[0].toUpperCase()}
+                    </div>
+                    <div className="truncate">
+                      <h3 className="text-sm font-bold text-foreground leading-tight truncate font-heading">
+                        {doctorDisplayName(doc.full_name || doc.username)}
+                      </h3>
+                      <span className="text-xs text-foreground-subtle font-mono block mt-0.5 truncate">{doc.email}</span>
+                    </div>
+                  </div>
+                  <Badge variant="blue" className="text-xs px-2 py-0.5">
+                    {doc.role === 'clinician' ? 'Clinician' : 'Doctor'}
+                  </Badge>
+                </div>
+
+                <div className="space-y-2 text-xs text-foreground-muted border-t border-border pt-3 mb-4 font-medium">
+                  <div className="flex items-center gap-2">
+                    <Building className="text-foreground-subtle shrink-0" size={14} />
+                    <span className="truncate">{doc.institution || 'Unknown Institution'}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Stethoscope className="text-foreground-subtle shrink-0" size={14} />
+                    <span className="truncate">{doc.department || 'General Neurology'}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Users className="text-foreground-subtle shrink-0" size={14} />
+                    <span className="font-bold text-foreground">
+                      {doc.patient_count ?? 0} Managed {doc.patient_count === 1 ? 'Patient' : 'Patients'}
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-surface-secondary hover:bg-primary-subtle text-foreground-muted hover:text-primary border border-border transition-colors flex items-center justify-between min-h-[40px]"
+                >
+                  <span>View Managed Patients</span>
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+            ))}
+
+            {filteredDoctors.length === 0 && (
+              <div className="col-span-full py-12 text-center text-foreground-muted bg-surface border border-border rounded-2xl text-sm font-medium">
+                No clinicians match your search criteria.
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
-      {/* Selected doctor assignment roster */}
-      <Drawer
-        isOpen={Boolean(selectedDoctor)}
-        onOpenChange={(open) => { if (!open) setSelectedDoctor(null) }}
-        label="Patient Assignment Roster"
-        side="end"
-        width="36rem"
-        padding={5}
-      >
-        <VStack gap={0} className="min-h-full">
-          <HStack gap={4} justify="between" vAlign="start" className="border-b border-border pb-4">
-            <HStack gap={3} vAlign="start" className="min-w-0">
-              <VStack
-                gap={0}
-                className="h-12 w-12 shrink-0 items-center justify-center border border-border bg-surface text-lg font-semibold text-accent"
-                aria-hidden="true"
+      {/* Selected Doctor Roster Details Drawer Overlay */}
+      {selectedDoctor && (
+        <div 
+          className="fixed inset-0 z-50 flex justify-end bg-background/80 backdrop-blur-sm transition-opacity duration-300 font-sans"
+          onClick={() => setSelectedDoctor(null)}
+        >
+          <div 
+            className="w-full max-w-xl h-full bg-surface border-l border-border flex flex-col p-6 shadow-2xl animate-in slide-in-from-right duration-300"
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-border mb-5 shrink-0">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-primary-subtle border border-primary/20 flex items-center justify-center text-primary font-bold text-lg shrink-0">
+                  {selectedDoctor.full_name?.split(' ').map(n=>n[0]).join('').slice(0, 2).toUpperCase() || selectedDoctor.username[0].toUpperCase()}
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-foreground font-heading">
+                    Patient Assignment Roster
+                  </h2>
+                  <p className="text-sm text-foreground-muted font-semibold mt-0.5">
+                    {doctorDisplayName(selectedDoctor.full_name || selectedDoctor.username)} · {selectedDoctor.department}
+                  </p>
+                  <p className="text-xs text-foreground-subtle mt-0.5 font-mono">
+                    {selectedDoctor.institution} (ID: {selectedDoctor.id})
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedDoctor(null)}
+                className="p-2.5 rounded-xl border border-border text-foreground-muted hover:text-foreground bg-surface-secondary hover:bg-surface-hover transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
+                aria-label="Close panel"
               >
-                {selectedDoctor && clinicianInitials(selectedDoctor)}
-              </VStack>
-              <VStack gap={0.5} className="min-w-0">
-                <Heading level={2} className="font-editorial text-xl leading-tight text-foreground">
-                  Patient Assignment Roster
-                </Heading>
-                <Text type="body" weight="semibold" color="secondary" className="truncate">
-                  {doctorDisplayName(selectedDoctor?.full_name || selectedDoctor?.username)}
-                  {selectedDoctor?.department ? ` · ${selectedDoctor.department}` : ''}
-                </Text>
-                <Text type="code" className="text-subtle">
-                  {selectedDoctor?.institution} (ID: {selectedDoctor?.id})
-                </Text>
-              </VStack>
-            </HStack>
-            <AstryxButton
-              variant="secondary"
-              size="sm"
-              isIconOnly
-              label="Close panel"
-              tooltip="Close panel"
-              icon={<X size={16} />}
-              onClick={() => setSelectedDoctor(null)}
-            />
-          </HStack>
+                <X size={16} />
+              </button>
+            </div>
 
-          <VStack gap={2} className="flex-1 py-5">
-            {loadingPatients ? (
-              <SectionSkeleton rows={3} />
-            ) : doctorPatients.length === 0 ? (
-              <VStack gap={2} align="center" className="py-20 text-center">
-                <Users size={32} className="text-subtle" aria-hidden="true" />
-                <VStack gap={0.5}>
-                  <Heading level={3} className="font-editorial text-lg text-foreground">
-                    No assigned patients found
-                  </Heading>
-                  <Text type="supporting" color="secondary">
+            {/* List and search details */}
+            <div className="flex-1 overflow-y-auto space-y-3 min-h-0 pr-1">
+              {loadingPatients ? (
+                <div className="space-y-3 py-6">
+                  {Array(3).fill(0).map((_, i) => (
+                    <div key={i} className="animate-pulse bg-surface-secondary h-16 rounded-xl border border-border" />
+                  ))}
+                </div>
+              ) : doctorPatients.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-center text-foreground-muted">
+                  <Users size={32} className="text-foreground-subtle mb-2" />
+                  <p className="text-sm font-semibold font-heading">No assigned patients found</p>
+                  <p className="text-xs text-foreground-subtle mt-1 max-w-[240px]">
                     This clinician has not registered or been assigned any patient profiles yet.
-                  </Text>
-                </VStack>
-              </VStack>
-            ) : (
-              <VStack gap={0} className="divide-y divide-border">
-                {doctorPatients.map((pat) => (
-                  <VStack key={pat.patient_id} gap={3} padding={4}>
-                    <HStack gap={2} justify="between" vAlign="start">
-                      <VStack gap={0.5} className="min-w-0">
-                        <Text weight="semibold" color="primary" className="truncate">{pat.name}</Text>
-                        <Text type="code" className="text-subtle">
+                  </p>
+                </div>
+              ) : (
+                doctorPatients.map(pat => (
+                  <div
+                    key={pat.patient_id}
+                    className="p-4 rounded-2xl border border-border bg-surface shadow-xs hover:border-indigo-500/40 transition-all flex flex-col space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
+                      <div>
+                        <h4 className="text-sm font-bold text-foreground font-heading">
+                          {pat.name}
+                        </h4>
+                        <p className="text-xs text-foreground-subtle mt-0.5 font-mono">
                           ID: {pat.patient_id} · Registered {new Date(pat.created_at || Date.now()).toLocaleDateString()}
-                        </Text>
-                      </VStack>
-                      <AstryxButton
-                        variant="secondary"
-                        size="sm"
-                        isIconOnly
-                        label={`View clinical history for ${pat.name}`}
-                        tooltip="View longitudinal clinical workspace"
-                        icon={<ExternalLink size={14} />}
+                        </p>
+                      </div>
+                      <button
                         onClick={() => {
                           setSelectedDoctor(null)
                           navigate(`/history/${pat.patient_id}`)
                         }}
-                      />
-                    </HStack>
+                        className="p-2 rounded-lg border border-border hover:bg-surface-hover text-foreground-muted hover:text-primary transition-all flex items-center justify-center min-h-[38px] min-w-[38px]"
+                        title="View longitudinal clinical workspace"
+                        aria-label={`View clinical history for ${pat.name}`}
+                      >
+                        <ExternalLink size={14} />
+                      </button>
+                    </div>
 
-                    <Grid columns={3} gap={3}>
-                      <VStack gap={0.5}>
-                        <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">
-                          Demographics
-                        </Text>
-                        <Text type="supporting" weight="semibold" color="primary">
-                          {pat.age} yrs · {pat.sex}
-                        </Text>
-                      </VStack>
-                      <VStack gap={0.5}>
-                        <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">
-                          Education
-                        </Text>
-                        <Text type="supporting" weight="semibold" color="primary">
-                          {pat.education_years} Years
-                        </Text>
-                      </VStack>
-                      <VStack gap={0.5}>
-                        <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">
-                          Care Status
-                        </Text>
-                        <HStack gap={0}>
-                          <Badge variant={patientStageVariant(pat.latest_stage)}>
+                    <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-2.5 text-xs text-foreground-muted">
+                      <div>
+                        <span className="block text-foreground-subtle text-xs uppercase tracking-wider font-bold">Demographics</span>
+                        <span className="font-bold text-foreground mt-0.5 block">{pat.age} yrs · {pat.sex}</span>
+                      </div>
+                      <div>
+                        <span className="block text-foreground-subtle text-xs uppercase tracking-wider font-bold">Education</span>
+                        <span className="font-bold text-foreground mt-0.5 block">{pat.education_years} Years</span>
+                      </div>
+                      <div>
+                        <span className="block text-foreground-subtle text-xs uppercase tracking-wider font-bold">Care Status</span>
+                        <div className="mt-0.5">
+                          <Badge variant={
+                            pat.latest_stage?.includes('Moderate') || pat.latest_stage?.includes('Severe') || pat.latest_stage?.includes('High')
+                              ? 'danger'
+                              : pat.latest_stage?.includes('Mild')
+                              ? 'warning'
+                              : 'success'
+                          }>
                             {pat.latest_stage || 'Normal'}
                           </Badge>
-                        </HStack>
-                      </VStack>
-                    </Grid>
-                  </VStack>
-                ))}
-              </VStack>
-            )}
-          </VStack>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
 
-          <HStack gap={3} justify="between" vAlign="center" className="border-t border-border pt-4">
-            <Text type="body" weight="semibold" color="secondary">
-              Total Patients: {doctorPatients.length}
-            </Text>
-            <AstryxButton
-              variant="primary"
-              size="sm"
-              label="Manage Registry"
-              endContent={<ArrowRight size={13} />}
-              onClick={() => {
-                const statePayload = { doctorFilter: selectedDoctor.id }
-                setSelectedDoctor(null)
-                navigate('/admin/panel', { state: statePayload })
-              }}
-            />
-          </HStack>
-        </VStack>
-      </Drawer>
-    </VStack>
+            {/* Footer Summary / Navigation Actions */}
+            <div className="pt-4 border-t border-border flex items-center justify-between text-sm mt-4 shrink-0">
+              <span className="font-bold text-foreground-muted">
+                Total Patients: {doctorPatients.length}
+              </span>
+              <button
+                onClick={() => {
+                  const statePayload = { doctorFilter: selectedDoctor.id }
+                  setSelectedDoctor(null)
+                  navigate('/admin/panel', { state: statePayload })
+                }}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-hover text-primary-foreground shadow-xs transition-all border border-primary/20 min-h-[40px]"
+              >
+                Manage Registry <ArrowRight size={13} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   )
 }

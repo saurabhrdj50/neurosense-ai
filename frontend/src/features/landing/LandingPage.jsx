@@ -1,327 +1,219 @@
 import React, { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useScroll, useSpring, useTransform, useMotionValue } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import {
-  Brain, ShieldCheck, Shield, Activity, LogIn, ArrowRight, Mic, ClipboardList,
-  Stethoscope, ScanLine, UserRound, Users, Building2, FlaskConical, Cpu,
-  KeyRound, DatabaseZap, UserCog, ScrollText, Menu, X, FileCheck, UserPlus,
-  Gauge, ScanEye
+  Brain, ShieldCheck, Activity, LogIn, ArrowRight, Mic, ClipboardList,
+  Stethoscope, ScanLine, ScanEye, UserRound, Building2, FlaskConical, Cpu, KeyRound,
+  DatabaseZap, UserCog, ScrollText, CheckCircle2, Menu, X,
+  FileCheck, UserPlus, Gauge
 } from 'lucide-react'
-import { Button as AstryxButton } from '@astryxdesign/core/Button'
-import { Badge as AstryxBadge } from '@astryxdesign/core/Badge'
-import { Banner as AstryxBanner } from '@astryxdesign/core/Banner'
-import { Table as AstryxTable } from '@astryxdesign/core/Table'
-import { Card as AstryxCard } from '@astryxdesign/core/Card'
-import { TabList as AstryxTabList, Tab as AstryxTab } from '@astryxdesign/core/TabList'
-import { Grid } from '@astryxdesign/core/Grid'
-import { HStack } from '@astryxdesign/core/HStack'
-import { VStack } from '@astryxdesign/core/VStack'
-import { Text } from '@astryxdesign/core/Text'
-import { Heading } from '@astryxdesign/core/Heading'
-import { Divider } from '@astryxdesign/core/Divider'
-import { Link as AstryxLink } from '@astryxdesign/core/Link'
-import { AspectRatio } from '@astryxdesign/core/AspectRatio'
+import Button from '../../shared/components/ui/Button'
+import GlassCard from '../../shared/components/ui/GlassCard'
 import ThemeToggle from '../../shared/components/ThemeToggle'
-import { useAuth } from '../../providers/AuthProvider'
 import { CountUp, Magnetic, useReducedMotionPref } from '../../shared/motion'
 
-/* Motion wrappers around Astryx layout primitives: layout stays token-driven,
-   motion only supplies entrance choreography. */
-const MotionVStack = motion.create(VStack)
-const MotionHStack = motion.create(HStack)
-
-const EASE = [0.16, 1, 0.3, 1]
-
-/* ─── Scroll-reveal wrapper (static when motion is reduced) ─────────────── */
-function Reveal({ children, delay = 0, className = '', y = 16, gap = 0 }) {
+/* ─── Scroll-reveal wrapper (collapses to static when motion is reduced) ── */
+function Reveal({ children, delay = 0, className = '', y = 22 }) {
   const reduced = useReducedMotionPref()
   return (
-    <MotionVStack
-      gap={gap}
-      className={className}
+    <motion.div
       initial={reduced ? false : { opacity: 0, y }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-60px' }}
-      transition={{ duration: 0.55, delay, ease: EASE }}
-    >
-      {children}
-    </MotionVStack>
-  )
-}
-
-/* ─── Immediate entrance for hero elements ─────────────────────────────── */
-function Enter({ children, delay = 0, className = '', y = 16 }) {
-  const reduced = useReducedMotionPref()
-  return (
-    <MotionVStack
+      viewport={{ once: true, margin: '-70px' }}
+      transition={{ duration: 0.55, delay, ease: [0.16, 1, 0.3, 1] }}
       className={className}
-      initial={reduced ? false : { opacity: 0, y }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay, ease: EASE }}
     >
       {children}
-    </MotionVStack>
+    </motion.div>
   )
 }
 
-/* ─── Editorial section intro ──────────────────────────────────────────── */
-function SectionIntro({ eyebrow, title, description, align = 'start', className = '' }) {
-  const centered = align === 'center'
+/* ─── Section eyebrow + heading ──────────────────────────────────────────── */
+function SectionHeading({ eyebrow, eyebrowClass = 'text-primary dark:text-indigo-300', title, className = '' }) {
   return (
-    <Reveal
-      className={`${centered ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'} ${className}`}
-      gap={3}
-    >
-      <VStack gap={2}>
-        <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-accent">
-          {eyebrow}
-        </Text>
-        <VStack className="h-px w-10 bg-accent" />
-      </VStack>
-      <Heading
-        level={2}
-        className="font-editorial text-fluid-display tracking-tight text-foreground"
-        textWrap="balance"
-      >
-        {title}
-      </Heading>
-      {description && (
-        <Text type="body" color="secondary" className="max-w-2xl leading-relaxed">
-          {description}
-        </Text>
-      )}
+    <Reveal className={`text-center max-w-2xl mx-auto mb-14 ${className}`}>
+      <span className={`text-xs font-bold uppercase tracking-widest ${eyebrowClass}`}>{eyebrow}</span>
+      <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-2 tracking-tight font-heading">{title}</h2>
     </Reveal>
   )
 }
 
-/* ─── Hero case-sheet illustration ─────────────────────────────────────── */
-function CaseSheet() {
+/* ─── Hero product illustration: the analysis console ───────────────────── */
+function ConsoleMock() {
   const reduced = useReducedMotionPref()
   const bars = [
-    { label: 'MRI classifier', value: 87 },
-    { label: 'Cognitive battery', value: 72 },
-    { label: 'Speech acoustics', value: 64 },
-    { label: 'Risk profile', value: 41 },
+    { label: 'MRI Classifier', value: 87, color: '#6366F1' },
+    { label: 'Cognitive Battery', value: 72, color: '#10B981' },
+    { label: 'Speech Acoustics', value: 64, color: '#38BDF8' },
+    { label: 'Risk Factors', value: 41, color: '#F59E0B' },
   ]
 
+  /* Pointer-driven tilt: ±4° toward the cursor, spring-damped. */
+  const tiltX = useMotionValue(0)
+  const tiltY = useMotionValue(0)
+  const rotateX = useSpring(useTransform(tiltY, [-0.5, 0.5], [4, -4]), { stiffness: 180, damping: 22 })
+  const rotateY = useSpring(useTransform(tiltX, [-0.5, 0.5], [-5, 5]), { stiffness: 180, damping: 22 })
+  const handleTilt = (e) => {
+    if (reduced) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    tiltX.set((e.clientX - rect.left) / rect.width - 0.5)
+    tiltY.set((e.clientY - rect.top) / rect.height - 0.5)
+  }
+  const resetTilt = () => { tiltX.set(0); tiltY.set(0) }
+
   return (
-    <Enter delay={0.3} y={24} className="w-full">
-      <AstryxCard padding={5} elevation="low" className="relative border border-border bg-card surface-luminous hairline-highlight">
-        <VStack gap={5}>
-          <HStack gap={3} vAlign="center" justify="between">
-            <VStack gap={0.5}>
-              <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-subtle">
-                De-identified case · Fig. 01
-              </Text>
-              <Text type="supporting" color="primary" className="font-editorial text-lg">
-                Multimodal evidence summary
-              </Text>
-            </VStack>
-            <AstryxBadge variant="neutral" label="SAMPLE" />
-          </HStack>
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 32, rotateX: 8 }}
+      animate={{ opacity: 1, y: 0, rotateX: 0 }}
+      transition={{ duration: 0.7, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+      className="relative max-w-3xl mx-auto mt-16"
+      style={{ perspective: 1000 }}
+    >
+      <motion.div
+        onMouseMove={handleTilt}
+        onMouseLeave={resetTilt}
+        style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
+        className="relative rounded-2xl border border-border-strong bg-card shadow-md overflow-hidden text-left"
+      >
+        {/* window chrome */}
+        <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border bg-surface-secondary/70">
+          <span className="w-2.5 h-2.5 rounded-full bg-rose-400/80" />
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
+          <span className="ml-3 text-[11px] font-mono font-semibold text-muted">NeuroSense AI · Multi-Modal Assessment</span>
+          <span className="ml-auto inline-flex items-center gap-1.5 text-[10px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
+            SAMPLE
+          </span>
+        </div>
 
-          <Divider />
+        <div className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-5 p-5">
+          {/* MRI tile with scanning sweep */}
+          <div className="relative rounded-xl overflow-hidden border border-border bg-slate-950 aspect-square max-h-[190px]">
+            {/* neon brain render (same asset as the login hero) */}
+            <img
+              src="/images/clinical_mri_axial.jpg"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="absolute inset-0 m-auto h-[84%] w-auto object-contain opacity-95"
+            />
+            {/* scan sweep */}
+            {!reduced && (
+              <motion.div
+                className="absolute left-0 right-0 h-8 bg-gradient-to-b from-transparent via-sky-400/20 to-transparent"
+                animate={{ top: ['-15%', '100%'] }}
+                transition={{ duration: 3.0, repeat: Infinity, ease: 'linear', repeatDelay: 1.5 }}
+                aria-hidden="true"
+              />
+            )}
+            <div className="absolute top-2 left-2 text-[9px] font-mono font-bold text-sky-300/90">MRI · T1w</div>
+            <div className="absolute bottom-2 left-2 text-[9px] font-mono font-bold text-slate-300/90">Hippocampal ROI</div>
+          </div>
 
-          <Grid columns={{ minWidth: 280, max: 2 }} gap={5} align="center">
-            <VStack className="relative overflow-hidden border border-border bg-canvas" gap={0}>
-              <AspectRatio ratio={1} fit="contain">
-                <motion.img
-                  src="/images/clinical_mri_axial.jpg"
-                  alt="Axial brain MRI slice used in the illustrative case sheet"
-                  draggable={false}
-                  className="h-full w-full object-contain"
-                  initial={reduced ? false : { scale: 1 }}
-                  animate={reduced ? undefined : { scale: [1, 1.035, 1] }}
-                  transition={{ duration: 12, repeat: Infinity, ease: 'easeInOut' }}
-                />
-              </AspectRatio>
-              <Text type="label" className="absolute left-3 top-3 font-mono text-subtle">MRI · T1w</Text>
-              <Text type="label" className="absolute bottom-3 left-3 font-mono text-subtle">Hippocampal ROI</Text>
-            </VStack>
+          {/* modality bars */}
+          <div className="flex flex-col justify-center gap-3.5 min-w-0">
+            {bars.map((b, i) => (
+              <div key={b.label}>
+                <div className="flex items-center justify-between text-[11px] font-semibold mb-1">
+                  <span className="text-muted">{b.label}</span>
+                  <motion.span
+                    className="font-mono font-bold text-foreground"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 1 + i * 0.25 }}
+                  >
+                    <CountUp value={b.value} suffix="%" duration={1.2} />
+                  </motion.span>
+                </div>
+                <div className="h-1.5 rounded-full bg-surface-secondary overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ background: `linear-gradient(90deg, ${b.color}88, ${b.color})` }}
+                    initial={reduced ? false : { width: '0%' }}
+                    animate={{ width: `${b.value}%` }}
+                    transition={{ duration: reduced ? 0 : 1.1, delay: reduced ? 0 : 0.9 + i * 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                </div>
+              </div>
+            ))}
 
-            <VStack gap={4}>
-              {bars.map((bar, i) => (
-                <VStack key={bar.label} gap={1.5}>
-                  <HStack justify="between" vAlign="center">
-                    <Text type="supporting" color="secondary">{bar.label}</Text>
-                    <Text type="code" weight="semibold" color="primary">
-                      <CountUp value={bar.value} suffix="%" duration={1.1} />
-                    </Text>
-                  </HStack>
-                  <VStack className="h-1 overflow-hidden rounded-full bg-border" gap={0}>
-                    <MotionVStack
-                      className="h-full rounded-full bg-accent"
-                      gap={0}
-                      initial={reduced ? false : { width: '0%' }}
-                      animate={{ width: `${bar.value}%` }}
-                      transition={{ duration: reduced ? 0 : 1, delay: reduced ? 0 : 0.5 + i * 0.12, ease: EASE }}
-                    />
-                  </VStack>
-                </VStack>
-              ))}
+            {/* fused verdict chip */}
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1.2, duration: 0.25 }}
+              className="mt-1 flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2.5"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Brain size={15} className="text-primary shrink-0" />
+                <span className="text-[11px] font-bold text-foreground truncate">Fused Assessment · for clinician review</span>
+              </div>
+              <span className="text-[10px] font-mono font-bold text-primary shrink-0">FN 0.31</span>
+            </motion.div>
+          </div>
+        </div>
+      </motion.div>
 
-              <HStack
-                gap={3}
-                vAlign="center"
-                justify="between"
-                className="mt-1 border border-border bg-surface p-3"
-              >
-                <HStack gap={2} vAlign="center">
-                  <Brain size={16} className="shrink-0 text-accent" aria-hidden="true" />
-                  <Text type="supporting" weight="semibold" color="primary">Clinician review required</Text>
-                </HStack>
-                <Text type="code" className="text-accent">FN 0.31</Text>
-              </HStack>
-            </VStack>
-          </Grid>
-
-          <Text type="supporting" color="secondary">
-            Illustrative interface. Scores shown are placeholders, not clinical outputs.
-          </Text>
-        </VStack>
-      </AstryxCard>
-    </Enter>
+      <p className="text-center text-[10px] text-subtle mt-3">Product illustration — scores shown are placeholders, not real outputs.</p>
+    </motion.div>
   )
 }
 
-/* ─── Content data ─────────────────────────────────────────────────────── */
-const PILLARS = [
-  {
-    number: '01',
-    icon: UserRound,
-    title: 'Human judgment stays central',
-    desc: 'The workspace assembles evidence for review. No synthesized inference is presented without an attending clinician in the loop.',
-  },
-  {
-    number: '02',
-    icon: ScanEye,
-    title: 'Anatomical context, not a black box',
-    desc: 'Grad-CAM overlays show which regions influenced the classifier, giving radiologists spatial context for every MRI reading.',
-  },
-  {
-    number: '03',
-    icon: Brain,
-    title: 'Complementary evidence streams',
-    desc: 'MRI, cognition, speech biomarkers, and clinical risk are weighted deterministically, then surfaced side by side for evaluation.',
-  },
-]
-
+/* ─── Feature data ───────────────────────────────────────────────────────── */
 const FEATURES = [
-  { icon: Stethoscope, title: 'Dual-Lens Reporting', desc: 'Move between plain-language family summaries and technical clinician telemetry without recalculating the assessment.' },
-  { icon: Brain, title: 'MRI Neuroimaging', desc: 'Structural classification across CN, MCI, and AD with interactive cortical saliency overlays.' },
-  { icon: ClipboardList, title: 'Cognitive Battery', desc: 'A structured multi-domain screening battery with granular domain breakdowns and MMSE mapping.' },
-  { icon: Mic, title: 'Speech & Acoustics', desc: 'Acoustic and linguistic markers — pausometry, lexical richness, jitter, and shimmer — captured from the same visit.' },
-  { icon: Activity, title: 'Risk Profiling', desc: 'Vascular, genetic, metabolic, and lifestyle factors organized into a single reviewable hazard index.' },
-  { icon: ScanEye, title: 'Explainable Output', desc: 'Region-level attributions, agreement indexes, and uncertainty estimates attached to every fused assessment.' },
+  { icon: Stethoscope, title: 'Dual-Lens Reporting', desc: 'Instantly toggle between empathetic Patient & Family summaries and precision Clinician diagnostic telemetry with printable visit checklists.', tile: 'from-blue-500 to-indigo-600', glow: 'group-hover:shadow-blue-500/25' },
+  { icon: Brain, title: 'MRI Deep Neuroimaging', desc: 'ResNet classifier (CN / MCI / AD) over MRI slices with interactive Grad-CAM cortical activation overlays.', tile: 'from-indigo-500 to-indigo-700', glow: 'group-hover:shadow-indigo-500/25' },
+  { icon: ClipboardList, title: 'Cognitive Screening Battery', desc: '15-question multi-domain assessment evaluating temporal orientation, memory recall, and executive calculation.', tile: 'from-emerald-500 to-teal-600', glow: 'group-hover:shadow-emerald-500/25' },
+  { icon: Mic, title: 'Speech & Acoustic Biomarkers', desc: 'Multi-lingual audio recording with pause frequency, lexical density, and vocal jitter/shimmer extraction.', tile: 'from-sky-500 to-cyan-600', glow: 'group-hover:shadow-sky-500/25' },
+  { icon: Activity, title: 'Clinical Risk Profiling', desc: 'Multivariate lifestyle, genetic, and cardiovascular risk factor evaluation correlated across demographic baselines.', tile: 'from-amber-500 to-orange-600', glow: 'group-hover:shadow-amber-500/25' },
+  { icon: ScanEye, title: 'Explainable AI (XAI)', desc: 'Clear anatomical region guidance for the hippocampus, ventricles, and temporoparietal cortex behind model decisions.', tile: 'from-purple-500 to-fuchsia-600', glow: 'group-hover:shadow-purple-500/25' },
 ]
 
 const WORKFLOW = [
-  { icon: UserPlus, step: '01', title: 'Patient Registration', desc: 'Record demographics and assign a clinical identifier.' },
-  { icon: ClipboardList, step: '02', title: 'Clinical Intake', desc: 'Collect cognitive responses, speech audio, and MRI data.' },
-  { icon: Cpu, step: '03', title: 'Evidence Fusion', desc: 'Deterministic weighting combines the available modalities.' },
-  { icon: FileCheck, step: '04', title: 'Decision Support', desc: 'Review attributions and export a structured dossier.' },
-]
-
-const ADMIN_WORKFLOW = [
-  { icon: UserCog, step: '01', title: 'Clinician Onboarding', desc: 'Verify credentials and provision role-scoped access.' },
-  { icon: Users, step: '02', title: 'Roster Governance', desc: 'Oversee patient registries and clinician assignments.' },
-  { icon: ScrollText, step: '03', title: 'Audit Review', desc: 'Inspect access logs and clinical export trails.' },
-  { icon: Shield, step: '04', title: 'System Health', desc: 'Track inference availability, latency, and storage.' },
+  { icon: UserPlus, step: '01', title: 'Patient Registration', desc: 'Enter demographic data and assign clinical IDs.' },
+  { icon: ClipboardList, step: '02', title: 'Clinical Intake', desc: 'Gather cognitive tests, speech audio, and DICOM MRI.' },
+  { icon: Cpu, step: '03', title: 'AI Fusion Engine', desc: 'Deep learning models process multi-modal signals.' },
+  { icon: FileCheck, step: '04', title: 'Decision Support', desc: 'Review AI output, Grad-CAM overlays, and PDF report.' },
 ]
 
 const AUDIENCE = [
-  { icon: Stethoscope, title: 'Neurologists', desc: 'Cross-check subtle cognitive change.' },
-  { icon: ScanLine, title: 'Radiologists', desc: 'Review MRI slices with attribution context.' },
-  { icon: FlaskConical, title: 'Researchers', desc: 'Study longitudinal, multimodal trends.' },
-  { icon: Building2, title: 'Hospital Admins', desc: 'Govern access and compliance posture.' },
-  { icon: Cpu, title: 'Clinical AI Teams', desc: 'Evaluate uncertainty and model behavior.' },
+  { icon: Stethoscope, title: 'Neurologists', desc: 'Cross-verify subtle cognitive decline.' },
+  { icon: ScanLine, title: 'Radiologists', desc: 'Accelerate MRI slice review workflows.' },
+  { icon: FlaskConical, title: 'Researchers', desc: 'Analyze multimodal longitudinal trends.' },
+  { icon: Building2, title: 'Hospital Admins', desc: 'Manage role permissions & compliance.' },
+  { icon: Cpu, title: 'Clinical AI Teams', desc: 'Validate model certainty and metrics.' },
 ]
 
 const SECURITY = [
-  { icon: KeyRound, title: 'Signed sessions', desc: 'HTTP-only, SameSite cookies with HMAC signing.' },
-  { icon: DatabaseZap, title: 'Encrypted records', desc: 'Patient identifiers encrypted at rest.' },
-  { icon: UserCog, title: 'Role-based access', desc: 'Distinct clinician and administrator scopes.' },
-  { icon: ScrollText, title: 'Immutable audits', desc: 'Structured trails for access and exports.' },
+  { icon: KeyRound, title: 'Secure Authentication', desc: 'Role-based access tokens & encrypted sessions.' },
+  { icon: DatabaseZap, title: 'Encrypted Storage', desc: 'AES-256 encryption at rest and TLS 1.3 in transit.' },
+  { icon: UserCog, title: 'Role-Based Access', desc: 'Doctor & System Administrator permissions.' },
+  { icon: ScrollText, title: 'Audit Logging', desc: 'Complete access trail for institutional compliance.' },
 ]
 
 const STATS = [
-  { value: 3, suffix: '', label: 'MRI classes', sub: 'CN · MCI · AD' },
-  { value: 4, suffix: '', label: 'Evidence streams', sub: 'MRI · cognition · speech · risk' },
-  { value: 15, suffix: '', label: 'Cognitive items', sub: 'Structured screening battery' },
-  { value: 11, suffix: '', label: 'Clinical domains', sub: 'Covered risk factors' },
-  { value: 100, suffix: '%', label: 'Human review', sub: 'Clinicians decide' },
+  { value: 3, suffix: '', label: 'MRI Classes', sub: 'CN · MCI · AD outputs' },
+  { value: 4, suffix: '', label: 'Evidence Streams', sub: 'MRI · cognition · speech · risk' },
+  { value: 15, suffix: '', label: 'Cognitive Questions', sub: 'Structured screening battery' },
+  { value: 11, suffix: '', label: 'Clinical Domains', desc: 'Covered risk factors', sub: 'Demographics to lifestyle' },
+  { value: 100, suffix: '%', label: 'Human Review', sub: 'AI assists, clinicians decide' },
 ]
 
 const NAV_LINKS = [
-  { href: '#overview', label: 'Overview' },
-  { href: '#fusion-architecture', label: 'Framework' },
-  { href: '#features', label: 'Capabilities' },
-  { href: '#workflow', label: 'Workflow' },
-  { href: '#security', label: 'Security' },
+  { href: '#overview', label: 'Platform Overview' },
+  { href: '#features', label: 'Core Features' },
+  { href: '#workflow', label: 'Clinical Workflow' },
+  { href: '#who-uses-it', label: 'Who Uses It' },
+  { href: '#security', label: 'Security & Compliance' },
 ]
 
-const FUSION_ROWS = [
-  {
-    stream: 'MRI Neuroimaging',
-    mod: 'T1w Structural Slice / NIfTI Volume (CN · MCI · AD)',
-    role: 'Primary structural biomarker & Grad-CAM saliency',
-    weight: '40%',
-  },
-  {
-    stream: 'Cognitive Screening',
-    mod: '15-Question Structured Battery (11 Clinical Domains)',
-    role: 'Direct functional memory & executive baseline',
-    weight: '25%',
-  },
-  {
-    stream: 'Clinical Notes & Speech',
-    mod: 'Intake Notes NLP + Acoustic Biomarkers (Displayed separately)',
-    role: 'Linguistic & prosodic context weighting',
-    weight: '20%',
-  },
-  {
-    stream: 'Clinical Risk Profile',
-    mod: '18 Vascular, Lifestyle, Family & Medication Factors',
-    role: 'Longitudinal susceptibility adjustment',
-    weight: '15%',
-  },
-]
-
-const FUSION_COLUMNS = [
-  {
-    key: 'stream',
-    header: 'Evidence stream',
-    renderCell: (row) => <Text weight="semibold" color="primary">{row.stream}</Text>,
-  },
-  { key: 'mod', header: 'Inputs & indicators' },
-  { key: 'role', header: 'Role in rule-based fusion' },
-  {
-    key: 'weight',
-    header: 'Weight',
-    align: 'end',
-    renderCell: (row) => <AstryxBadge variant="neutral" label={row.weight} />,
-  },
-]
-
-/* ─── Page ─────────────────────────────────────────────────────────────── */
 export default function LandingPage() {
   const navigate = useNavigate()
-  const { user, isAdmin } = useAuth()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [workflowTab, setWorkflowTab] = useState('clinician')
 
-  const workspacePath = isAdmin ? '/admin/dashboard' : '/dashboard'
-  const primaryCtaPath = user ? workspacePath : '/login'
-  const primaryCtaLabel = user
-    ? (isAdmin ? 'Open Admin Console' : 'Open Workspace')
-    : 'Clinician Sign In'
-  const secondaryLabel = user
-    ? (isAdmin ? 'Admin Panel' : 'New Assessment')
-    : 'Create Account'
-  const secondaryPath = user
-    ? (isAdmin ? '/admin/panel' : '/analysis')
-    : '/login?mode=register'
+  const { scrollYProgress } = useScroll()
+  const progressBar = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8)
@@ -331,452 +223,345 @@ export default function LandingPage() {
   }, [])
 
   return (
-    <VStack className="min-h-screen overflow-x-hidden bg-background font-sans text-foreground" gap={0}>
-      {/* ── Header ─────────────────────────────────────────────────────── */}
-      <VStack
-        as="header"
-        gap={0}
-        className={`sticky top-0 z-50 border-b transition-colors duration-200 ${
-          scrolled ? 'border-border bg-background' : 'border-transparent bg-background'
-        }`}
-      >
-        <HStack className="mx-auto h-16 w-full max-w-7xl px-6" gap={4} justify="between" vAlign="center">
-          <HStack
-            as="button"
-            type="button"
-            gap={3}
-            vAlign="center"
-            className="cursor-pointer text-left"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          >
-            <VStack className="h-9 w-9 items-center justify-center border border-border bg-surface" gap={0}>
-              <Brain size={18} className="text-accent" aria-hidden="true" />
-            </VStack>
-            <VStack gap={0}>
-              <Text className="font-editorial text-xl leading-tight tracking-tight text-foreground">NeuroSense AI</Text>
-              <Text type="label" className="font-mono uppercase tracking-widest text-accent">
-                Clinical decision support
-              </Text>
-            </VStack>
-          </HStack>
+    <div className="min-h-screen text-foreground font-sans bg-background scroll-smooth overflow-x-hidden">
+      {/* ── Scroll progress hairline ─────────────────────────────────────── */}
+      <motion.div
+        className="fixed top-0 left-0 right-0 h-0.5 origin-left bg-primary z-[60]"
+        style={{ scaleX: progressBar }}
+        aria-hidden="true"
+      />
 
-          <HStack as="nav" gap={6} vAlign="center" className="hidden lg:flex" aria-label="Primary navigation">
-            {NAV_LINKS.map((link) => (
-              <AstryxLink
-                key={link.href}
-                href={link.href}
-                type="label"
-                color="secondary"
-                className="transition-colors duration-200 hover:text-foreground"
-              >
-                {link.label}
-              </AstryxLink>
+      {/* ── Sticky Top Header ────────────────────────────────────────────── */}
+      <header className={`sticky top-0 z-50 backdrop-blur-xl transition-all duration-200 border-b ${
+        scrolled ? 'bg-surface/90 border-border shadow-xs' : 'bg-surface/60 border-transparent'
+      }`}>
+        <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+            <div className="w-10 h-10 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shadow-xs">
+              <Brain className="w-6 h-6" />
+            </div>
+            <div>
+              <span className="text-xl font-bold tracking-tight text-foreground">NeuroSense AI</span>
+              <span className="block text-[10px] uppercase tracking-widest text-primary font-mono font-semibold">
+                Clinical Decision Support
+              </span>
+            </div>
+          </div>
+
+          <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-muted">
+            {NAV_LINKS.map(link => (
+              <a key={link.href} href={link.href} className="hover:text-foreground transition-colors">{link.label}</a>
             ))}
-          </HStack>
+          </nav>
 
-          <HStack gap={2} vAlign="center">
+          <div className="flex items-center gap-3">
             <ThemeToggle />
-            <Magnetic>
-              <AstryxButton
-                variant="primary"
-                size="sm"
-                label={primaryCtaLabel}
-                icon={<LogIn size={15} />}
-                onClick={() => navigate(primaryCtaPath)}
-                className="hidden sm:inline-flex"
-              />
-            </Magnetic>
-            <AstryxButton
-              variant="ghost"
-              size="sm"
-              isIconOnly
-              label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              icon={mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
-              onClick={() => setMobileNavOpen((open) => !open)}
-              className="lg:hidden"
-            />
-          </HStack>
-        </HStack>
+            <Button variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="hidden sm:inline-flex text-xs px-5 btn-sheen">
+              Login Portal
+            </Button>
+            <button
+              className="md:hidden p-2 rounded-lg border border-border bg-surface-secondary text-muted hover:text-foreground transition-colors"
+              onClick={() => setMobileNavOpen(o => !o)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileNavOpen}
+            >
+              {mobileNavOpen ? <X size={18} /> : <Menu size={18} />}
+            </button>
+          </div>
+        </div>
 
-        <MotionVStack
-          as="nav"
-          aria-label="Mobile navigation"
-          gap={0}
+        {/* Mobile nav dropdown */}
+        <motion.nav
           initial={false}
           animate={mobileNavOpen ? { opacity: 1, height: 'auto' } : { opacity: 0, height: 0 }}
-          transition={{ duration: 0.22, ease: EASE }}
-          className="overflow-hidden border-t border-border bg-background lg:hidden"
+          transition={{ duration: 0.22, ease: 'easeOut' }}
+          className="md:hidden overflow-hidden border-t border-border bg-surface/95 backdrop-blur-xl"
         >
-          <VStack className="mx-auto w-full max-w-7xl px-6 py-5" gap={1}>
-            {NAV_LINKS.map((link) => (
-              <AstryxLink
+          <div className="px-6 py-4 space-y-1">
+            {NAV_LINKS.map(link => (
+              <a
                 key={link.href}
                 href={link.href}
-                type="body"
-                color="secondary"
-                className="py-2"
                 onClick={() => setMobileNavOpen(false)}
+                className="block px-3 py-2.5 rounded-lg text-sm font-medium text-muted hover:text-foreground hover:bg-surface-hover transition-colors"
               >
                 {link.label}
-              </AstryxLink>
+              </a>
             ))}
-            <VStack className="pt-3" gap={2}>
-              <AstryxButton
-                variant="primary"
-                size="md"
-                width="100%"
-                label={primaryCtaLabel}
-                icon={<LogIn size={16} />}
-                onClick={() => { setMobileNavOpen(false); navigate(primaryCtaPath) }}
-              />
-              <AstryxButton
-                variant="secondary"
-                size="md"
-                width="100%"
-                label={secondaryLabel}
-                onClick={() => { setMobileNavOpen(false); navigate(secondaryPath) }}
-              />
-            </VStack>
-          </VStack>
-        </MotionVStack>
-      </VStack>
+            <Button variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="w-full mt-2">
+              Login Portal
+            </Button>
+          </div>
+        </motion.nav>
+      </header>
 
-      {/* ── Hero ───────────────────────────────────────────────────────── */}
-      <VStack as="section" gap={0} className="relative overflow-hidden border-b border-border bg-background">
-        <Grid
-          columns={{ minWidth: 860, max: 2 }}
-          gap={10}
-          align="center"
-          className="mx-auto w-full max-w-7xl px-6 py-20 lg:py-28"
-        >
-          <VStack gap={0}>
-            <Enter delay={0.05}>
-              <HStack gap={3} vAlign="center">
-                <AstryxBadge variant="neutral" icon={<ShieldCheck size={13} />} label="Investigational · Research use" />
-                <Text type="label" className="font-mono uppercase tracking-widest text-subtle">Est. clinical research workspace</Text>
-              </HStack>
-            </Enter>
+      {/* ── SECTION 1: HERO ──────────────────────────────────────────────── */}
+      <section className="relative pt-24 pb-28 overflow-hidden">
+        <div className="absolute inset-0 grid-pattern opacity-70 pointer-events-none" aria-hidden="true" />
 
-            <Enter delay={0.12} className="mt-7">
-              <Heading
-                level={1}
-                className="font-editorial text-fluid-hero tracking-tight text-foreground"
-              >
-                NeuroSense AI
-              </Heading>
-            </Enter>
+        <div className="max-w-7xl mx-auto px-6 relative z-10 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-semibold uppercase tracking-wider mb-6"
+          >
+            <ShieldCheck size={14} className="text-primary" /> Clinical Decision Support Platform
+          </motion.div>
 
-            <Enter delay={0.18} className="mt-2">
-              <Heading
-                level={2}
-                className="font-editorial text-fluid-display italic text-accent"
-              >
-                A clearer view of cognitive change.
-              </Heading>
-            </Enter>
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="text-fluid-hero font-extrabold tracking-tight text-foreground max-w-5xl mx-auto"
+          >
+            NeuroSense AI <br />
+            <span className="text-primary">
+              Clinical Decision Support System
+            </span>
+          </motion.h1>
 
-            <Enter delay={0.24} className="mt-6">
-              <Text type="large" color="secondary" className="max-w-xl leading-relaxed">
-                One considered workspace for MRI evidence, speech and language markers, cognitive screening,
-                and clinical risk — assembled for the clinician who makes the final call.
-              </Text>
-            </Enter>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="mt-6 text-base sm:text-lg text-muted max-w-3xl mx-auto leading-relaxed"
+          >
+            Empowering neurologists with unified deep-learning analysis across MRI neuroimaging,
+            cognitive questionnaires, acoustic speech summaries, clinical risk scoring, and
+            Grad-CAM visual explanations — with a clinician always in the loop.
+          </motion.p>
 
-            <Enter delay={0.3} className="mt-9">
-              <HStack gap={3} wrap="wrap">
-                <Magnetic>
-                  <AstryxButton
-                    size="lg"
-                    variant="primary"
-                    label={primaryCtaLabel}
-                    icon={<LogIn size={16} />}
-                    onClick={() => navigate(primaryCtaPath)}
-                  />
-                </Magnetic>
-                <AstryxButton
-                  size="lg"
-                  variant="secondary"
-                  label="Read the framework"
-                  endContent={<ArrowRight size={15} />}
-                  onClick={() => document.getElementById('fusion-architecture')?.scrollIntoView({ behavior: 'smooth' })}
-                />
-              </HStack>
-            </Enter>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.3 }}
+            className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
+          >
+            <Magnetic className="w-full sm:w-auto">
+              <Button size="lg" variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="w-full sm:w-auto text-sm px-8 btn-sheen shadow-lg shadow-primary/25">
+                Login to Workspace
+              </Button>
+            </Magnetic>
+            <Magnetic className="w-full sm:w-auto" strength={0.14}>
+              <Button size="lg" variant="secondary" icon={ArrowRight} onClick={() => document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' })} className="w-full sm:w-auto text-sm px-8">
+                Explore Features
+              </Button>
+            </Magnetic>
+          </motion.div>
 
-            <Enter delay={0.36} className="mt-10">
-              <HStack gap={4} vAlign="center">
-                <VStack className="h-8 w-px bg-border" gap={0} />
-                <Text type="supporting" color="secondary" className="max-w-sm">
-                  Decision support only. Outputs are experimental screening indicators, not a diagnosis.
-                </Text>
-              </HStack>
-            </Enter>
-          </VStack>
+          <ConsoleMock />
+        </div>
+      </section>
 
-          <CaseSheet />
-        </Grid>
-      </VStack>
+      {/* ── SECTION 2: PLATFORM OVERVIEW ─────────────────────────────────── */}
+      <section id="overview" className="py-24 relative border-t border-border bg-surface/40">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <Reveal>
+              <span className="text-xs font-bold uppercase tracking-widest text-primary dark:text-indigo-300">Platform Vision &amp; Mission</span>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mt-2 mb-6 tracking-tight">Why Early Alzheimer's Detection Matters</h2>
+              <p className="text-muted text-sm leading-relaxed mb-4">
+                Alzheimer's pathology develops decades before clinical symptoms appear. Traditional diagnosis relies heavily on late-stage cognitive decline observations. NeuroSense AI combines MRI classifier outputs, questionnaire scores, speech summaries, and risk-factor scores into a decision-support summary that a clinician must confirm. No test accuracy is claimed: the MRI checkpoint has no held-out test evaluation.
+              </p>
+              <div className="space-y-3 mt-6">
+                {[
+                  { title: 'Human-in-the-Loop AI', desc: 'Designed to assist and amplify physician judgment, not replace clinical diagnosis.' },
+                  { title: 'Grad-CAM Visual Explanations', desc: 'MRI attention overlays showing which image regions most influenced the classifier output. Not proof of clinical relevance.' },
+                  { title: 'Multimodal Fusion Engine', desc: 'Combines MRI, cognitive, and risk evidence with rule-based weights. Speech summaries are displayed separately and do not change fusion.' },
+                ].map((item, idx) => (
+                  <Reveal key={idx} delay={0.08 * idx}>
+                    <div className="flex items-start gap-3 p-4 rounded-xl bg-card border border-border shadow-2xs hover:border-primary/40 hover:shadow-sm transition-all duration-200">
+                      <CheckCircle2 size={18} className="text-emerald-500 shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="text-xs font-bold text-foreground">{item.title}</h4>
+                        <p className="text-[12px] text-muted mt-0.5">{item.desc}</p>
+                      </div>
+                    </div>
+                  </Reveal>
+                ))}
+              </div>
+            </Reveal>
 
-      {/* ── Overview ───────────────────────────────────────────────────── */}
-      <VStack as="section" id="overview" gap={0} className="border-b border-border bg-canvas/60 py-24">
-        <VStack className="mx-auto w-full max-w-7xl px-6" gap={12}>
-          <SectionIntro
-            eyebrow="Clinical rationale"
-            title="Built around the way clinicians actually review evidence"
-            description="Early change is rarely visible in one signal. NeuroSense AI keeps each modality legible, attributed, and subordinate to clinical judgment."
-          />
+            <Reveal delay={0.15}>
+              <GlassCard className="p-6 relative overflow-hidden" glow>
+                <div className="text-xs font-mono text-primary dark:text-indigo-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <Brain size={16} /> Multimodal Fusion Architecture
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="p-3 bg-background rounded-lg border border-border">
+                    <span className="text-indigo-600 dark:text-indigo-400 font-bold block">MRI Classification</span>
+                    <span className="text-muted text-[11px]">CN · MCI · AD classifier output</span>
+                  </div>
+                  <div className="p-3 bg-background rounded-lg border border-border">
+                    <span className="text-sky-600 dark:text-sky-400 font-bold block">Speech Acoustics</span>
+                    <span className="text-muted text-[11px]">Pause Frequency &amp; Pitch</span>
+                  </div>
+                  <div className="p-3 bg-background rounded-lg border border-border">
+                    <span className="text-emerald-600 dark:text-emerald-400 font-bold block">Cognitive Battery</span>
+                    <span className="text-muted text-[11px]">Composite sub-scores</span>
+                  </div>
+                  <div className="p-3 bg-background rounded-lg border border-border">
+                    <span className="text-amber-600 dark:text-amber-400 font-bold block">Clinical Risk Factors</span>
+                    <span className="text-muted text-[11px]">Vascular &amp; Family Load</span>
+                  </div>
+                </div>
+                <div className="mt-4 p-4 rounded-xl bg-primary-soft border border-primary/30 text-center">
+                  <span className="text-xs font-bold text-foreground uppercase tracking-wider">NeuroSense AI Fusion Matrix</span>
+                  <p className="text-[11px] text-muted mt-1">Rule-based weighted fusion combines modality outputs; reported scores are uncalibrated</p>
+                </div>
+              </GlassCard>
+            </Reveal>
+          </div>
+        </div>
+      </section>
 
-          <Grid columns={{ minWidth: 320, max: 3 }} gap={8}>
-            {PILLARS.map((pillar, i) => (
-              <Reveal key={pillar.number} delay={i * 0.08} gap={4}>
-                <VStack className="border-t border-border pt-6" gap={4}>
-                  <HStack justify="between" vAlign="start">
-                    <VStack className="h-10 w-10 items-center justify-center border border-border bg-surface" gap={0}>
-                      <pillar.icon size={19} className="text-accent" aria-hidden="true" />
-                    </VStack>
-                    <Text type="code" className="text-subtle">{pillar.number}</Text>
-                  </HStack>
-                  <Heading level={3} className="font-editorial text-xl leading-snug text-foreground">
-                    {pillar.title}
-                  </Heading>
-                  <Text type="body" color="secondary" className="leading-relaxed">{pillar.desc}</Text>
-                </VStack>
-              </Reveal>
-            ))}
-          </Grid>
-        </VStack>
-      </VStack>
+      {/* ── SECTION 3: CORE FEATURES ─────────────────────────────────────── */}
+      <section id="features" className="py-24 relative border-t border-border">
+        <div className="max-w-7xl mx-auto px-6">
+          <SectionHeading eyebrow="Comprehensive Modality Support" title="Core Diagnostic Capabilities" />
 
-      {/* ── Fusion framework ───────────────────────────────────────────── */}
-      <VStack as="section" id="fusion-architecture" gap={0} className="border-b border-border bg-background py-24">
-        <VStack className="mx-auto w-full max-w-7xl px-6" gap={8}>
-          <SectionIntro
-            eyebrow="Technical framework"
-            title="Multimodal fusion, with the reasoning left visible"
-            description="A deterministic, rule-based weighting model combines distinct evidence streams into a structured score that can be inspected line by line."
-          />
-
-          <Reveal>
-            <AstryxBanner
-              status="warning"
-              title="Investigational screening support"
-              description="Reported scores are uncalibrated and intended solely for investigational screening alongside comprehensive clinical evaluation."
-            />
-          </Reveal>
-
-          <Reveal delay={0.08}>
-            <AstryxCard padding={0} elevation="none" className="overflow-hidden border border-border">
-              <AstryxTable
-                data={FUSION_ROWS}
-                columns={FUSION_COLUMNS}
-                idKey="stream"
-                hasHover
-                dividers="rows"
-                density="balanced"
-              />
-            </AstryxCard>
-          </Reveal>
-        </VStack>
-      </VStack>
-
-      {/* ── Capabilities ───────────────────────────────────────────────── */}
-      <VStack as="section" id="features" gap={0} className="border-b border-border bg-canvas/40 py-24">
-        <VStack className="mx-auto w-full max-w-7xl px-6" gap={10}>
-          <SectionIntro
-            eyebrow="Screening modalities"
-            title="A complete evidence dossier, not a single score"
-            description="Six purpose-built capabilities gather complementary signals into one reviewable clinical narrative."
-          />
-
-          <Grid columns={{ minWidth: 340, max: 2 }} gap={0} columnGap={10}>
-            {FEATURES.map((feature, i) => (
-              <Reveal key={feature.title} delay={(i % 2) * 0.07} gap={0}>
-                <MotionHStack
-                  gap={5}
-                  vAlign="start"
-                  className="group border-t border-border py-6 transition-colors duration-200 hover:border-accent"
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {FEATURES.map((f, i) => (
+              <Reveal key={f.title} delay={0.06 * (i % 3)}>
+                <GlassCard
+                  variant="interactive"
+                  className="p-6 h-full group hover:shadow-md transition-all duration-300 hover:-translate-y-1"
                 >
-                  <Text type="code" className="w-8 shrink-0 text-subtle">0{i + 1}</Text>
-                  <VStack className="h-10 w-10 shrink-0 items-center justify-center border border-border bg-surface" gap={0}>
-                    <feature.icon size={19} className="text-accent" aria-hidden="true" />
-                  </VStack>
-                  <VStack gap={2}>
-                    <Heading level={3} className="font-editorial text-xl leading-snug text-foreground transition-colors group-hover:text-accent">
-                      {feature.title}
-                    </Heading>
-                    <Text type="body" color="secondary" className="leading-relaxed">{feature.desc}</Text>
-                  </VStack>
-                </MotionHStack>
+                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center mb-4">
+                    <f.icon size={21} aria-hidden="true" />
+                  </div>
+                  <h3 className="text-base font-bold text-foreground mb-1.5 group-hover:text-primary transition-colors">{f.title}</h3>
+                  <p className="text-xs text-muted leading-relaxed">{f.desc}</p>
+                </GlassCard>
               </Reveal>
             ))}
-          </Grid>
-        </VStack>
-      </VStack>
+          </div>
+        </div>
+      </section>
 
-      {/* ── Workflow ───────────────────────────────────────────────────── */}
-      <VStack as="section" id="workflow" gap={0} className="border-b border-border bg-background py-24">
-        <VStack className="mx-auto w-full max-w-7xl px-6" gap={10}>
-          <SectionIntro
-            eyebrow="Role-based flow"
-            title="One visit, from intake to reviewed dossier"
-            description="Switch perspectives to see how the workspace connects clinical assessment with institutional oversight."
-            align="center"
-            className="mb-2"
+      {/* ── SECTION 4: CLINICAL WORKFLOW ─────────────────────────────────── */}
+      <section id="workflow" className="py-24 relative border-t border-border bg-surface/30">
+        <div className="max-w-7xl mx-auto px-6">
+          <SectionHeading eyebrow="Streamlined Process" title="Clinical Decision Workflow" eyebrowClass="text-emerald-500" />
+
+          <div className="relative grid grid-cols-1 md:grid-cols-4 gap-4">
+            {/* connector line (desktop) */}
+            <div className="hidden md:block absolute top-[52px] left-[12%] right-[12%] h-px bg-border" aria-hidden="true" />
+            {WORKFLOW.map((w, i) => (
+              <Reveal key={w.step} delay={0.08 * i}>
+                <div className="p-5 rounded-2xl bg-card border border-border hover:border-primary/40 hover:shadow-xs transition-all duration-150 relative group text-center">
+                  <div className="relative z-10 w-12 h-12 mx-auto mb-3 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center transition-colors duration-150">
+                    <w.icon size={21} aria-hidden="true" />
+                  </div>
+                  <span className="absolute top-3 right-4 text-2xl font-mono font-bold text-foreground/10 group-hover:text-primary/25 transition-colors">{w.step}</span>
+                  <h4 className="text-sm font-bold text-foreground mb-1">{w.title}</h4>
+                  <p className="text-xs text-muted">{w.desc}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 5: NUMBERS ───────────────────────────────────────────── */}
+      <section className="py-20 relative border-t border-border">
+        <div className="max-w-7xl mx-auto px-6">
+          <SectionHeading eyebrow="Project Capabilities" title="NeuroSense AI by the Numbers" />
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            {STATS.map((s, i) => (
+              <Reveal key={s.label} delay={0.06 * i}>
+                <GlassCard className="p-5 text-center hover:border-primary/40 hover:-translate-y-0.5 transition-all duration-200 h-full">
+                  <p className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-foreground">
+                    <CountUp value={s.value} suffix={s.suffix} duration={1.1} />
+                  </p>
+                  <p className="text-xs font-bold text-primary dark:text-indigo-300 mt-1.5 uppercase tracking-wider">{s.label}</p>
+                  <p className="text-[11px] text-muted mt-0.5">{s.sub}</p>
+                </GlassCard>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 6: WHO USES IT ───────────────────────────────────────── */}
+      <section id="who-uses-it" className="py-20 relative border-t border-border bg-surface/40">
+        <div className="max-w-7xl mx-auto px-6">
+          <SectionHeading eyebrow="User Ecosystem" title="Empowering the Healthcare Spectrum" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+            {AUDIENCE.map((u, i) => (
+              <Reveal key={u.title} delay={0.06 * i}>
+                <GlassCard className="p-5 text-center h-full hover:border-primary/40 transition-colors duration-200 group">
+                  <div className="w-10 h-10 mx-auto mb-3 rounded-xl bg-surface-secondary border border-border text-muted group-hover:text-primary group-hover:border-primary/40 flex items-center justify-center transition-colors duration-200">
+                    <u.icon size={19} aria-hidden="true" />
+                  </div>
+                  <h4 className="text-xs font-bold text-foreground mb-1">{u.title}</h4>
+                  <p className="text-[11px] text-muted">{u.desc}</p>
+                </GlassCard>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SECTION 7: SECURITY & COMPLIANCE ──────────────────────────────── */}
+      <section id="security" className="py-20 relative border-t border-border">
+        <div className="max-w-7xl mx-auto px-6">
+          <SectionHeading
+            eyebrow="Enterprise Security"
+            title="HIPAA-Ready Architecture"
+            eyebrowClass="text-emerald-500"
           />
-
-          <HStack justify="center">
-            <AstryxTabList value={workflowTab} onChange={setWorkflowTab} hasDivider>
-              <AstryxTab value="clinician" label="For Clinicians" icon={<Stethoscope size={15} />} />
-              <AstryxTab value="admin" label="For Hospital Admins" icon={<Shield size={15} />} />
-            </AstryxTabList>
-          </HStack>
-
-          <Grid columns={{ minWidth: 260, max: 4 }} gap={6}>
-            {(workflowTab === 'clinician' ? WORKFLOW : ADMIN_WORKFLOW).map((step, i) => (
-              <Reveal key={`${workflowTab}-${step.step}`} delay={i * 0.07} gap={0}>
-                <VStack className="h-full border-t-2 border-accent pt-5" gap={4}>
-                  <Text type="display-1" className="font-editorial text-4xl leading-none text-accent/70">{step.step}</Text>
-                  <VStack className="h-9 w-9 items-center justify-center border border-border bg-surface" gap={0}>
-                    <step.icon size={18} className="text-accent" aria-hidden="true" />
-                  </VStack>
-                  <Heading level={3} className="font-editorial text-lg leading-snug text-foreground">{step.title}</Heading>
-                  <Text type="body" color="secondary" className="leading-relaxed">{step.desc}</Text>
-                </VStack>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+            {SECURITY.map((sec, i) => (
+              <Reveal key={sec.title} delay={0.06 * i}>
+                <GlassCard className="p-5 h-full hover:border-emerald-500/40 transition-colors duration-200 group">
+                  <div className="w-9 h-9 mb-3 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 flex items-center justify-center">
+                    <sec.icon size={17} aria-hidden="true" />
+                  </div>
+                  <h4 className="text-xs font-bold text-foreground mb-1">{sec.title}</h4>
+                  <p className="text-[11px] text-muted">{sec.desc}</p>
+                </GlassCard>
               </Reveal>
             ))}
-          </Grid>
+          </div>
+        </div>
+      </section>
 
-          <HStack justify="center">
-            <AstryxButton
-              variant="secondary"
-              size="md"
-              label={
-                workflowTab === 'clinician'
-                  ? (user ? 'Start New Assessment' : 'Sign In as Clinician')
-                  : (isAdmin ? 'Open Admin Console' : 'Sign In as Admin')
-              }
-              endContent={<ArrowRight size={15} />}
-              onClick={() => navigate(
-                workflowTab === 'clinician'
-                  ? (user ? '/analysis' : '/login')
-                  : (isAdmin ? '/admin/dashboard' : '/login')
-              )}
-            />
-          </HStack>
-        </VStack>
-      </VStack>
+      {/* ── SECTION 8: CALL TO ACTION ────────────────────────────────────── */}
+      <section className="py-20 relative border-t border-border bg-surface">
+        <div className="max-w-4xl mx-auto px-6 text-center">
+          <Reveal>
+            <div className="relative rounded-2xl border border-border-strong bg-card p-10 sm:p-14 shadow-sm overflow-hidden">
+              <Gauge size={30} className="mx-auto text-primary mb-4" aria-hidden="true" />
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-4 tracking-tight font-heading">
+                Ready to Start a Clinical Assessment?
+              </h2>
+              <p className="text-muted text-sm mb-8">Access the clinical workspace for unified multimodal neuroimaging and cognitive screening.</p>
+              <Magnetic>
+                <Button size="lg" variant="primary" icon={LogIn} onClick={() => navigate('/login')} className="px-8">
+                  Access Login Portal
+                </Button>
+              </Magnetic>
+            </div>
+          </Reveal>
+        </div>
+      </section>
 
-      {/* ── Numbers ────────────────────────────────────────────────────── */}
-      <VStack as="section" gap={0} className="border-b border-border bg-canvas/60 py-20">
-        <VStack className="mx-auto w-full max-w-7xl px-6" gap={10}>
-          <SectionIntro eyebrow="At a glance" title="The shape of the platform" align="center" />
-          <Grid columns={{ minWidth: 180, max: 5 }} gap={4}>
-            {STATS.map((stat, i) => (
-              <Reveal key={stat.label} delay={i * 0.05} gap={2} className="text-center">
-                <Heading level={3} className="font-editorial text-4xl tabular-nums text-foreground">
-                  <CountUp value={stat.value} suffix={stat.suffix} duration={1.1} />
-                </Heading>
-                <Text type="label" weight="semibold" className="font-mono uppercase tracking-widest text-accent">
-                  {stat.label}
-                </Text>
-                <Text type="supporting" color="secondary">{stat.sub}</Text>
-              </Reveal>
+      {/* ── SECTION 9: FOOTER ────────────────────────────────────────────── */}
+      <footer className="py-12 bg-background border-t border-border text-xs text-muted">
+        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+          <div className="text-center md:text-left">
+            <span className="font-bold text-foreground text-sm block">NeuroSense AI</span>
+            <span className="text-[11px] text-muted">Clinical Decision Support System v2.4.0 · Investigational — not a medical device</span>
+          </div>
+          <div className="flex items-center gap-6">
+            {NAV_LINKS.slice(0, 3).map(l => (
+              <a key={l.href} href={l.href} className="hover:text-foreground transition-colors">{l.label}</a>
             ))}
-          </Grid>
-        </VStack>
-      </VStack>
-
-      {/* ── Ecosystem ──────────────────────────────────────────────────── */}
-      <VStack as="section" id="who-uses-it" gap={0} className="border-b border-border bg-background py-24">
-        <VStack className="mx-auto w-full max-w-7xl px-6" gap={10}>
-          <SectionIntro
-            eyebrow="User ecosystem"
-            title="Designed for every role in the memory clinic"
-          />
-          <Grid columns={{ minWidth: 220, max: 5 }} gap={5}>
-            {AUDIENCE.map((item, i) => (
-              <Reveal key={item.title} delay={i * 0.05} gap={0}>
-                <VStack className="h-full border-t border-border pt-5" gap={3}>
-                  <item.icon size={19} className="text-accent" aria-hidden="true" />
-                  <Heading level={4} className="text-sm font-semibold text-foreground">{item.title}</Heading>
-                  <Text type="supporting" color="secondary">{item.desc}</Text>
-                </VStack>
-              </Reveal>
-            ))}
-          </Grid>
-        </VStack>
-      </VStack>
-
-      {/* ── Security ───────────────────────────────────────────────────── */}
-      <VStack as="section" id="security" gap={0} className="border-b border-border bg-canvas/40 py-24">
-        <VStack className="mx-auto w-full max-w-7xl px-6" gap={10}>
-          <SectionIntro
-            eyebrow="Data protection"
-            title="Governance is part of the interface"
-            description="Access control, encryption, and auditability are treated as first-class clinical features."
-          />
-          <Grid columns={{ minWidth: 240, max: 4 }} gap={6}>
-            {SECURITY.map((item, i) => (
-              <Reveal key={item.title} delay={i * 0.06} gap={3}>
-                <HStack gap={3} vAlign="center">
-                  <item.icon size={17} className="shrink-0 text-accent" aria-hidden="true" />
-                  <Heading level={3} className="text-sm font-semibold text-foreground">{item.title}</Heading>
-                </HStack>
-                <Divider />
-                <Text type="body" color="secondary" className="leading-relaxed">{item.desc}</Text>
-              </Reveal>
-            ))}
-          </Grid>
-        </VStack>
-      </VStack>
-
-      {/* ── Closing invitation ─────────────────────────────────────────── */}
-      <VStack as="section" gap={0} className="bg-background py-24">
-        <Reveal className="mx-auto w-full max-w-4xl px-6" gap={0}>
-          <VStack className="border border-border bg-primary px-8 py-14 text-center sm:px-14" gap={5}>
-            <Gauge size={26} className="mx-auto text-primary-foreground" aria-hidden="true" />
-            <Heading level={2} className="font-editorial text-3xl leading-tight text-primary-foreground sm:text-4xl">
-              Ready to review an assessment?
-            </Heading>
-            <Text type="body" className="mx-auto max-w-lg text-primary-foreground/80">
-              Open the clinical workspace to assemble multimodal evidence, inspect attributions, and export a structured dossier.
-            </Text>
-            <HStack justify="center" className="pt-3">
-              <AstryxButton
-                variant="secondary"
-                size="lg"
-                label={user ? primaryCtaLabel : 'Access Login Portal'}
-                icon={<LogIn size={16} />}
-                onClick={() => navigate(primaryCtaPath)}
-              />
-            </HStack>
-          </VStack>
-        </Reveal>
-      </VStack>
-
-      {/* ── Footer colophon ────────────────────────────────────────────── */}
-      <VStack as="footer" gap={0} className="border-t border-border bg-background py-10">
-        <HStack
-          className="mx-auto w-full max-w-7xl flex-wrap gap-6 px-6"
-          gap={6}
-          justify="between"
-          vAlign="center"
-        >
-          <VStack gap={1}>
-            <Text className="font-editorial text-base text-foreground">NeuroSense AI</Text>
-            <Text type="supporting" color="secondary">
-              Clinical Decision Support · Investigational — not a medical device
-            </Text>
-          </VStack>
-          <HStack gap={5} wrap="wrap">
-            {NAV_LINKS.slice(0, 3).map((link) => (
-              <AstryxLink key={link.href} href={link.href} type="supporting" color="secondary">
-                {link.label}
-              </AstryxLink>
-            ))}
-          </HStack>
-        </HStack>
-      </VStack>
-    </VStack>
+          </div>
+        </div>
+      </footer>
+    </div>
   )
 }

@@ -1,16 +1,11 @@
 /**
- * @fileoverview Editorial clinical tab strip.
- * Supports underline-style and segment-style layouts with a quiet animated
+ * @fileoverview Enterprise clinical tab strip component.
+ * Supports underline-style and segment-style layouts with an animated
  * active-state indicator that slides between tabs (framer-motion layoutId).
  * Keyboard navigable with left/right arrows, Home, End.
  */
 import React, { useRef, useId } from 'react'
 import { motion } from 'framer-motion'
-import { HStack } from '@astryxdesign/core/HStack'
-import { Text } from '@astryxdesign/core/Text'
-import { useReducedMotionPref } from '../../motion'
-
-const MotionIndicator = motion.create(HStack)
 
 /**
  * Enterprise tab navigation component.
@@ -24,10 +19,6 @@ const MotionIndicator = motion.create(HStack)
 export default function Tabs({ tabs, activeTab, onChange, variant = 'underline', className = '' }) {
   const containerRef = useRef(null)
   const layoutId = useId()
-  const reduced = useReducedMotionPref()
-
-  // Reduced motion lands on the final indicator position immediately.
-  const indicatorTransition = reduced ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }
 
   const handleKeyDown = (e) => {
     const items = Array.from(containerRef.current?.querySelectorAll('[role="tab"]:not([disabled])') ?? [])
@@ -40,13 +31,10 @@ export default function Tabs({ tabs, activeTab, onChange, variant = 'underline',
 
   if (variant === 'segment') {
     return (
-      <HStack
+      <div
         ref={containerRef}
         role="tablist"
-        gap={0.5}
-        padding={1}
-        vAlign="center"
-        className={`inline-flex rounded-xl border border-border bg-surface-secondary ${className}`}
+        className={`inline-flex items-center gap-0.5 p-1 rounded-xl bg-surface-secondary border border-border ${className}`}
       >
         {tabs.map((tab) => {
           const Icon = tab.icon
@@ -60,39 +48,35 @@ export default function Tabs({ tabs, activeTab, onChange, variant = 'underline',
               disabled={tab.disabled}
               onClick={() => !tab.disabled && onChange(tab.id)}
               onKeyDown={e => handleKeyDown(e)}
-              className={`relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors duration-150 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background ${
+              className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-150 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-background ${
                 active ? 'text-foreground' : 'text-muted hover:text-foreground'
               } ${tab.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
             >
               {active && (
-                <MotionIndicator
-                  as="span"
+                <motion.span
                   layoutId={`${layoutId}-segment`}
-                  transition={indicatorTransition}
-                  className="absolute inset-0 rounded-lg border border-border bg-card shadow-xs"
+                  transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+                  className="absolute inset-0 rounded-lg bg-card border border-border shadow-xs"
                   aria-hidden="true"
-                  gap={0}
                 />
               )}
-              <HStack as="span" gap={1.5} vAlign="center" className="relative z-1">
-                {Icon && <Icon size={13} className="shrink-0" aria-hidden="true" />}
-                <Text as="span" color="inherit" className="text-xs font-semibold">{tab.label}</Text>
-              </HStack>
+              <span className="relative z-1 flex items-center gap-1.5">
+                {Icon && <Icon size={13} className="shrink-0" />}
+                {tab.label}
+              </span>
             </button>
           )
         })}
-      </HStack>
+      </div>
     )
   }
 
   // Underline variant (default)
   return (
-    <HStack
+    <div
       ref={containerRef}
       role="tablist"
-      gap={0}
-      vAlign="center"
-      className={`overflow-x-auto border-b border-border ${className}`}
+      className={`flex items-center gap-0 border-b border-border overflow-x-auto ${className}`}
     >
       {tabs.map((tab) => {
         const Icon = tab.icon
@@ -106,27 +90,25 @@ export default function Tabs({ tabs, activeTab, onChange, variant = 'underline',
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.id)}
             onKeyDown={e => handleKeyDown(e)}
-            className={`relative flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-1 focus-visible:ring-offset-background ${
+            className={`relative flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-background ${
               active
-                ? 'text-accent'
+                ? 'text-primary'
                 : `text-muted hover:text-foreground ${tab.disabled ? '' : 'hover:bg-surface-hover'}`
             } ${tab.disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
           >
-            {Icon && <Icon size={13} className="shrink-0" aria-hidden="true" />}
-            <Text as="span" color="inherit" className="text-xs font-semibold">{tab.label}</Text>
+            {Icon && <Icon size={13} className="shrink-0" />}
+            {tab.label}
             {active && (
-              <MotionIndicator
-                as="span"
+              <motion.span
                 layoutId={`${layoutId}-underline`}
-                transition={indicatorTransition}
-                className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-accent"
+                transition={{ type: 'spring', damping: 30, stiffness: 400 }}
+                className="absolute bottom-0 left-2 right-2 h-0.5 rounded-full bg-primary"
                 aria-hidden="true"
-                gap={0}
               />
             )}
           </button>
         )
       })}
-    </HStack>
+    </div>
   )
 }

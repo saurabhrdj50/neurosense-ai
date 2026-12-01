@@ -3,9 +3,6 @@
  * font-size preference, and reduce-motion support.
  */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
-import { Theme } from '@astryxdesign/core/theme'
-import { themes, defaultThemeSlug } from '../astryx-themes'
-import { isReducedMotionPreferred } from '../shared/motion'
 
 const ThemeContext = createContext(null)
 
@@ -47,14 +44,6 @@ function hasStoredTheme() {
 }
 
 /**
- * Resolves the initial motion preference without overwriting the OS setting.
- * Mirrors the pre-hydration boot script in index.html.
- */
-function getInitialMotion() {
-  return isReducedMotionPreferred() ? 'reduced' : 'full'
-}
-
-/**
  * Applies (or removes) the `dark` class plus the legacy `data-theme`/
  * `color-scheme` hints on `<html>`. The `dark` class is what Tailwind's
  * `darkMode: 'class'` strategy and the `.dark` token block in index.css key
@@ -67,19 +56,6 @@ function applyThemeToDocument(theme) {
   root.classList.toggle('light', theme !== 'dark')
   root.setAttribute('data-theme', theme)
   root.style.colorScheme = theme
-}
-
-/** Keeps browser chrome on the same tokenized canvas as the app itself. */
-function syncThemeColorMeta() {
-  if (typeof document === 'undefined') return
-  const channels = getComputedStyle(document.documentElement)
-    .getPropertyValue('--background')
-    .trim()
-  if (!channels) return
-  const color = `rgb(${channels.replace(/\s+/g, ', ')})`
-  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-    meta.setAttribute('content', color)
-  })
 }
 
 /**
@@ -110,7 +86,13 @@ export function ThemeProvider({ children }) {
   })
 
   // Motion: 'full' | 'reduced'
-  const [motion, setMotion] = useState(getInitialMotion)
+  const [motion, setMotion] = useState(() => {
+    try {
+      return localStorage.getItem('neurosense_motion') || 'full'
+    } catch {
+      return 'full'
+    }
+  })
 
   // Reflect theme changes onto <html> and persist them. On user-initiated
   // changes (not the initial mount) a `theme-anim` class is applied briefly
@@ -120,21 +102,17 @@ export function ThemeProvider({ children }) {
     const root = document.documentElement
     const animate = !isFirstThemeApply.current
     isFirstThemeApply.current = false
-
-    // Persist before the early return below — a crossfade must never swallow
-    // an explicit user choice, or the next reload would fall back to system.
+    if (animate) root.classList.add('theme-anim')
+    applyThemeToDocument(theme)
+    if (animate) {
+      const t = setTimeout(() => root.classList.remove('theme-anim'), 300)
+      return () => clearTimeout(t)
+    }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme)
     } catch {
       // ignore
     }
-    applyThemeToDocument(theme)
-    syncThemeColorMeta()
-
-    if (!animate) return undefined
-    root.classList.add('theme-anim')
-    const t = setTimeout(() => root.classList.remove('theme-anim'), 300)
-    return () => clearTimeout(t)
   }, [theme])
 
   // While the user has not pinned a theme explicitly, track the OS-level
@@ -163,9 +141,11 @@ export function ThemeProvider({ children }) {
 
   useEffect(() => {
     const root = document.documentElement
-    const reduced = motion === 'reduced'
-    root.classList.toggle('reduce-motion', reduced)
-    root.setAttribute('data-motion', reduced ? 'reduced' : 'full')
+    if (motion === 'reduced') {
+      root.classList.add('reduce-motion')
+    } else {
+      root.classList.remove('reduce-motion')
+    }
     try {
       localStorage.setItem('neurosense_motion', motion)
     } catch {
@@ -203,9 +183,7 @@ export function ThemeProvider({ children }) {
         isDark,
       }}
     >
-      <Theme theme={themes[defaultThemeSlug]} mode={theme}>
-        {children}
-      </Theme>
+      {children}
     </ThemeContext.Provider>
   )
 }

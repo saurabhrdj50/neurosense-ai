@@ -94,10 +94,10 @@ export function RiskStep({ risk, setRisk }) {
             </VStack>
             <VStack gap={0.5}>
               <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Clinical Risk Factors
+                Health risks
               </Heading>
               <Text type="body" color="secondary">
-                Review modifiable daily habits, cardiovascular health, genetics, and medication history
+                Record the existing lifestyle, cardiovascular, genetic, and medication risk factors
               </Text>
             </VStack>
           </HStack>
@@ -105,7 +105,7 @@ export function RiskStep({ risk, setRisk }) {
           <HStack gap={3} vAlign="center" className="self-start sm:self-auto">
             <HStack gap={2} vAlign="center" className={`rounded-xl border px-4 py-2 ${countTone}`}>
               <ShieldAlert size={17} aria-hidden="true" />
-              <Text type="body" weight="semibold">{totalChecked} Risk Factors Selected</Text>
+              <Text type="body" weight="semibold">{totalChecked} factors recorded</Text>
             </HStack>
 
             {totalChecked > 0 && (

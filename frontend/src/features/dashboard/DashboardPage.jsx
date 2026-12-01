@@ -325,7 +325,7 @@ export default function DashboardPage() {
                 {greeting}, {displayName}
               </Heading>
               <Text type="body" color="secondary">
-                {user?.institution ? `${user.institution} · ` : ''}Multimodal neurocognitive triage &amp; longitudinal telemetry ·{' '}
+                {user?.institution ? `${user.institution} · ` : ''}Patient assessments, follow-up priorities, and longitudinal trends ·{' '}
                 <Text type="code" className="text-subtle">Synced {lastRefreshed}</Text>
               </Text>
             </VStack>
@@ -344,14 +344,14 @@ export default function DashboardPage() {
               <AstryxButton
                 variant="secondary"
                 size="md"
-                label="Patient List"
+                label="Patients"
                 onClick={() => navigate('/patients')}
               />
               <HStack gap={0} data-tour="new-assessment">
                 <AstryxButton
                   variant="primary"
                   size="md"
-                  label="New Assessment"
+                  label="New assessment"
                   icon={<Plus size={16} />}
                   onClick={() => navigate('/analysis')}
                 />

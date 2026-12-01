@@ -527,7 +527,7 @@ export default function AnalysisPage() {
 
               <HStack gap={3} vAlign="center" className="min-w-0">
                 <Heading level={1} className="font-editorial text-xl tracking-tight text-foreground">
-                  Examination Workspace
+                  New assessment
                 </Heading>
 
                 {activePatientName && (
@@ -639,7 +639,7 @@ export default function AnalysisPage() {
           <VStack as="aside" gap={4} className="hidden w-64 flex-shrink-0 overflow-y-auto border-r border-border bg-surface p-4 md:flex">
             <VStack gap={1.5}>
               <HStack gap={2} justify="between" vAlign="center" className="mb-2 px-2 py-1">
-                <Text type="label" weight="semibold" className="uppercase tracking-widest text-subtle">Examination Steps</Text>
+                <Text type="label" weight="semibold" className="uppercase tracking-widest text-subtle">Assessment steps</Text>
                 <AstryxBadge variant="neutral" label={`${completedCount}/${STEPS.length} Completed`} />
               </HStack>
 
@@ -766,7 +766,7 @@ export default function AnalysisPage() {
                   onClick={handleSubmit}
                   isDisabled={!confirmChecked}
                   icon={<Zap size={16} />}
-                  label="Run Analysis & Generate Report"
+                  label="Run assessment & generate report"
                 />
               )}
             </HStack>

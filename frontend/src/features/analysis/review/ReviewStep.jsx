@@ -148,17 +148,17 @@ export function ReviewStep({
             </VStack>
             <VStack gap={0.5}>
               <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Assessment Review &amp; Report
+                Review &amp; run
               </Heading>
               <Text type="body" color="secondary">
-                Review all patient details and test information across all 5 modalities before generating your report
+                Check the patient record and completed tests before generating the existing report
               </Text>
             </VStack>
           </HStack>
 
           <HStack gap={4} vAlign="center" className="self-start sm:self-auto">
             <VStack gap={0} className="text-right">
-              <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">Completion Score</Text>
+              <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">Assessment readiness</Text>
               <Text type="display-1" className={`font-editorial leading-none ${totalReadiness >= 60 ? 'text-success' : 'text-warning'}`}>
                 {totalReadiness}%
               </Text>
@@ -172,7 +172,7 @@ export function ReviewStep({
                   : 'border-warning/25 bg-warning/5 text-warning'
               }`}
             >
-              {totalReadiness >= 60 ? 'READY FOR REPORT' : 'INCOMPLETE'}
+              {totalReadiness >= 60 ? 'READY TO RUN' : 'NEEDS REVIEW'}
             </Text>
           </HStack>
         </HStack>

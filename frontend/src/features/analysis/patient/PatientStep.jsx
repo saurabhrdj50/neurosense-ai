@@ -220,10 +220,10 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
             </VStack>
             <VStack gap={0.5}>
               <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Patient Intake &amp; Details
+                Patient information
               </Heading>
               <Text type="body" color="secondary">
-                Enter primary demographics, medical ID, and chief presenting clinical observations
+                Add the patient record details and the observations relevant to this assessment
               </Text>
             </VStack>
           </HStack>
@@ -266,10 +266,10 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
         <VStack gap={4}>
           <VStack gap={2}>
             <Heading level={3} className="font-editorial text-xl text-foreground">
-              Primary Demographic Indicators
+              Patient record details
             </Heading>
             <Text type="label" color="secondary" className="font-mono uppercase tracking-widest">
-              Record identity &amp; baseline details
+              Identity &amp; baseline information
             </Text>
           </VStack>
 

@@ -907,7 +907,7 @@ export default function ResultsPage() {
             variant="secondary"
             size="md"
             icon={<ArrowLeft size={16} />}
-            label="All Reports"
+            label="Assessment reports"
             onClick={() => setViewMode('list')}
           />
 
@@ -939,7 +939,7 @@ export default function ResultsPage() {
             variant="secondary"
             size="md"
             icon={<Clock size={15} />}
-            label={`Past Reports (${pastAnalyses.length})`}
+            label={`Past reports (${pastAnalyses.length})`}
             onClick={() => setHistoryModalOpen(true)}
           />
 
@@ -951,7 +951,7 @@ export default function ResultsPage() {
               icon={<Download size={15} />}
               endContent={<ChevronDown size={14} />}
               isLoading={downloading}
-              label="Download / Export"
+              label="Export report"
               onClick={() => setDownloadMenuOpen(o => !o)}
             />
 
@@ -974,7 +974,7 @@ export default function ResultsPage() {
                   >
                     <HStack gap={2} vAlign="center">
                       <FileText size={15} className="shrink-0 text-accent" aria-hidden="true" />
-                      <Text type="supporting" weight="bold" color="primary">Download PDF Report</Text>
+                      <Text type="supporting" weight="bold" color="primary">Download PDF report</Text>
                     </HStack>
                     <Text type="supporting" color="secondary">Full clinical document</Text>
                   </VStack>
@@ -988,7 +988,7 @@ export default function ResultsPage() {
                   >
                     <HStack gap={2} vAlign="center">
                       <Download size={15} className="shrink-0 text-success" aria-hidden="true" />
-                      <Text type="supporting" weight="bold" color="primary">Export CSV Dataset</Text>
+                      <Text type="supporting" weight="bold" color="primary">Export CSV data</Text>
                     </HStack>
                     <Text type="supporting" color="secondary">Raw diagnostic metrics</Text>
                   </VStack>
@@ -1004,7 +1004,7 @@ export default function ResultsPage() {
                   >
                     <HStack gap={2} vAlign="center">
                       <Printer size={15} className="shrink-0 text-muted" aria-hidden="true" />
-                      <Text type="supporting" weight="bold" color="primary">Print Dossier</Text>
+                      <Text type="supporting" weight="bold" color="primary">Print report</Text>
                     </HStack>
                   </VStack>
                 </MotionVStack>

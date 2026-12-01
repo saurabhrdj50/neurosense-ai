@@ -105,10 +105,10 @@ export function MRIStep({ mriFile, setMriFile }) {
             </VStack>
             <VStack gap={0.5}>
               <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Structural Brain MRI Scan
+                Brain scan
               </Heading>
               <Text type="body" color="secondary">
-                Upload a brain MRI image for classification. NIfTI volumes are processed as multi-slice input.
+                Upload the brain MRI used for this assessment. NIfTI volumes are reviewed as multi-slice input.
               </Text>
             </VStack>
           </HStack>
@@ -133,7 +133,7 @@ export function MRIStep({ mriFile, setMriFile }) {
           'application/x-nifti': ['.nii', '.nii.gz'],
           'application/octet-stream': ['.nii', '.nii.gz']
         }}
-        label="Upload Structural MRI Scan"
+        label="Upload brain scan"
         hint="Supports NIfTI (.nii / .nii.gz), JPG, PNG, and TIFF"
         file={mriFile}
         onFile={handleFileSelect}

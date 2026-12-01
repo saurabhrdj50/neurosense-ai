@@ -901,10 +901,10 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
             </VStack>
             <VStack gap={0.5}>
               <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                Speech Biomarker Test
+                Speech sample
               </Heading>
               <Text type="body" color="secondary">
-                Guided voice tasks and automated multilingual acoustic speech transcription
+                Guide the existing voice tasks, then review the recorded speech sample
               </Text>
             </VStack>
           </HStack>

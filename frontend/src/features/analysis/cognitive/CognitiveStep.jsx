@@ -598,10 +598,10 @@ export function CognitiveStep({ cognData, setCognData }) {
               </VStack>
               <VStack gap={0.5}>
                 <Heading level={2} className="font-editorial text-2xl leading-tight tracking-tight text-foreground sm:text-3xl">
-                  Cognitive Screening Assessment
+                  Memory &amp; thinking
                 </Heading>
                 <Text type="body" color="secondary">
-                  {GUIDED_QUESTIONS.length}-question battery spanning multiple cognitive domains
+                  Work through the {GUIDED_QUESTIONS.length} existing screening questions across cognitive domains
                 </Text>
               </VStack>
             </HStack>

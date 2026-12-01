@@ -436,7 +436,7 @@ export default function DashboardPage() {
       )}
 
       {/* ── PRIMARY FOCUS: High-Risk Urgent Triage Section ──────────────── */}
-      <Enter delay={0.09}>
+      <Enter delay={0.09} className="order-2">
         <AstryxCard
           padding={0}
           elevation="none"
@@ -570,7 +570,7 @@ export default function DashboardPage() {
       </Enter>
 
       {/* ── KPI strip: quiet hairline surfaces ─────────────────────────── */}
-      <StaggerGrid className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <StaggerGrid className="order-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, iconClass: 'text-accent', badge: null },
           { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full multimodal runs', icon: FileText, iconClass: 'text-accent', badge: null },
@@ -602,7 +602,7 @@ export default function DashboardPage() {
       </StaggerGrid>
 
       {/* ── Compact analytics: disciplined panels, tokenized data ink ───── */}
-      <Enter delay={0.14}>
+      <Enter delay={0.14} className="order-4">
         <Grid columns={{ minWidth: 320, max: 3 }} gap={4}>
           {/* Longitudinal Progression Area Chart */}
           <VStack gap={0} className="lg:col-span-2">
@@ -744,7 +744,7 @@ export default function DashboardPage() {
       </Enter>
 
       {/* ── Recent Assessments (Structured Data Table) ───────────────────── */}
-      <Enter delay={0.2}>
+      <Enter delay={0.2} className="order-1">
         <AstryxCard
           padding={0}
           elevation="none"

@@ -687,14 +687,14 @@ export default function PatientsPage() {
                       <AstryxButton
                         size="sm"
                         variant="destructive"
-                        label="Delete Patient"
+                        label="Delete"
                         icon={<Trash2 size={14} />}
                         onClick={() => handleDeletePatient(activePatient)}
                       />
                       <AstryxButton
                         size="sm"
                         variant="primary"
-                        label="Start New Assessment"
+                        label="New assessment"
                         icon={<Activity size={14} />}
                         onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })}
                       />
@@ -714,14 +714,14 @@ export default function PatientsPage() {
                     <AstryxTab
                       id="patient-history-tab"
                       value="history"
-                      label={`Test History & Reports (${activePatient.history.length})`}
+                      label={`Timeline & reports (${activePatient.history.length})`}
                       icon={<Clock size={14} />}
                       panelId="patient-history-panel"
                     />
                     <AstryxTab
                       id="patient-profile-tab"
                       value="profile"
-                      label="Patient Details"
+                      label="Patient profile"
                       icon={<User size={14} />}
                       panelId="patient-profile-panel"
                     />

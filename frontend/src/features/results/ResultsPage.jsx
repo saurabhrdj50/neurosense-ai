@@ -892,9 +892,9 @@ export default function ResultsPage() {
       ];
 
   const TABS = [
-    { id: 'summary', label: 'Summary', icon: FileCheck },
-    { id: 'details', label: 'Test Details', icon: Brain },
-    { id: 'why', label: 'Why This Result', icon: Sparkles },
+    { id: 'summary', label: 'Clinical summary', icon: FileCheck },
+    { id: 'details', label: 'Evidence by test', icon: Brain },
+    { id: 'why', label: 'Interpretation & confidence', icon: Sparkles },
   ];
 
   return (

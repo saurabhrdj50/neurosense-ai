@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Menu, Search, Shield,
+  Menu, Search, Shield, Plus,
   Settings, HelpCircle, User, LogOut, ChevronDown
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -38,6 +38,13 @@ export default function TopBar({ onMenuClick }) {
 
   const pageKey = Object.keys(PAGE_TITLES).find(k => pathname.startsWith(k)) || '/dashboard'
   const { title, subtitle } = PAGE_TITLES[pageKey]
+  const workspaceLabel = pathname.startsWith('/admin')
+    ? 'Admin'
+    : pathname.startsWith('/history')
+    ? 'Patients'
+    : pathname.startsWith('/results/')
+    ? 'Reports'
+    : 'Clinical'
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -86,7 +93,7 @@ export default function TopBar({ onMenuClick }) {
 
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-sm font-bold">
-              <span className="text-foreground tracking-tight">Clinic</span>
+              <span className="text-foreground-muted tracking-tight">{workspaceLabel}</span>
               <span className="text-foreground-subtle font-mono text-xs">/</span>
               <span className="text-primary truncate font-extrabold">{title}</span>
             </div>
@@ -106,11 +113,22 @@ export default function TopBar({ onMenuClick }) {
             aria-label="Open command palette"
           >
             <Search size={14} />
-            <span className="text-xs font-medium">Search…</span>
+            <span className="text-xs font-medium">Search patients, reports…</span>
             <kbd className="ml-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border border-border bg-card text-[10px] font-mono font-bold text-foreground-subtle">
               {navigator.platform?.toLowerCase().includes('mac') ? '⌘' : 'Ctrl'} K
             </kbd>
           </button>
+
+          {!isAdmin && (
+            <button
+              type="button"
+              onClick={() => navigate('/analysis')}
+              className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-bold shadow-2xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            >
+              <Plus size={14} />
+              <span>New Assessment</span>
+            </button>
+          )}
 
           {/* System Admin Role Badge */}
           {isAdmin && (

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback, useRef, Suspense, lazy } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
@@ -17,6 +17,7 @@ import { ResultsPageSkeleton } from '../../shared/components/ui/Skeleton';
 import { useReducedMotionPref } from '../../shared/motion';
 import { analysisApi } from '../analysis/api/analysisApi';
 import { historyApi } from '../history/api/historyApi';
+import { useAuth } from '../../providers/AuthProvider';
 import ErrorBoundary from '../../shared/components/common/ErrorBoundary';
 import { STAGE_CONFIG, getRiskLevel, SIMPLE_STAGE_INFO, getSimpleStageKey, SIMPLE_MODALITY_NAMES, formatSex } from '../../shared/utils/clinicalMappers';
 
@@ -194,8 +195,11 @@ function SanitizedErrorAlert({ errors, retryingModality, onRetry, canRetry }) {
 }
 
 export default function ResultsPage() {
+  const { sessionId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const auth = useAuth();
+  const isDoctor = Boolean(auth?.isDoctor || (auth?.user && !auth?.isAdmin));
   const [results, setResultsState] = useState(getAnalysisResults());
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -203,7 +207,7 @@ export default function ResultsPage() {
 
   /* View Mode: 'list' (History List) | 'detail' (Full Report) */
   const [viewMode, setViewMode] = useState(() => {
-    if (location.state?.fromAssessment || location.state?.autoView || location.state?.results) return 'detail';
+    if (sessionId || location.state?.fromAssessment || location.state?.autoView || location.state?.results) return 'detail';
     return 'list';
   });
 
@@ -224,7 +228,19 @@ export default function ResultsPage() {
   const [checkedActions, setCheckedActions] = useState({});
 
   /* Dual-Lens Perspective: 'patient' (Patient & Family) | 'clinician' (Clinician Detailed) */
-  const [lens, setLens] = useState('patient');
+  const [lens, setLens] = useState(() => {
+    try {
+      const saved = localStorage.getItem('neurosense_results_lens');
+      if (saved === 'patient' || saved === 'clinician') return saved;
+    } catch { /* ignore */ }
+    return isDoctor ? 'clinician' : 'patient';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('neurosense_results_lens', lens);
+    } catch { /* ignore */ }
+  }, [lens]);
 
   /* Interactive Doctor Discussion Checklist State with Local Persistence */
   const checklistStorageKey = `neurosense_checklist_${results?.session_id || 'default'}`;
@@ -343,22 +359,49 @@ export default function ResultsPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     const passedResults = location.state?.results;
     if (passedResults) {
       setAnalysisResults(passedResults);
       setResultsState(passedResults);
+      setViewMode('detail');
+      setLoading(false);
+    } else if (sessionId) {
+      setLoading(true);
+      historyApi.getSessionDetail(sessionId)
+        .then((detail) => {
+          if (!active) return;
+          const sessionObj = detail?.analysis || detail;
+          const payload = sessionObj?.results || sessionObj?.full_results || sessionObj;
+          if (payload) {
+            setAnalysisResults(payload);
+            setResultsState(payload);
+            setActiveHistorySessionId(sessionId);
+            setViewMode('detail');
+          } else {
+            setViewMode('list');
+          }
+        })
+        .catch(() => {
+          if (!active) return;
+          toast.error('Could not load the requested diagnostic report.');
+          setViewMode('list');
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
     } else {
       const current = getAnalysisResults();
       if (current) setResultsState(current);
+      if (location.state?.fromAssessment || location.state?.autoView) {
+        setViewMode('detail');
+      }
+      setLoading(false);
     }
-
-    if (location.state?.fromAssessment || location.state?.autoView || location.state?.results) {
-      setViewMode('detail');
-    }
-    setLoading(false);
 
     loadHistory();
-  }, [location.state, loadHistory]);
+    return () => { active = false; };
+  }, [sessionId, location.state, loadHistory]);
 
   const handleSelectHistoryReport = async (item) => {
     if (!item) return;

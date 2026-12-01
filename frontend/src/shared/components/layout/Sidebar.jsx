@@ -2,7 +2,7 @@ import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  LayoutDashboard, Brain, Users, ChartBar, LogOut,
+  LayoutDashboard, Brain, Users, FileText,
   ChevronLeft, Activity, Shield,
 } from 'lucide-react'
 import { useAuth } from '../../../providers/AuthProvider'
@@ -11,7 +11,7 @@ import { useAuth } from '../../../providers/AuthProvider'
 const DOCTOR_NAV_ITEMS = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/patients',  icon: Users,           label: 'Patient List' },
-  { to: '/analysis',  icon: Brain,           label: 'New Assessment' },
+  { to: '/results',   icon: FileText,        label: 'Reports' },
 ]
 
 const ADMIN_NAV_ITEMS = [
@@ -23,14 +23,9 @@ const ADMIN_NAV_ITEMS = [
  * Clinical Sidebar navigation panel.
  */
 export default function Sidebar({ open, onToggle, isMobile = false }) {
-  const { logout, user, isAdmin } = useAuth()
+  const { user, isAdmin } = useAuth()
   const navigate = useNavigate()
   const navItems = isAdmin ? ADMIN_NAV_ITEMS : DOCTOR_NAV_ITEMS
-
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login')
-  }
 
   return (
     <motion.aside
@@ -80,34 +75,22 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
         </button>
       )}
 
-      {/* ── System Status Indicator ───────────────────────────────────── */}
-      <div className="px-3 my-2">
-        <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-surface-secondary/70 border border-border-subtle ${open ? '' : 'justify-center'}`}>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
-          {open && (
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap overflow-hidden">
-              System Active
-            </span>
-          )}
-        </div>
-      </div>
-
       {/* ── Nav items ─────────────────────────────────────────────────── */}
-      <nav className="flex-1 px-2.5 space-y-1.5 mt-2" role="navigation" aria-label="Primary navigation" data-tour="sidebar-nav">
+      <nav className="flex-1 px-2.5 space-y-1 mt-3" role="navigation" aria-label="Primary navigation" data-tour="sidebar-nav">
         {open && (
-          <div className="px-2.5 pt-2 pb-1.5 text-xs font-bold uppercase tracking-wider text-foreground-muted">
-            {isAdmin ? 'Admin System' : 'Navigation Menu'}
+          <div className="px-2.5 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-foreground-subtle">
+            {isAdmin ? 'Admin System' : 'Clinical Workspace'}
           </div>
         )}
         {navItems.map(({ to, icon: Icon, label }) => (
           <NavLink key={to} to={to} title={!open ? label : undefined}>
             {({ isActive }) => (
               <div
-                className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl cursor-pointer transition-colors duration-150 relative min-h-[48px] ${
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-colors duration-150 relative min-h-[42px] ${
                   open ? '' : 'justify-center'
                 } ${
                   isActive
-                    ? 'text-primary font-bold'
+                    ? 'text-primary font-semibold'
                     : 'text-foreground-muted hover:bg-surface-hover hover:text-foreground font-medium'
                 }`}
               >
@@ -120,23 +103,40 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
                       className="absolute inset-0 rounded-xl bg-primary/10"
                       aria-hidden="true"
                     />
-                    <span className="absolute left-0 top-2 bottom-2 w-1.5 rounded-r-full bg-primary" aria-hidden="true" />
+                    <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-primary" aria-hidden="true" />
                   </>
                 )}
-                <Icon size={20} className={`relative z-1 shrink-0 transition-transform duration-150 ${isActive ? 'text-primary scale-105' : 'text-foreground-muted group-hover:scale-105'}`} />
+                <Icon size={18} className={`relative z-1 shrink-0 transition-transform duration-150 ${isActive ? 'text-primary scale-105' : 'text-foreground-muted'}`} />
                 {open && (
-                  <span className="relative z-1 text-base font-semibold whitespace-nowrap truncate">{label}</span>
+                  <span className="relative z-1 text-sm font-semibold whitespace-nowrap truncate">{label}</span>
                 )}
               </div>
             )}
           </NavLink>
         ))}
+
+        {!isAdmin && (
+          <div className="pt-3">
+            <button
+              type="button"
+              onClick={() => navigate('/analysis')}
+              title={!open ? 'New Assessment' : undefined}
+              aria-label="Start new assessment"
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-primary text-primary-foreground hover:bg-primary-hover font-semibold text-sm shadow-xs transition-colors cursor-pointer min-h-[42px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 ${
+                open ? '' : 'justify-center'
+              }`}
+            >
+              <Brain size={18} className="shrink-0" aria-hidden="true" />
+              {open && <span className="whitespace-nowrap truncate">New Assessment</span>}
+            </button>
+          </div>
+        )}
       </nav>
 
-      {/* ── User Profile & Logout Footer ─────────────────────────────────── */}
+      {/* ── Clinician Footer ─────────────────────────────────────────────── */}
       <div className="p-2.5 border-t border-border bg-surface-secondary/40">
         {open ? (
-          <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-card border border-border/80 shadow-2xs">
+          <div className="flex items-center gap-2.5 p-2 rounded-xl bg-card border border-border/80 shadow-2xs">
             <div className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-extrabold shrink-0 shadow-xs">
               {(user?.full_name || user?.username || 'U')[0].toUpperCase()}
             </div>
@@ -145,29 +145,17 @@ export default function Sidebar({ open, onToggle, isMobile = false }) {
                 {user?.full_name || user?.username}
               </p>
               <p className="text-xs text-foreground-muted capitalize truncate font-medium">
-                {user?.role || 'Clinician'}
+                {user?.institution || user?.role || 'Clinician'}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="p-1.5 rounded-md text-foreground-subtle hover:text-danger hover:bg-danger/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
-              title="Sign out"
-              aria-label="Sign out"
-            >
-              <LogOut size={15} />
-            </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center p-2 rounded-lg text-foreground-subtle hover:text-danger hover:bg-danger/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-danger/50"
-            title="Sign out"
-            aria-label="Sign out"
+          <div
+            title={user?.full_name || user?.username || 'Clinician'}
+            className="w-8 h-8 mx-auto rounded-lg bg-primary text-primary-foreground flex items-center justify-center text-sm font-extrabold shadow-xs"
           >
-            <LogOut size={18} />
-          </button>
+            {(user?.full_name || user?.username || 'U')[0].toUpperCase()}
+          </div>
         )}
       </div>
     </motion.aside>

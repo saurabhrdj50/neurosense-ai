@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Clock, Download, AlertTriangle, RefreshCw } from 'lucide-react'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { ArrowLeft, Clock, Download, AlertTriangle, RefreshCw, Plus } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
@@ -69,6 +69,7 @@ function CustomTooltip({ active, payload, label }) {
 export default function HistoryPage() {
   const { patientId } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const { data, isLoading: loading, error: queryError, refetch } = useQuery({
     queryKey: ['patient-history', patientId],
     queryFn: () => historyApi.getPatientHistory(patientId),
@@ -122,8 +123,8 @@ export default function HistoryPage() {
         <div className="flex items-center gap-3.5">
           <button
             type="button"
-            onClick={() => navigate('/patients')}
-            aria-label="Back to Patient Registry"
+            onClick={() => navigate(location.state?.from || '/patients')}
+            aria-label="Go back"
             className="p-2.5 rounded-xl bg-surface border border-border text-foreground-muted hover:text-foreground transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ArrowLeft size={20} />
@@ -136,15 +137,34 @@ export default function HistoryPage() {
           </div>
         </div>
 
-        <Button
-          variant="outline"
-          size="md"
-          icon={Download}
-          onClick={() => historyApi.exportPatientHistory(patientId)}
-          className="min-h-[40px] text-sm font-bold"
-        >
-          Export CSV
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="md"
+            icon={Download}
+            onClick={() => historyApi.exportPatientHistory(patientId)}
+            className="min-h-[40px] text-sm font-bold"
+          >
+            Export CSV
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            icon={Plus}
+            onClick={() => navigate('/analysis', {
+              state: {
+                patient_info: {
+                  patient_id: patientId,
+                  name: data?.patient?.name || history[0]?.patient_name || '',
+                },
+                from: location.pathname,
+              },
+            })}
+            className="min-h-[40px] text-sm font-bold"
+          >
+            New Assessment
+          </Button>
+        </div>
       </div>
 
       {loading ? (

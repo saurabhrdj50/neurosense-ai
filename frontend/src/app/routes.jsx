@@ -113,6 +113,7 @@ export default function AppRoutes() {
           <Route path="/patients"  element={<PageTransition><PatientsPage /></PageTransition>} />
           <Route path="/history/:patientId" element={<PageTransition><HistoryPage /></PageTransition>} />
           <Route path="/results"   element={<PageTransition><ResultsPage /></PageTransition>} />
+          <Route path="/results/:sessionId" element={<PageTransition><ResultsPage /></PageTransition>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

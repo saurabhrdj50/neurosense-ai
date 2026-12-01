@@ -122,6 +122,7 @@ export default function DashboardPage() {
 
       const toRow = (a) => ({
         id: a.id || a.analysis_id || a.session_id || `${a.patient_info?.patient_id || a.patient_id || 'P'}-${a.created_at || ''}`,
+        sessionId: a.session_id || a.id || a.analysis_id || null,
         patientId: a.patient_info?.patient_id || a.patient_id || null,
         name: a.patient_info?.name || a.patient_name || a.name || 'Unknown Patient',
         stage: getAnalysisStage(a),
@@ -336,6 +337,45 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* ── Compact Information-Dense KPI Grid (Clickable) ───────────────── */}
+      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, tile: 'bg-primary-soft text-primary border-primary/20', onClick: () => navigate('/patients') },
+          { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full assessments', icon: FileText, tile: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20', onClick: () => navigate('/results') },
+          { label: 'Priority Alerts', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Review advised' : 'All clear', icon: HeartPulse, tile: stats.highRiskCount > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20', onClick: () => navigate('/patients?stage=ad') },
+          { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, tile: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20', onClick: () => navigate('/results') },
+        ].map((kpi, idx) => (
+          <StaggerCell
+            key={idx}
+            role="button"
+            tabIndex={0}
+            onClick={kpi.onClick}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                kpi.onClick();
+              }
+            }}
+            className="p-4 sm:p-5 rounded-2xl bg-card border border-border shadow-xs hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex flex-col gap-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-muted">{kpi.label}</span>
+              <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${kpi.tile}`} aria-hidden="true">
+                <kpi.icon size={17} />
+              </span>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className={`text-3xl font-extrabold font-mono tabular-nums tracking-tight ${idx === 2 && stats.highRiskCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
+                {ready ? <CountUp value={kpi.value} /> : <Skeleton width={64} height={34} rounded={8} />}
+              </span>
+              <span className="text-xs font-semibold text-muted shrink-0 flex items-center gap-1">
+                {kpi.sub} <ChevronRight size={12} aria-hidden="true" />
+              </span>
+            </div>
+          </StaggerCell>
+        ))}
+      </StaggerGrid>
+
       {/* ── PRIMARY FOCUS: High-Risk Urgent Triage Section ──────────────── */}
       <section 
         aria-label="Priority Clinical Attention" 
@@ -344,16 +384,16 @@ export default function DashboardPage() {
         <div className="px-5 py-3.5 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <AlertTriangle size={20} className="text-rose-500 dark:text-rose-400 shrink-0" />
-            <h2 className="text-base font-extrabold text-foreground uppercase tracking-wider">
+            <h2 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
               Priority Clinical Attention — Follow-up Advised ({stats.highRiskCount})
             </h2>
           </div>
           {stats.highRiskCount > 0 && (
             <button
-              onClick={() => navigate('/patients')}
-              className="text-sm font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 rounded-sm"
+              onClick={() => navigate('/patients?stage=ad')}
+              className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 rounded-sm"
             >
-              Review Priority Cohort <ArrowRight size={15} />
+              Review Priority Cohort <ArrowRight size={14} />
             </button>
           )}
         </div>
@@ -361,9 +401,9 @@ export default function DashboardPage() {
         {priorityAnalyses.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm border-collapse">
-              <thead className="bg-surface-secondary/80 border-b border-border text-foreground-muted text-[15px] font-bold uppercase tracking-wider select-none">
+              <thead className="bg-surface-secondary/80 border-b border-border text-foreground-muted text-xs font-bold uppercase tracking-wider select-none">
                 <tr>
-                  <th scope="col" className="py-3.5 px-4 min-w-[150px] whitespace-nowrap">
+                  <th scope="col" className="py-3 px-4 min-w-[130px] whitespace-nowrap">
                     <button 
                       type="button"
                       onClick={() => handleSortToggle('priority', 'patientId')} 
@@ -372,7 +412,7 @@ export default function DashboardPage() {
                       Patient ID {renderSortIcon(prioritySort, 'patientId')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[160px]">
+                  <th scope="col" className="py-3 px-4 min-w-[150px]">
                     <button 
                       type="button"
                       onClick={() => handleSortToggle('priority', 'name')} 
@@ -381,25 +421,25 @@ export default function DashboardPage() {
                       Patient Name {renderSortIcon(prioritySort, 'name')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[180px]">
+                  <th scope="col" className="py-3 px-4 min-w-[170px]">
                     <button 
                       type="button"
                       onClick={() => handleSortToggle('priority', 'stage')} 
                       className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
                     >
-                      Diagnostic Classification {renderSortIcon(prioritySort, 'stage')}
+                      Classification {renderSortIcon(prioritySort, 'stage')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 w-32 text-right pr-6">
+                  <th scope="col" className="py-3 px-4 w-28 text-right pr-6">
                     <button 
                       type="button"
                       onClick={() => handleSortToggle('priority', 'conf')} 
                       className="flex items-center justify-end gap-1.5 w-full hover:text-foreground font-bold uppercase focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
                     >
-                      AI Confidence {renderSortIcon(prioritySort, 'conf')}
+                      Confidence {renderSortIcon(prioritySort, 'conf')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 w-36">
+                  <th scope="col" className="py-3 px-4 w-32">
                     <button 
                       type="button"
                       onClick={() => handleSortToggle('priority', 'time')} 
@@ -408,44 +448,58 @@ export default function DashboardPage() {
                       Evaluated {renderSortIcon(prioritySort, 'time')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 w-32 text-right">Action</th>
+                  <th scope="col" className="py-3 px-4 w-40 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border text-[15px] font-medium">
+              <tbody className="divide-y divide-border text-sm font-medium">
                 {sortedPriorityAnalyses.map((item) => (
                   <tr
                     key={item.id}
                     tabIndex={0}
                     role="button"
-                    onClick={() => { if (item.patientId) navigate(`/history/${item.patientId}`) }}
+                    onClick={() => { if (item.patientId) navigate(`/history/${item.patientId}`, { state: { from: '/dashboard' } }) }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
-                        if (item.patientId) navigate(`/history/${item.patientId}`)
+                        if (item.patientId) navigate(`/history/${item.patientId}`, { state: { from: '/dashboard' } })
                       }
                     }}
                     className="hover:bg-rose-500/5 dark:hover:bg-rose-500/10 cursor-pointer transition-colors focus:outline-none focus:bg-rose-500/10"
                     aria-label={`Open history dossier for patient ${item.name}`}
                   >
-                    <td className="py-3.5 px-4 font-mono text-sm font-bold text-foreground-muted whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-xs font-bold text-foreground-muted whitespace-nowrap">
                       {item.patientId}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-foreground">
+                    <td className="py-3 px-4 font-bold text-foreground">
                       {item.name}
                     </td>
-                    <td className="py-3.5 px-4 text-rose-600 dark:text-rose-400 font-bold">
+                    <td className="py-3 px-4 text-rose-600 dark:text-rose-400 font-bold">
                       {item.stage}
                     </td>
-                    <td className="py-3.5 px-4 text-right pr-6 font-mono font-extrabold text-foreground">
+                    <td className="py-3 px-4 text-right pr-6 font-mono font-extrabold text-foreground">
                       {item.conf > 0 ? `${item.conf}%` : 'N/A'}
                     </td>
-                    <td className="py-3.5 px-4 text-foreground-muted text-sm font-medium">
+                    <td className="py-3 px-4 text-foreground-muted text-xs font-medium">
                       {item.time}
                     </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <span className="inline-flex items-center gap-1 text-sm font-bold text-rose-600 dark:text-rose-400 hover:underline">
-                        Review Dossier <ChevronRight size={15} />
-                      </span>
+                    <td className="py-3 px-4 text-right">
+                      <div className="inline-flex items-center justify-end gap-2">
+                        {item.sessionId && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/results/${item.sessionId}`, { state: { from: '/dashboard' } });
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-colors"
+                          >
+                            Report
+                          </button>
+                        )}
+                        <span className="inline-flex items-center gap-0.5 text-xs font-bold text-foreground-muted hover:text-foreground">
+                          Dossier <ChevronRight size={14} />
+                        </span>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -459,31 +513,6 @@ export default function DashboardPage() {
           </div>
         )}
       </section>
-
-      {/* ── Compact Information-Dense KPI Grid ───────────────────────────── */}
-      <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5">
-        {[
-          { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, tile: 'bg-primary-soft text-primary border-primary/20' },
-          { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full assessments', icon: FileText, tile: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20' },
-          { label: 'Priority Alerts', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Review advised' : 'All clear', icon: HeartPulse, tile: stats.highRiskCount > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' },
-          { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, tile: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20' },
-        ].map((kpi, idx) => (
-          <StaggerCell key={idx} className="p-5 rounded-2xl bg-card border border-border shadow-xs hover:border-border-strong hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-muted">{kpi.label}</span>
-              <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${kpi.tile}`} aria-hidden="true">
-                <kpi.icon size={17} />
-              </span>
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className={`text-3xl sm:text-4xl font-extrabold font-mono tabular-nums tracking-tight ${idx === 2 && stats.highRiskCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-foreground'}`}>
-                {ready ? <CountUp value={kpi.value} /> : <Skeleton width={64} height={34} rounded={8} />}
-              </span>
-              <span className="text-xs font-semibold text-muted shrink-0">{kpi.sub}</span>
-            </div>
-          </StaggerCell>
-        ))}
-      </StaggerGrid>
 
       {/* ── Compact Analytics Charts ─────────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -623,9 +652,9 @@ export default function DashboardPage() {
         {recentAnalyses.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm border-collapse">
-              <thead className="bg-surface-secondary/80 border-b border-border text-foreground-muted text-[15px] font-bold uppercase tracking-wider select-none">
+              <thead className="bg-surface-secondary/80 border-b border-border text-foreground-muted text-xs font-bold uppercase tracking-wider select-none">
                 <tr>
-                  <th scope="col" className="py-3.5 px-4 min-w-[150px] whitespace-nowrap">
+                  <th scope="col" className="py-3 px-4 min-w-[130px] whitespace-nowrap">
                     <button 
                       onClick={() => handleSortToggle('recent', 'patientId')} 
                       className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
@@ -633,7 +662,7 @@ export default function DashboardPage() {
                       Patient ID {renderSortIcon(recentSort, 'patientId')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[160px]">
+                  <th scope="col" className="py-3 px-4 min-w-[150px]">
                     <button 
                       onClick={() => handleSortToggle('recent', 'name')} 
                       className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
@@ -641,23 +670,23 @@ export default function DashboardPage() {
                       Patient Name {renderSortIcon(recentSort, 'name')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 min-w-[180px]">
+                  <th scope="col" className="py-3 px-4 min-w-[170px]">
                     <button 
                       onClick={() => handleSortToggle('recent', 'stage')} 
                       className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
                     >
-                      Diagnostic Classification {renderSortIcon(recentSort, 'stage')}
+                      Classification {renderSortIcon(recentSort, 'stage')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 w-32 text-right pr-6">
+                  <th scope="col" className="py-3 px-4 w-28 text-right pr-6">
                     <button 
                       onClick={() => handleSortToggle('recent', 'conf')} 
                       className="flex items-center justify-end gap-1.5 w-full hover:text-foreground font-bold uppercase"
                     >
-                      AI Confidence {renderSortIcon(recentSort, 'conf')}
+                      Confidence {renderSortIcon(recentSort, 'conf')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 w-36">
+                  <th scope="col" className="py-3 px-4 w-32">
                     <button 
                       onClick={() => handleSortToggle('recent', 'risk')} 
                       className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
@@ -665,51 +694,68 @@ export default function DashboardPage() {
                       Risk Level {renderSortIcon(recentSort, 'risk')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3.5 px-4 w-36">
+                  <th scope="col" className="py-3 px-4 w-32">
                     <button 
                       onClick={() => handleSortToggle('recent', 'time')} 
                       className="flex items-center gap-1.5 hover:text-foreground font-bold uppercase"
                     >
-                      Date Evaluated {renderSortIcon(recentSort, 'time')}
+                      Evaluated {renderSortIcon(recentSort, 'time')}
                     </button>
                   </th>
+                  <th scope="col" className="py-3 px-4 w-28 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border text-[15px] font-medium">
+              <tbody className="divide-y divide-border text-sm font-medium">
                 {sortedRecentAnalyses.map((item) => (
                   <tr
                     key={item.id}
                     tabIndex={0}
                     role="button"
-                    onClick={() => { if (item.patientId) navigate(`/history/${item.patientId}`) }}
+                    onClick={() => { if (item.patientId) navigate(`/history/${item.patientId}`, { state: { from: '/dashboard' } }) }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
-                        if (item.patientId) navigate(`/history/${item.patientId}`)
+                        if (item.patientId) navigate(`/history/${item.patientId}`, { state: { from: '/dashboard' } })
                       }
                     }}
                     className="hover:bg-surface-hover/80 cursor-pointer transition-colors focus:outline-none focus:bg-surface-hover"
                     aria-label={`Open history dossier for patient ${item.name}`}
                   >
-                    <td className="py-3.5 px-4 font-mono text-sm font-bold text-foreground-muted whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-xs font-bold text-foreground-muted whitespace-nowrap">
                       {item.patientId}
                     </td>
-                    <td className="py-3.5 px-4 font-bold text-foreground">
+                    <td className="py-3 px-4 font-bold text-foreground">
                       {item.name}
                     </td>
-                    <td className="py-3.5 px-4 text-foreground font-medium">
+                    <td className="py-3 px-4 text-foreground font-medium">
                       {item.stage}
                     </td>
-                    <td className="py-3.5 px-4 text-right pr-6 font-mono font-extrabold text-foreground">
+                    <td className="py-3 px-4 text-right pr-6 font-mono font-extrabold text-foreground">
                       {item.conf > 0 ? `${item.conf}%` : 'N/A'}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-4">
                       <Badge variant={item.risk.toLowerCase()}>
                         {item.risk}
                       </Badge>
                     </td>
-                    <td className="py-3.5 px-4 text-foreground-muted text-sm font-medium">
+                    <td className="py-3 px-4 text-foreground-muted text-xs font-medium">
                       {item.time}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      {item.sessionId ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/results/${item.sessionId}`, { state: { from: '/dashboard' } });
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold transition-colors"
+                        >
+                          Report
+                        </button>
+                      ) : (
+                        <ChevronRight size={14} className="inline text-foreground-muted" />
+                      )}
                     </td>
                   </tr>
                 ))}

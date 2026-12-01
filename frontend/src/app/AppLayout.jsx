@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, X } from 'lucide-react'
@@ -37,6 +37,7 @@ function ROUTE_TITLE_DEFAULTS() {
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const mainRef = useRef(null)
   // Delete/analysis propagation: invalidates all caches when clinical data
   // changes in any session (doctor, admin, or another tab).
   useDataSync()
@@ -52,6 +53,7 @@ export default function AppLayout() {
 
   // Scroll to top + document title on route change
   useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0
     window.scrollTo(0, 0)
     document.title = `${ROUTE_TITLES[location.pathname] || ROUTE_TITLE_DEFAULTS()} · NeuroSense AI`
   }, [location.pathname])
@@ -154,6 +156,7 @@ export default function AppLayout() {
       <div className="flex flex-col flex-1 overflow-hidden min-w-0">
         <TopBar onMenuClick={() => setMobileDrawerOpen(o => !o)} />
         <main
+          ref={mainRef}
           className="flex-1 overflow-y-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 max-w-[1600px] w-full mx-auto"
           style={{ scrollbarGutter: 'stable' }}
         >

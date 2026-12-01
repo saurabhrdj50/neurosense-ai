@@ -156,7 +156,17 @@ export default function PatientsPage() {
 
   /* Search & Filter State */
   const [search, setSearch] = useState('')
-  const [stageFilter, setStageFilter] = useState('all') // 'all' | 'normal' | 'mci' | 'ad' | 'unassessed'
+  const [stageFilter, setStageFilter] = useState(() => {
+    const param = new URLSearchParams(location.search).get('stage')
+    return ['all', 'normal', 'mci', 'ad', 'unassessed'].includes(param) ? param : 'all'
+  }) // 'all' | 'normal' | 'mci' | 'ad' | 'unassessed'
+
+  useEffect(() => {
+    const param = new URLSearchParams(location.search).get('stage')
+    if (param && ['all', 'normal', 'mci', 'ad', 'unassessed'].includes(param)) {
+      setStageFilter(param)
+    }
+  }, [location.search])
 
   /* Modal State */
   const [addOpen, setAddOpen] = useState(false)
@@ -512,7 +522,7 @@ export default function PatientsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
         {/* ── LEFT SIDEBAR: Master Patient Registry (4 Cols with vertical divider border) ────────── */}
-        <div className="lg:col-span-4 space-y-3 lg:pr-5 lg:border-r lg:border-border">
+        <div className="lg:col-span-4 lg:sticky lg:top-4 space-y-3 lg:pr-5 lg:border-r lg:border-border">
           
           {/* Search Box & Quick Filter Chips */}
           <div className="bg-card border border-border rounded-2xl p-3 shadow-2xs space-y-2.5">
@@ -679,11 +689,33 @@ export default function PatientsPage() {
                       size="sm"
                       variant="primary"
                       icon={Activity}
-                      onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })}
+                      onClick={() => navigate('/analysis', { state: { patient_info: activePatient, from: '/patients' } })}
                       className="min-h-[38px] text-xs font-bold px-3.5"
                     >
                       Start New Assessment
                     </Button>
+                  </div>
+                </div>
+
+                {/* Compact Clinical Snapshot Strip */}
+                <div className="grid grid-cols-3 gap-2.5 pt-1">
+                  <div className="rounded-xl border border-border bg-surface-secondary/40 px-3 py-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block">Last Evaluated</span>
+                    <span className="text-xs font-extrabold text-foreground mt-0.5 block truncate">
+                      {activePatient.lastAnalysis ? formatDate(activePatient.lastAnalysis) : 'Not yet'}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-border bg-surface-secondary/40 px-3 py-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block">Reported Score</span>
+                    <span className="text-xs font-extrabold font-mono text-foreground mt-0.5 block">
+                      {activePatient.conf > 0 ? `${activePatient.conf}%` : 'N/A'}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-border bg-surface-secondary/40 px-3 py-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted block">Sessions</span>
+                    <span className="text-xs font-extrabold font-mono text-foreground mt-0.5 block">
+                      {activePatient.history.length} recorded
+                    </span>
                   </div>
                 </div>
 
@@ -777,15 +809,28 @@ export default function PatientsPage() {
                                 </span>
                               </div>
 
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                icon={Download}
-                                onClick={() => handleDownloadAnalysis(item)}
-                                className="min-h-[34px] text-xs font-bold px-3 border-primary/30 text-primary hover:bg-primary/10"
-                              >
-                                Download Report (CSV)
-                              </Button>
+                              <div className="flex items-center gap-2">
+                                {item.session_id && (
+                                  <Button
+                                    size="sm"
+                                    variant="primary"
+                                    icon={FileText}
+                                    onClick={() => navigate(`/results/${item.session_id}`, { state: { from: '/patients' } })}
+                                    className="min-h-[34px] text-xs font-bold px-3"
+                                  >
+                                    Open Report
+                                  </Button>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  icon={Download}
+                                  onClick={() => handleDownloadAnalysis(item)}
+                                  className="min-h-[34px] text-xs font-bold px-3 border-primary/30 text-primary hover:bg-primary/10"
+                                >
+                                  CSV
+                                </Button>
+                              </div>
                             </div>
 
                             {/* Key Pillar Badges with Soft Color-Coded Background Tints */}

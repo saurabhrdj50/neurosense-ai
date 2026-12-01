@@ -83,6 +83,9 @@ export default function AnalysisPage() {
         photo: null
       });
       setSelectedPatient(prefill);
+      if (prefill.name && prefill.patient_id) {
+        setStep((s) => (s === 0 ? 1 : s));
+      }
       toast.success(`Loaded patient profile: ${prefill.name || prefill.patient_id}`);
     }
   }, [location.state]);
@@ -283,7 +286,8 @@ export default function AnalysisPage() {
   /* ── Keyboard Shortcuts (Arrow Left/Right, Ctrl+S, Ctrl+Enter) ────── */
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+      const el = document.activeElement;
+      if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el?.tagName) || el?.getAttribute?.('role') === 'slider') return;
 
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
         e.preventDefault();
@@ -546,7 +550,13 @@ export default function AnalysisPage() {
 
           {/* Header Action Buttons */}
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="md" icon={FileSpreadsheet} onClick={() => navigate('/results')} className="hidden lg:inline-flex text-sm font-semibold">
+            <Button
+              variant="ghost"
+              size="md"
+              icon={FileSpreadsheet}
+              onClick={() => (hasUnsavedChanges() ? setLeaveModalOpen(true) : navigate('/results'))}
+              className="hidden lg:inline-flex text-sm font-semibold"
+            >
               Results
             </Button>
             <Button variant="outline" size="md" icon={Save} onClick={() => saveDraft()} className="hidden sm:inline-flex text-sm font-semibold shadow-2xs">
@@ -612,9 +622,21 @@ export default function AnalysisPage() {
           {/* Left Navigation Sidebar */}
           <aside className="w-[275px] flex-shrink-0 hidden md:flex flex-col overflow-y-auto p-4 bg-surface/75 backdrop-blur-sm border-r border-border/80 space-y-4">
             <div className="space-y-1.5">
-              <div className="px-2 py-1 flex items-center justify-between text-xs font-extrabold text-foreground-muted uppercase tracking-wider mb-2">
+              <div className="px-2 py-1 flex items-center justify-between text-xs font-extrabold text-foreground-muted uppercase tracking-wider mb-1">
                 <span>Examination Steps</span>
                 <span className="font-mono text-primary font-bold text-xs bg-primary/10 px-2 py-0.5 rounded-md">{completedCount}/{STEPS.length} Completed</span>
+              </div>
+              <div className="mb-3 rounded-xl border border-border bg-card px-3 py-2 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-foreground-muted">Readiness</span>
+                  <span className="font-mono text-primary">{Math.round((completedCount / STEPS.length) * 100)}%</span>
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-primary transition-all duration-300"
+                    style={{ width: `${Math.round((completedCount / STEPS.length) * 100)}%` }}
+                  />
+                </div>
               </div>
 
               {STEPS.map((s, idx) => {

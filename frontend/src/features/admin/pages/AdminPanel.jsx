@@ -1,22 +1,25 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown } from 'lucide-react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Tabs from '../../../shared/components/ui/Tabs'
 import Badge from '../../../shared/components/ui/Badge'
 import DataTable from '../../../shared/components/ui/DataTable'
 import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
 import Card from '../../../shared/components/ui/Card'
+import Modal from '../../../shared/components/ui/Modal'
 import { adminApi } from '../api/adminApi'
 import ConfirmModal from '../../../shared/components/ui/ConfirmModal'
 import { doctorDisplayName } from '../../../shared/utils/clinicalMappers'
 import { patientsApi } from '../../patients/api/patientsApi'
+import { historyApi } from '../../history/api/historyApi'
+import { analysisApi } from '../../analysis/api/analysisApi'
 import API_URL from '../../../config/api'
 import { DATA_CHANGED_EVENT } from '../../../shared/utils/dataSync'
 
 export default function AdminPanel() {
-  const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [loading, setLoading]       = useState(true)
   const [doctors, setDoctors]       = useState([])
   const [patients, setPatients]     = useState([])
@@ -26,10 +29,23 @@ export default function AdminPanel() {
   // when the walked pages were capped before the end of the table.
   const [totals, setTotals]         = useState({ patients: null, analyses: null, audit: null })
   const [health, setHealth]         = useState(null)
-  const [activeTab, setActiveTab]   = useState('doctors')
+  const tabParam = searchParams.get('tab')
+  const activeTab = ['doctors', 'patients', 'assessments', 'audit'].includes(tabParam) ? tabParam : 'doctors'
+  const setActiveTab = useCallback((tab) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (!tab || tab === 'doctors') next.delete('tab')
+      else next.set('tab', tab)
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
+  const [detailPatient, setDetailPatient] = useState(null)
+  const [detailSession, setDetailSession] = useState(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+  const [downloadingPdf, setDownloadingPdf] = useState(false)
   const [selectedDoctorId, setSelectedDoctorId] = useState(null)
   const [selectedDoctorName, setSelectedDoctorName] = useState('')
-  const [viewMode, setViewMode] = useState('grid')
+  const [viewMode, setViewMode] = useState('list')
   const [gridDownloadOpen, setGridDownloadOpen] = useState(false)
   const gridDownloadRef = useRef(null)
 
@@ -55,7 +71,7 @@ export default function AdminPanel() {
       }
       setActiveTab('patients')
     }
-  }, [location.state, doctors])
+  }, [location.state, doctors, setActiveTab])
 
 
 
@@ -112,9 +128,51 @@ export default function AdminPanel() {
       : kind === 'session' ? adminApi.deleteSession
       : adminApi.deletePatient
     await api(id)
-    toast.success(kind === 'doctor' ? 'Doctor deleted' : kind === 'session' ? 'Session deleted' : 'Patient deleted')
+    toast.success(kind === 'doctor' ? 'Doctor deleted' : kind === 'session' ? 'Assessment deleted' : 'Patient deleted')
+    if (kind === 'patient' && detailPatient?.patient_id === id) setDetailPatient(null)
+    if (kind === 'session' && detailSession?.session_id === id) setDetailSession(null)
     loadData()
-  }, [loadData])
+  }, [loadData, detailPatient, detailSession])
+
+  const openSessionDetail = useCallback(async (row) => {
+    const sid = row?.session_id || row?.id
+    if (!sid) return
+    setDetailSession({ ...row, session_id: sid, _loading: true })
+    setDetailLoading(true)
+    try {
+      const detail = await historyApi.getSessionDetail(sid)
+      const sessionObj = detail?.analysis || detail
+      setDetailSession({ ...row, ...sessionObj, session_id: sid, _loading: false })
+    } catch {
+      setDetailSession((prev) => (prev ? { ...prev, _loading: false } : null))
+    } finally {
+      setDetailLoading(false)
+    }
+  }, [])
+
+  const handleDownloadSessionPdf = useCallback(async (sessionRow) => {
+    if (!sessionRow || downloadingPdf) return
+    setDownloadingPdf(true)
+    const tid = toast.loading('Generating PDF report…')
+    try {
+      let payload = sessionRow.results || sessionRow.full_results || null
+      if (!payload && (sessionRow.session_id || sessionRow.id)) {
+        const detail = await historyApi.getSessionDetail(sessionRow.session_id || sessionRow.id)
+        const sessionObj = detail?.analysis || detail
+        payload = sessionObj?.results || sessionObj?.full_results || null
+      }
+      if (!payload) {
+        toast.error('Report payload is unavailable for PDF export.', { id: tid })
+        return
+      }
+      await analysisApi.downloadPdfReport(payload)
+      toast.success('PDF report downloaded!', { id: tid })
+    } catch (err) {
+      toast.error(err?.message || 'Failed to download PDF.', { id: tid })
+    } finally {
+      setDownloadingPdf(false)
+    }
+  }, [downloadingPdf])
 
   const filteredPatients = useMemo(() => {
     if (!selectedDoctorId) return patients
@@ -133,10 +191,10 @@ export default function AdminPanel() {
   ), [])
 
   const TABS = [
-    { id: 'doctors',   label: `Doctors (${doctors.length})`,   icon: UserCog },
-    { id: 'patients',  label: `Patients (${totals.patients ?? filteredPatients.length})`, icon: Users },
-    { id: 'analyses',  label: `Analyses (${totals.analyses ?? analyses.length})`, icon: FileText },
-    { id: 'audit',     label: `Audit Trail (${totals.audit ?? auditLogs.length})`, icon: Shield },
+    { id: 'doctors',     label: `Doctors (${doctors.length})`,   icon: UserCog },
+    { id: 'patients',    label: `Patients (${totals.patients ?? filteredPatients.length})`, icon: Users },
+    { id: 'assessments', label: `Assessments (${totals.analyses ?? analyses.length})`, icon: FileText },
+    { id: 'audit',       label: `Audit Trail (${totals.audit ?? auditLogs.length})`, icon: Shield },
   ]
 
   const doctorColumns = useMemo(() => [
@@ -209,7 +267,7 @@ export default function AdminPanel() {
       id: 'actions',
       label: 'Actions',
       sortable: false,
-      width: 110,
+      width: 170,
       render: (_, row) => (
         <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
           <button
@@ -221,17 +279,19 @@ export default function AdminPanel() {
             }}
             title="View patients managed by this doctor"
             aria-label={`View patients managed by ${row.full_name || row.username}`}
-            className="p-1.5 rounded-md text-primary bg-primary-subtle border border-primary/20 hover:bg-primary/20 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] min-w-[32px] flex items-center justify-center"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Users size={13} aria-hidden="true" />
+            <Users size={12} aria-hidden="true" />
+            <span>Patients</span>
           </button>
           <button
             type="button"
             onClick={() => requestDelete('doctor', row.id, row.full_name || row.username)}
             aria-label={`Delete doctor ${row.full_name || row.username}`}
-            className="p-1.5 rounded-md text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-danger bg-danger/10 hover:bg-danger/20 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Trash2 size={13} aria-hidden="true" />
+            <Trash2 size={12} aria-hidden="true" />
+            <span>Delete</span>
           </button>
         </div>
       )
@@ -313,46 +373,49 @@ export default function AdminPanel() {
       id: 'actions',
       label: 'Actions',
       sortable: false,
-      width: 120,
+      width: 220,
       render: (_, row) => (
         <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
           <button
             type="button"
-            onClick={() => navigate(`/history/${row.patient_id}`)}
-            title="View Patient History"
-            aria-label={`View history for patient ${row.name}`}
-            className="p-1.5 rounded-md bg-surface-secondary border border-border text-foreground-muted hover:text-primary hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] min-w-[32px] flex items-center justify-center"
+            onClick={() => setDetailPatient(row)}
+            title="View Patient Details"
+            aria-label={`View details for patient ${row.name}`}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Eye size={13} aria-hidden="true" />
+            <Eye size={12} aria-hidden="true" />
+            <span>Details</span>
           </button>
           <button
             type="button"
             onClick={() => patientsApi.export(row.patient_id)}
             title="Export CSV"
             aria-label={`Export CSV for patient ${row.name}`}
-            className="p-1.5 rounded-md bg-surface-secondary border border-border text-foreground-muted hover:text-emerald-500 hover:border-emerald-500/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-foreground bg-surface-secondary border border-border hover:bg-surface-hover transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Download size={13} aria-hidden="true" />
+            <Download size={12} aria-hidden="true" />
+            <span>CSV</span>
           </button>
           <button
             type="button"
             onClick={() => requestDelete('patient', row.patient_id, row.name)}
             aria-label={`Delete patient ${row.name}`}
-            className="p-1.5 rounded-md text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-danger bg-danger/10 hover:bg-danger/20 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Trash2 size={13} aria-hidden="true" />
+            <Trash2 size={12} aria-hidden="true" />
+            <span>Delete</span>
           </button>
         </div>
       )
     }
-  ], [requestDelete, navigate])
+  ], [requestDelete])
 
   const analysisColumns = useMemo(() => [
     {
       id: 'session_id',
       label: 'Session ID',
       sortable: true,
-      width: 80,
+      width: 90,
       render: (_, row) => <span className="font-mono text-xs text-foreground-subtle">#{row.id || row.session_id}</span>
     },
     {
@@ -380,24 +443,24 @@ export default function AdminPanel() {
       id: 'stage',
       label: 'Stage',
       sortable: true,
-      width: 130,
+      width: 160,
       render: (_, row) => {
         const stage = row.stage || row.final_stage || row.mri_stage || 'Unknown'
         let variant = 'neutral'
-        if (stage === 'Normal' || stage.toLowerCase().includes('non')) variant = 'success'
-        else if (stage === 'Mild' && !stage.toLowerCase().includes('moderate')) variant = 'warning'
-        else if (stage.toLowerCase().includes('moderate') || stage.toLowerCase().includes('severe')) variant = 'danger'
+        if (stage.toLowerCase().includes('normal') || stage.toLowerCase().includes('non')) variant = 'success'
+        else if (stage.toLowerCase().includes('mild') || stage.toLowerCase().includes('mci')) variant = 'warning'
+        else if (stage.toLowerCase().includes('moderate') || stage.toLowerCase().includes('severe') || stage.toLowerCase().includes('alzheimer')) variant = 'danger'
         return <Badge variant={variant}>{stage}</Badge>
       }
     },
     {
       id: 'confidence',
-      label: 'Confidence',
+      label: 'Score',
       sortable: true,
-      width: 110,
+      width: 90,
       render: (_, row) => {
         const conf = Number(row.confidence || row.final_confidence || row.mri_confidence || 0)
-        return <span className="font-semibold text-xs text-foreground-muted">{conf.toFixed(1)}%</span>
+        return <span className="font-semibold font-mono text-xs text-foreground-muted">{conf.toFixed(1)}%</span>
       }
     },
     {
@@ -420,31 +483,43 @@ export default function AdminPanel() {
       id: 'actions',
       label: 'Actions',
       sortable: false,
-      width: 90,
+      width: 220,
       render: (_, row) => (
         <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
           <button
             type="button"
-            onClick={() => navigate(`/history/${row.patient_id || row.patient_info?.patient_id}`)}
-            title="View Patient History"
-            aria-label={`View history for session #${row.id || row.session_id}`}
-            className="p-1.5 rounded-md bg-surface-secondary border border-border text-foreground-muted hover:text-primary transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[32px] min-w-[32px] flex items-center justify-center"
+            onClick={() => openSessionDetail(row)}
+            title="View Assessment Details"
+            aria-label={`View details for session #${row.id || row.session_id}`}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Eye size={13} aria-hidden="true" />
+            <Eye size={12} aria-hidden="true" />
+            <span>Details</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleDownloadSessionPdf(row)}
+            title="Download PDF"
+            aria-label={`Download PDF for session #${row.id || row.session_id}`}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-foreground bg-surface-secondary border border-border hover:bg-surface-hover transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Download size={12} aria-hidden="true" />
+            <span>PDF</span>
           </button>
           <button
             type="button"
             onClick={() => requestDelete('session', row.id || row.session_id, row.patient_name || row.patient_id)}
-            title="Delete Session"
+            title="Delete Assessment"
             aria-label={`Delete session #${row.id || row.session_id}`}
-            className="p-1.5 rounded-md text-red-500 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 min-h-[32px] min-w-[32px] flex items-center justify-center"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-danger bg-danger/10 hover:bg-danger/20 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Trash2 size={13} aria-hidden="true" />
+            <Trash2 size={12} aria-hidden="true" />
+            <span>Delete</span>
           </button>
         </div>
       )
     }
-  ], [requestDelete, navigate])
+  ], [requestDelete, openSessionDetail, handleDownloadSessionPdf])
 
   const auditColumns = useMemo(() => [
     {
@@ -494,19 +569,19 @@ export default function AdminPanel() {
   ], [])
 
   if (loading) {
-    return <div className="max-w-6xl mx-auto"><SectionSkeleton rows={4} /></div>
+    return <div className="w-full"><SectionSkeleton rows={4} /></div>
   }
 
   return (
-    <div className="max-w-6xl mx-auto space-y-5 font-sans">
+    <div className="w-full space-y-5 font-sans">
       {/* Header */}
       <div className="flex items-center gap-3 pb-2 border-b border-border">
         <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 flex items-center justify-center font-bold">
           <Shield size={20} aria-hidden="true" />
         </div>
         <div>
-          <h1 className="text-xl font-extrabold text-foreground tracking-tight font-heading">Admin Panel &amp; Access Governance</h1>
-          <p className="text-xs font-medium text-foreground-muted mt-0.5">Manage clinician accounts, patient rosters &amp; audit logs</p>
+          <h1 className="text-xl font-extrabold text-foreground tracking-tight font-heading">Management</h1>
+          <p className="text-xs font-medium text-foreground-muted mt-0.5">Manage doctors, patients, assessments &amp; audit logs</p>
         </div>
       </div>
 
@@ -709,8 +784,8 @@ export default function AdminPanel() {
                       return (
                         <div
                           key={pat.patient_id}
-                          onClick={() => navigate(`/history/${pat.patient_id}`)}
-                          className="group p-5 rounded-2xl bg-surface border border-border shadow-xs hover:shadow hover:border-indigo-500/40 transition-all duration-200 cursor-pointer flex flex-col justify-between"
+                          onClick={() => setDetailPatient(pat)}
+                          className="group p-5 rounded-2xl bg-surface border border-border shadow-xs hover:shadow hover:border-primary/40 transition-all duration-200 cursor-pointer flex flex-col justify-between"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-3">
@@ -750,14 +825,16 @@ export default function AdminPanel() {
                             </span>
                             <div className="flex items-center gap-1.5">
                               <button
-                                onClick={() => navigate(`/history/${pat.patient_id}`)}
+                                type="button"
+                                onClick={() => setDetailPatient(pat)}
                                 className="p-2.5 rounded-xl bg-surface-secondary hover:bg-surface-hover border border-border text-foreground-muted hover:text-primary transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                                title="View History"
-                                aria-label={`View clinical history for ${pat.name}`}
+                                title="View Details"
+                                aria-label={`View details for ${pat.name}`}
                               >
                                 <Eye size={14} />
                               </button>
                               <button
+                                type="button"
                                 onClick={() => patientsApi.export(pat.patient_id)}
                                 className="p-2.5 rounded-xl bg-surface-secondary hover:bg-surface-hover border border-border text-foreground-muted hover:text-emerald-500 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
                                 title="Export Patient Data CSV"
@@ -793,12 +870,12 @@ export default function AdminPanel() {
             )}
           </div>
         )}
-        {activeTab === 'analyses' && (
-            <DataTable
-            tableId="admin_analyses"
+        {activeTab === 'assessments' && (
+          <DataTable
+            tableId="admin_assessments"
             columns={analysisColumns}
             data={analyses}
-            searchPlaceholder="Search analyses by patient name, ID, or stage..."
+            searchPlaceholder="Search assessments by patient name, ID, or stage..."
             selectable={false}
           />
         )}
@@ -813,19 +890,17 @@ export default function AdminPanel() {
         )}
       </div>
 
-      {/* Permanent deletion warning */}
-      <div className="flex items-start gap-3 px-4 py-3.5 rounded-2xl bg-danger/10 border border-danger/20">
-        <AlertTriangle size={16} className="text-danger shrink-0 mt-0.5" aria-hidden="true" />
-        <p className="text-xs text-danger font-medium leading-relaxed">
-          Administrative deletions are permanent. All associated clinical records and session histories will be unrecoverable.
-        </p>
-      </div>
+      {/* Subtle deletion notice */}
+      <p className="text-xs text-foreground-muted flex items-center gap-1.5 pt-1">
+        <AlertTriangle size={13} className="text-amber-500 shrink-0" aria-hidden="true" />
+        <span>Deletions are permanent and cannot be undone.</span>
+      </p>
 
       <ConfirmModal
         open={confirmRequest !== null}
         onClose={() => setConfirmRequest(null)}
         onConfirm={() => runConfirmedDelete(confirmRequest)}
-        title={confirmRequest?.kind === 'doctor' ? 'Delete this doctor?' : confirmRequest?.kind === 'session' ? 'Delete this analysis session?' : 'Delete this patient?'}
+        title={confirmRequest?.kind === 'doctor' ? 'Delete this doctor?' : confirmRequest?.kind === 'session' ? 'Delete this assessment?' : 'Delete this patient?'}
         message={
           confirmRequest?.kind === 'doctor'
             ? `All clinical records for ${confirmRequest?.label} will be permanently removed.`
@@ -834,6 +909,146 @@ export default function AdminPanel() {
             : `All clinical records and session histories for ${confirmRequest?.label} will be permanently removed.`
         }
       />
+
+      {/* In-Page Admin Patient Detail Modal */}
+      <Modal
+        open={detailPatient !== null}
+        onClose={() => setDetailPatient(null)}
+        title={detailPatient ? `${detailPatient.name} (${detailPatient.patient_id})` : 'Patient Details'}
+        maxWidth={640}
+      >
+        {detailPatient && (() => {
+          const patientSessions = analyses.filter(
+            (a) => (a.patient_id || a.patient_info?.patient_id) === detailPatient.patient_id
+          )
+          return (
+            <div className="space-y-4 text-xs font-sans">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                  <span className="text-[10px] font-bold uppercase text-foreground-muted block">Age / Sex</span>
+                  <span className="font-bold text-foreground mt-0.5 block">{detailPatient.age ?? '—'}y · {detailPatient.sex || '—'}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                  <span className="text-[10px] font-bold uppercase text-foreground-muted block">Education</span>
+                  <span className="font-bold text-foreground mt-0.5 block">{detailPatient.education_years != null ? `${detailPatient.education_years} yrs` : '—'}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                  <span className="text-[10px] font-bold uppercase text-foreground-muted block">Clinician</span>
+                  <span className="font-bold text-foreground mt-0.5 block truncate">{detailPatient.doctor_username ? doctorDisplayName(detailPatient.doctor_username) : `ID: ${detailPatient.created_by ?? '—'}`}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                  <span className="text-[10px] font-bold uppercase text-foreground-muted block">Assessments</span>
+                  <span className="font-bold font-mono text-foreground mt-0.5 block">{patientSessions.length}</span>
+                </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-surface-secondary/40 border border-border">
+                <span className="text-[10px] font-bold uppercase text-foreground-muted block mb-1">Clinical Notes</span>
+                <p className="text-foreground font-medium">{detailPatient.notes || 'No notes recorded.'}</p>
+              </div>
+
+              <div className="space-y-2">
+                <h4 className="font-bold uppercase tracking-wider text-foreground-muted">Assessments ({patientSessions.length})</h4>
+                {patientSessions.length === 0 ? (
+                  <p className="text-foreground-muted py-4 text-center border border-dashed border-border rounded-xl">No assessments recorded.</p>
+                ) : (
+                  <div className="divide-y divide-border border border-border rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+                    {patientSessions.map((s) => (
+                      <div key={s.session_id || s.id} className="flex items-center justify-between gap-2 px-3 py-2.5 bg-surface">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-foreground-muted">#{s.session_id || s.id}</span>
+                          <span className="font-bold text-foreground truncate">{s.stage || 'Unknown'}</span>
+                          <span className="font-mono text-foreground-muted">{Number(s.confidence || 0).toFixed(1)}%</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button type="button" onClick={() => openSessionDetail(s)} className="px-2 py-1 rounded bg-primary/10 text-primary font-bold hover:bg-primary/20">Details</button>
+                          <button type="button" onClick={() => handleDownloadSessionPdf(s)} className="px-2 py-1 rounded border border-border font-bold hover:bg-surface-hover">PDF</button>
+                          <button type="button" onClick={() => requestDelete('session', s.id || s.session_id, detailPatient.name)} className="px-2 py-1 rounded bg-danger/10 text-danger font-bold hover:bg-danger/20">Delete</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })()}
+      </Modal>
+
+      {/* In-Page Admin Assessment Detail Modal */}
+      <Modal
+        open={detailSession !== null}
+        onClose={() => setDetailSession(null)}
+        title={detailSession ? `Assessment #${detailSession.session_id || detailSession.id}` : 'Assessment Details'}
+        maxWidth={600}
+      >
+        {detailSession && (() => {
+          const res = detailSession.results || detailSession.full_results || {}
+          const mri = res.mri || {}
+          const cog = res.cognitive || {}
+          const sp = res.speech || res.sentiment || {}
+          const rsk = res.risk_profile || res.risk || {}
+          const stage = res.fusion?.stage || detailSession.stage || 'Unknown'
+          const conf = Number(res.fusion?.confidence ?? detailSession.confidence ?? 0).toFixed(1)
+          return (
+            <div className="space-y-4 text-xs font-sans">
+              {detailLoading ? (
+                <SectionSkeleton rows={3} />
+              ) : (
+                <>
+                  <div className="flex items-center justify-between flex-wrap gap-2 pb-3 border-b border-border">
+                    <div>
+                      <p className="font-bold text-sm text-foreground">{detailSession.patient_name || res.patient_info?.name || 'Patient'}</p>
+                      <p className="font-mono text-foreground-muted">{detailSession.patient_id || res.patient_info?.patient_id || '—'}</p>
+                    </div>
+                    <div className="text-right">
+                      <Badge variant="neutral">{stage}</Badge>
+                      <p className="font-mono font-bold text-foreground mt-1">Score: {conf}%</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                      <span className="text-[10px] font-bold uppercase text-foreground-muted block">MRI Stage</span>
+                      <span className="font-bold text-foreground mt-0.5 block">{mri.stage || detailSession.mri_stage || 'Not available'}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                      <span className="text-[10px] font-bold uppercase text-foreground-muted block">Cognitive Score</span>
+                      <span className="font-bold text-foreground mt-0.5 block">{cog.composite_score != null ? `${cog.composite_score}/100` : 'Not available'}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                      <span className="text-[10px] font-bold uppercase text-foreground-muted block">Speech</span>
+                      <span className="font-bold text-foreground mt-0.5 block">{sp.pause_frequency || res.audio_transcription?.text ? 'Assessed' : 'Not available'}</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-surface-secondary/50 border border-border">
+                      <span className="text-[10px] font-bold uppercase text-foreground-muted block">Risk Category</span>
+                      <span className="font-bold text-foreground mt-0.5 block">{rsk.risk_category || rsk.risk_label || 'Not assessed'}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadSessionPdf(detailSession)}
+                      disabled={downloadingPdf}
+                      className="px-3.5 py-2 rounded-xl border border-border font-bold text-foreground hover:bg-surface-hover cursor-pointer"
+                    >
+                      {downloadingPdf ? 'Downloading…' : 'Download PDF'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => requestDelete('session', detailSession.id || detailSession.session_id, detailSession.patient_name || detailSession.patient_id)}
+                      className="px-3.5 py-2 rounded-xl bg-danger/10 text-danger font-bold hover:bg-danger/20 cursor-pointer"
+                    >
+                      Delete Assessment
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )
+        })()}
+      </Modal>
     </div>
   )
 }

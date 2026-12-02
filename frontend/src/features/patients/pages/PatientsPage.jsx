@@ -88,7 +88,7 @@ function UndoDeleteToast({ toastId, patientName, onUndo, duration = 7 }) {
             Patient {patientName} deleted
           </p>
           <p className="text-[11px] text-foreground-muted font-medium mt-0.5">
-            Dossier &amp; test history queued for permanent deletion.
+            Patient record &amp; history queued for permanent deletion.
           </p>
         </div>
         <button
@@ -601,7 +601,7 @@ export default function PatientsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-border">
         <div>
           <h1 className="text-2xl font-extrabold text-foreground tracking-tight flex items-center gap-2.5">
-            Patient Workspace
+            Patients
             <span className="text-xs font-mono font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
               {patientsQuery.data?.total ?? enrichedPatients.length} Active Patients
             </span>

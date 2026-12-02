@@ -2,17 +2,16 @@ import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Menu, Shield,
-  Settings, HelpCircle, User, LogOut, ChevronDown
+  Settings, User, LogOut, ChevronDown
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../providers/AuthProvider'
 import ThemeToggle from '../ThemeToggle'
 import SettingsModal from '../SettingsModal'
-import HelpCenterModal from '../HelpCenterModal'
 
 const PAGE_TITLES = {
-  '/admin/dashboard': { title: 'Admin Dashboard',      subtitle: 'System overview & user management' },
-  '/admin/panel':     { title: 'User Management',       subtitle: 'Manage user access & permissions' },
+  '/admin/dashboard': { title: 'Admin Dashboard',      subtitle: 'System overview & telemetry' },
+  '/admin/panel':     { title: 'Management',           subtitle: 'Manage doctors, patients, assessments & audit logs' },
   '/dashboard':       { title: 'Clinical Overview',     subtitle: 'Cohort insights, priority cases & recent screenings' },
   '/analysis':        { title: 'New Assessment',        subtitle: 'Multimodal intake: MRI, cognitive, speech & risk' },
   '/patients':        { title: 'Patients',              subtitle: 'Patient records, risk status & longitudinal history' },
@@ -30,7 +29,6 @@ export default function TopBar({ onMenuClick }) {
   const { user, isAdmin, logout } = useAuth()
 
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [helpOpen, setHelpOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
 
   const profileRef = useRef(null)
@@ -47,10 +45,6 @@ export default function TopBar({ onMenuClick }) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === '?' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
-        e.preventDefault()
-        setHelpOpen(o => !o)
-      }
       if (e.key === 'Escape') {
         setProfileOpen(false)
       }
@@ -157,13 +151,6 @@ export default function TopBar({ onMenuClick }) {
                     >
                       <User size={14} className="text-muted" /> Profile & Settings
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => { setProfileOpen(false); setHelpOpen(true) }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-foreground hover:bg-surface-hover font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary text-left min-h-[32px]"
-                    >
-                      <HelpCircle size={14} className="text-muted" /> Help & Documentation
-                    </button>
                   </div>
 
                   <div className="pt-1 border-t border-border">
@@ -184,7 +171,6 @@ export default function TopBar({ onMenuClick }) {
 
       {/* Modals */}
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <HelpCenterModal isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
     </>
   )
 }

@@ -64,10 +64,11 @@ function RouteErrorBoundary({ children }) {
   )
 }
 
-function ProtectedRoute({ children }) {
-  const { user, loading } = useAuth()
+function ClinicianRoute({ children }) {
+  const { user, loading, isAdmin } = useAuth()
   if (loading) return <PageLoader />
   if (!user) return <Navigate to="/login" replace />
+  if (isAdmin) return <Navigate to="/admin/dashboard" replace />
   return children
 }
 
@@ -101,11 +102,11 @@ export default function AppRoutes() {
         </Route>
         <Route
           element={
-            <ProtectedRoute>
+            <ClinicianRoute>
               <RouteErrorBoundary>
                 <AppLayout />
               </RouteErrorBoundary>
-            </ProtectedRoute>
+            </ClinicianRoute>
           }
         >
           <Route path="/dashboard" element={<PageTransition><DashboardPage /></PageTransition>} />

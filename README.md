@@ -101,7 +101,7 @@ Different stakeholders need different levels of clinical detail. NeuroSense AI p
 | **Speech NLP** | Audio speech or typed clinician transcript | **Whisper ASR** (`faster-whisper`) + **DistilBERT** 768-dim embeddings | Type-Token Ratio (TTR), speech pausometry, pronoun-to-noun shift, and linguistic dementia likelihood $P(\text{dementia})$. |
 | **Cognitive Battery** | Interactive digital questionnaire | 6-domain psychometric scoring (Orientation, Calculation, Recall, etc.) | Domain vulnerability breakdown, composite score ($0-100$), and MMSE stage mapping. |
 | **Clinical Risk Profiler** | Structured medical intake form | Weighted multivariable hazard model (18 risk parameters) | Relative cardiovascular/lifestyle hazard index ($0-100$) and targeted preventive recommendations. |
-| **Hybrid Fusion Engine** | Unified active stream inputs | **Two-Tier Evidential Attention** with missing-modality compensation | Unified consensus stage, Modality Agreement Index, Epistemic Uncertainty Variance ($\sigma^2$), and contribution weights. |
+| **Hybrid Fusion Engine** | Unified active stream inputs | **Calibrated 3-Class Probability Fusion** with Shannon-entropy gating | Consensus stage (`CN` / `MCI` / `AD`), Stage Probabilities, Modality Agreement (`JSD`), Epistemic Uncertainty ($\sigma^2$), and contribution weights. |
 
 ---
 
@@ -155,44 +155,47 @@ flowchart TD
 
 ---
 
-## 🧠 Two-Tier Hybrid Fusion Engine
+## 🖥️ Clinical & Admin Workspaces
 
-The evidential multimodal fusion engine ([`backend/app/ml/fusion/engine.py`](backend/app/ml/fusion/engine.py)) operates across two hierarchical tiers:
+### Doctor Workspace
+* **Clinical Overview (`/dashboard`)**: Daily KPIs (including unassessed patients), *Patients Needing Follow-Up* queue with 1-click **Follow-Up** & **View Report**, 6-month case trends, and clickable **Patient Breakdown** cohort filters.
+* **Patients (`/patients`)**: Searchable/sortable directory (**Recent**, **Risk Priority**, **Name A–Z**) with live stage filter counts (**All**, **Normal**, **Mild (MCI)**, **Alzheimer's (AD)**, **Not Assessed**), modality completion pills (`MRI`, `Cog`, `Speech`, `Risk`), **Add / Edit / Delete** (7s Undo), and **Past Visits** with 1-click **View Report**, **PDF**, and **CSV**.
+* **Diagnostic Reports (`/results` & `/results/:sessionId`)**: Searchable reports table with 1-click **PDF** and **CSV** downloads; single-report reader with **Doctor View / Patient View** toggle, calibrated **Stage Probabilities** (`CN` / `MCI` / `AD`), 3D NiiVue MRI + Grad-CAM viewer, XAI breakdown, and PDF/CSV/Print export.
+* **Patient Timeline (`/history/:patientId`)**: Longitudinal stage progression chart with visit-to-visit confidence delta and direct **Follow-Up** launch.
+* **New Assessment (`/analysis`)**: 6-step guided intake (**Patient Details**, **MRI Scan**, **Cognitive Test**, **Speech Test**, **Risk Factors**, **Review & Run**) with auto-saved per-patient drafts and `X of 4` test counter.
+
+### Admin Workspace
+* **Admin Dashboard (`/admin/dashboard`)**: System-wide KPI cards (clicking jumps directly to the matching tab in **Management**), platform stage distribution, and live service telemetry (FastAPI, ResNet-18 MRI, Speech NLP, Database).
+* **Management (`/admin/panel`)**: 4-tab governance console (**Doctors**, **Patients**, **Assessments**, **Audit Trail**) with in-page **Patient** & **Assessment Detail Modals**, PDF/CSV exports, and confirmed deletions. Admin accounts are isolated from `/analysis` and doctor-only routes.
+
+---
+
+## 🧠 Calibrated Multimodal Fusion Engine
+
+The multimodal fusion engine ([`backend/app/ml/fusion/engine.py`](backend/app/ml/fusion/engine.py)) combines active modality streams into calibrated 3-class probability distributions $[P(\text{CN}), P(\text{MCI}), P(\text{AD})]$:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────┐
-│                      Tier 1: Cross-Modal Speech Gating                          │
+│                Calibrated 3-Class Probability Representation                    │
 │                                                                                 │
-│   Acoustic Dysprosody Indicators          DistilBERT Linguistic Semantics       │
-│  (Jitter, Shimmer, HNR, Formants)               (768-dim Embeddings)            │
-│               │                                          │                      │
-│               └──────────────────► GATING ◄──────────────┘                      │
-│                                      │                                          │
-│                                      ▼                                          │
-│                          Contextual Speech Score                                │
-└──────────────────────────────────────┬──────────────────────────────────────────┘
-                                       │
-                                       ▼
-┌─────────────────────────────────────────────────────────────────────────────────┐
-│                 Tier 2: Attentive Evidential Decision Fusion                    │
-│                                                                                 │
-│   Brain MRI      Contextual Speech      Cognitive Battery      Clinical Risk    │
-│  (ResNet-18)      (Tier 1 Fusion)            (MMSE)             (18 Hazards)    │
-│   W_base=0.40       W_base=0.35            W_base=0.15          W_base=0.10     │
-│       │                  │                      │                    │          │
-│       └──────────────────┴──────────┬───────────┴────────────────────┘          │
-│                                     │                                           │
-│                 Dynamic Confidence Attention Scaling:                           │
-│                 α_k = W_k · [1.0 + 0.25 · (Confidence_k - 0.5)]                 │
-│                                     │                                           │
-│                 Dynamic Missing Modality Re-Normalization:                      │
-│                 Active weights scaled to sum strictly to 1.0                    │
-│                                     │                                           │
-│                                     ▼                                           │
+│   Brain MRI      Cognitive Test      Speech NLP          Clinical Risk          │
+│  (ResNet-18)     (Gaussian Score)    (DistilBERT)        (Gaussian Score)       │
+│   W_base=0.40      W_base=0.25        W_base=0.20          W_base=0.15          │
+│       │                │                  │                     │               │
+│       └────────────────┴────────┬─────────┴─────────────────────┘               │
+│                                 │                                               │
+│         1. Shannon-Entropy Certainty Gating:                                    │
+│            w_m = W_base,m · [0.75 + 0.50 · (1 - H_norm(P_m))]                   │
+│         2. Missing-Modality Normalization:                                      │
+│            Active weights normalized to sum strictly to 1.0                     │
+│         3. Fused Distribution & Disagreement:                                   │
+│            P_final = Σ w_m · P_m,  Agreement = Full | High | Moderate | Low     │
+│                                 │                                               │
+│                                 ▼                                               │
 │     ┌─────────────────────────────────────────────────────────────────────┐     │
-│     │ Consensus Stage (CN / MCI / Mild Dementia / Moderate Dementia)      │     │
-│     │ Agreement Index: Full | High | Moderate | Low                       │     │
-│     │ Epistemic Uncertainty Variance: σ² across active inputs             │     │
+│     │ Consensus Stage: CN / MCI / AD  (argmax P_final)                    │     │
+│     │ Stage Probabilities: {CN %, MCI %, AD %}                            │     │
+│     │ Epistemic Uncertainty (σ²) & Jensen–Shannon Divergence (JSD)        │     │
 │     └─────────────────────────────────────────────────────────────────────┘     │
 └─────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -238,7 +241,7 @@ Every code change must satisfy our automated quality gates across unit, integrat
 | Test Suite | Framework | Target Scope | Passing Status |
 | :--- | :--- | :--- | :---: |
 | **End-to-End Browser QA** | Playwright | Full clinical walkthrough across 4 viewports (375px, 768px, 1024px, 1440px) | **16 / 16 Passed (100%)** |
-| **Backend API & Security** | Pytest | Authentication, Rate limiting, Session cookies, PHI encryption, Celery tasks | **61 / 61 Passed (100%)** |
+| **Backend API, ML & Security** | Pytest | Authentication, Rate limiting, Session cookies, PHI encryption, Fusion, MRI/Speech | **201 Passed, 1 Skipped** |
 | **Frontend Unit & Logic** | Vitest | Clinical mappers, DSP biomarker calculators, Dual-Lens toggles, XAI attribution | **41 / 41 Passed (100%)** |
 | **Frontend Static Quality** | ESLint | Code style, React 19 hooks, Accessibility rules, Dead-code prevention | **0 Errors, 0 Warnings** |
 | **Production Build** | Vite 6 | Type-check, CSS purge, PWA manifest, Bundle minimization | **Zero Errors (4.85s build)** |
@@ -266,7 +269,7 @@ npm run lint
 # 4. Run Backend Pytest Suite
 cd backend
 source venv/bin/activate
-pytest tests/test_api.py tests/test_auth.py tests/test_audit_fixes.py
+pytest tests/
 
 # 5. Execute Production Vite Build
 cd frontend
@@ -357,19 +360,20 @@ neurosense-ai/
 │   ├── e2e/                          # Playwright end-to-end tests (app.spec.js, responsive.spec.js)
 │   ├── src/                          # Application source code
 │   │   ├── features/analysis/        # 6-step clinical assessment wizard
-│   │   ├── features/dashboard/       # Clinical triage dashboard, cohort trajectories & dossiers
-│   │   ├── features/results/         # Diagnostic workspaces: NiiVue 3D MRI, Speech, XAI
-│   │   ├── features/patients/        # Patient directory, registration, search
-│   │   ├── features/history/         # Longitudinal timeline & PDF download
+│   │   ├── features/dashboard/       # Clinical Overview, follow-up queue & cohort trends
+│   │   ├── features/results/         # Diagnostic Reports table, 3D NiiVue MRI, Speech & XAI
+│   │   ├── features/patients/        # Patients directory: Add/Edit/Delete, Past Visits, PDF/CSV
+│   │   ├── features/history/         # Patient Timeline longitudinal chart & PDF/CSV
+│   │   ├── features/admin/           # Admin Dashboard & 4-tab Management console
 │   │   ├── shared/                   # Design system primitives, clinical mappers, motion
-│   │   └── providers/                # Theme, authentication, and TanStack query providers
+│   │   └── providers/                # Theme (light default), auth, and TanStack Query providers
 │   ├── public/                       # PWA manifests, icons, static assets
 │   ├── Dockerfile                    # Production Nginx frontend container
 │   ├── nginx.conf                    # Nginx reverse proxy & caching configuration
 │   └── package.json                  # Frontend dependencies and scripts
 ├── design-system/                    # Design tokens & specifications generated via ui-ux-pro-max
 ├── docker-compose.yml                # Multi-service production orchestration
-├── UI_UX_TRANSFORMATION.md           # Engineering & clinical QA audit ledger
+├── docs/UI_UX_TRANSFORMATION.md      # Engineering & clinical QA audit ledger
 └── README.md                         # Main repository guide & documentation
 ```
 

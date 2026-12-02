@@ -16,7 +16,7 @@ const DOCTOR_NAV_ITEMS = [
 
 const ADMIN_NAV_ITEMS = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Admin Dashboard' },
-  { to: '/admin/panel',     icon: Shield,          label: 'User Management' },
+  { to: '/admin/panel',     icon: Shield,          label: 'Management' },
 ]
 
 /**

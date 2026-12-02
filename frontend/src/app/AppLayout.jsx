@@ -16,7 +16,7 @@ const ROUTE_TITLES = {
   '/analysis': 'New Assessment',
   '/results': 'Diagnostic Reports',
   '/admin/dashboard': 'Admin Dashboard',
-  '/admin/panel': 'Admin Panel',
+  '/admin/panel': 'Management',
   '/login': 'Sign In',
 }
 

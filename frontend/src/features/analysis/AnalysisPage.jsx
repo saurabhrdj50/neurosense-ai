@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   User, Brain, MessageSquare, Mic, HeartPulse,
   ChevronRight, ChevronLeft, ShieldCheck,
-  Save, Check, ArrowLeft, FileSpreadsheet, Zap, X, AlertCircle
+  Save, Check, ArrowLeft, Zap, AlertCircle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { requestAnalysisNotifyPermission, notifyAnalysisSuccess, notifyAnalysisFailure } from './notify';
@@ -32,7 +32,7 @@ const STEPS = [
   { id: 'cognitive', label: 'Cognitive Test',    icon: MessageSquare, required: false },
   { id: 'speech',    label: 'Speech Test',       icon: Mic,           required: false },
   { id: 'risk',      label: 'Risk Factors',      icon: HeartPulse,    required: false },
-  { id: 'review',    label: 'Ready for Analysis',icon: ShieldCheck,   required: true },
+  { id: 'review',    label: 'Review & Run',     icon: ShieldCheck,   required: true },
 ];
 
 const DRAFT_STORAGE_KEY = 'neurosense_analysis_draft';
@@ -52,6 +52,10 @@ export default function AnalysisPage() {
   const [loading, setLoading] = useState(false);
   const [jobProgress, setJobProgress] = useState(null); // {stage, progress} from the background job
   const loadingRef = useRef(false);
+  const stepMainRef = useRef(null);
+  useEffect(() => {
+    stepMainRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [step]);
   const { isAnalyzing, startAnalysis, stopAnalysis } = useAnalysisProgress();
 
   const [patients, setPatients] = useState([]);
@@ -385,6 +389,7 @@ export default function AnalysisPage() {
   };
 
   const completedCount = STEPS.filter((_, i) => isStepComplete(i)).length;
+  const testsAddedCount = [1, 2, 3, 4].filter((i) => isStepComplete(i)).length;
 
   const renderStep = () => {
     switch (step) {
@@ -551,26 +556,9 @@ export default function AnalysisPage() {
 
           {/* Header Action Buttons */}
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="md"
-              icon={FileSpreadsheet}
-              onClick={() => (hasUnsavedChanges() ? setLeaveModalOpen(true) : navigate('/results'))}
-              className="hidden lg:inline-flex text-sm font-semibold"
-            >
-              Results
-            </Button>
-            <Button variant="outline" size="md" icon={Save} onClick={() => saveDraft()} className="hidden sm:inline-flex text-sm font-semibold shadow-2xs">
+            <Button variant="outline" size="md" icon={Save} onClick={() => saveDraft()} className="text-sm font-semibold shadow-2xs">
               Save Draft
             </Button>
-            <button
-              type="button"
-              onClick={handleBackOrExit}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold bg-surface-secondary hover:bg-rose-500/10 text-foreground hover:text-rose-500 border border-border cursor-pointer transition-colors min-h-[40px] shadow-2xs"
-            >
-              <X size={16} />
-              <span>Exit</span>
-            </button>
           </div>
         </header>
 
@@ -624,18 +612,18 @@ export default function AnalysisPage() {
           <aside className="w-[275px] flex-shrink-0 hidden md:flex flex-col overflow-y-auto p-4 bg-surface/75 backdrop-blur-sm border-r border-border/80 space-y-4">
             <div className="space-y-1.5">
               <div className="px-2 py-1 flex items-center justify-between text-xs font-extrabold text-foreground-muted uppercase tracking-wider mb-1">
-                <span>Examination Steps</span>
+                <span>Steps</span>
                 <span className="font-mono text-primary font-bold text-xs bg-primary/10 px-2 py-0.5 rounded-md">{completedCount}/{STEPS.length} Completed</span>
               </div>
               <div className="mb-3 rounded-xl border border-border bg-card px-3 py-2 space-y-1.5">
                 <div className="flex items-center justify-between text-[11px] font-bold">
-                  <span className="text-foreground-muted">Readiness</span>
-                  <span className="font-mono text-primary">{Math.round((completedCount / STEPS.length) * 100)}%</span>
+                  <span className="text-foreground-muted">Tests Added</span>
+                  <span className="font-mono text-primary">{testsAddedCount} of 4</span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden">
                   <div
                     className="h-full rounded-full bg-primary transition-all duration-300"
-                    style={{ width: `${Math.round((completedCount / STEPS.length) * 100)}%` }}
+                    style={{ width: `${Math.round((testsAddedCount / 4) * 100)}%` }}
                   />
                 </div>
               </div>
@@ -687,7 +675,7 @@ export default function AnalysisPage() {
           </aside>
 
           {/* Primary Viewport Canvas */}
-          <main className="flex-1 overflow-y-auto px-6 py-6 lg:px-10 w-full">
+          <main ref={stepMainRef} className="flex-1 overflow-y-auto px-6 py-6 lg:px-10 w-full">
             <div className="max-w-5xl mx-auto space-y-6">
               
               {/* Dynamic Step View */}
@@ -716,7 +704,7 @@ export default function AnalysisPage() {
             onClick={() => setStep(s => s - 1)}
             className="min-h-[44px] text-base font-semibold px-4 shadow-2xs"
           >
-            Previous Step
+            Previous
           </Button>
 
           {/* Dots with accessible tap targets & aria-labels */}
@@ -750,7 +738,7 @@ export default function AnalysisPage() {
                 disabled={loading}
                 className="min-h-[44px] text-base font-bold px-5 shadow-xs"
               >
-                Next Step
+                Next
               </Button>
             ) : (
               <Button
@@ -762,7 +750,7 @@ export default function AnalysisPage() {
                 icon={Zap}
                 className="min-h-[44px] text-base font-bold px-6 shadow-md shadow-primary/20"
               >
-                Run Analysis & Generate Report
+                Run Analysis
               </Button>
             )}
           </div>

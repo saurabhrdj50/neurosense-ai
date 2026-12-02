@@ -1,20 +1,55 @@
 """
-Rule-Based Weighted Fusion Engine for Alzheimer's Disease Assessment.
-This is a heuristic scoring system, NOT a clinically validated diagnosis tool.
+Hybrid Calibrated Probability Fusion Engine for Alzheimer's Disease Assessment.
+Combines 3-class probability distributions [P(CN), P(MCI), P(AD)] across
+active modalities using normalized Shannon-entropy gating and Jensen-Shannon
+divergence agreement.
+
+Note: This is a clinical decision-support heuristic, NOT a clinically validated
+diagnostic device.
 """
 
+import math
 import numpy as np
 
 from app.ml.stages import STAGE_ORDER, STAGE_INDEX, risk_to_stage_index, cog_to_stage_index
 
-# Base heuristic weights — sum to 1.0. The legacy 'audio' slot was removed:
-# speech evidence votes through the 'sentiment' key (speech NLP channel).
+# Base prior weights — sum to 1.0. Speech evidence votes through 'sentiment'
+# (the Speech NLP channel); display-only sentiment objects never vote.
 DEFAULT_WEIGHTS = {
     'mri':       0.40,
     'cognitive': 0.25,
     'sentiment': 0.20,
     'risk':      0.15,
 }
+
+_EPS = 1e-9
+_LN3 = math.log(3.0)
+
+
+def _normalize_probs(probs) -> np.ndarray:
+    arr = np.clip(np.asarray(probs, dtype=float), _EPS, None)
+    total = float(arr.sum())
+    if total <= 0:
+        return np.array([1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0], dtype=float)
+    return arr / total
+
+
+def _temperature_scale(probs: np.ndarray, temp: float = 1.15) -> np.ndarray:
+    logits = np.log(np.clip(probs, _EPS, 1.0)) / max(temp, 0.1)
+    logits -= np.max(logits)
+    exp = np.exp(logits)
+    return exp / float(exp.sum())
+
+
+def _shannon_entropy_norm(probs: np.ndarray) -> float:
+    p = np.clip(probs, _EPS, 1.0)
+    h = -float(np.sum(p * np.log(p)))
+    return max(0.0, min(h / _LN3, 1.0))
+
+
+def _gaussian_stage_probs(score: float, centers=(90.0, 55.0, 15.0), sigma: float = 22.0) -> np.ndarray:
+    vals = [math.exp(-0.5 * ((score - c) / sigma) ** 2) for c in centers]
+    return _normalize_probs(vals)
 
 
 class MultimodalFusion:
@@ -31,87 +66,85 @@ class MultimodalFusion:
 
         # --- MRI ---
         if mri_result and mri_result.get('stage') and mri_result.get('success') is not False and mri_result.get('stage') != 'Error':
-            stage_idx = mri_result.get('stage_index', STAGE_INDEX.get(mri_result['stage'], 0))
-            # Confidence from MRI model is 0-100 → normalize to 0-1
-            raw_conf = mri_result.get('confidence', 50)
+            stage_idx = int(mri_result.get('stage_index', STAGE_INDEX.get(mri_result['stage'], 0)))
+            stage_idx = max(0, min(stage_idx, 2))
+            raw_conf = float(mri_result.get('confidence', 50))
+            conf_norm = max(0.34, min(raw_conf / 100.0, 0.95))
+
+            raw_probs = mri_result.get('probabilities')
+            if isinstance(raw_probs, (list, tuple)) and len(raw_probs) == 3:
+                probs = _temperature_scale(_normalize_probs(raw_probs), temp=1.15)
+            elif isinstance(raw_probs, dict):
+                ordered = [
+                    raw_probs.get('CN', raw_probs.get(STAGE_ORDER[0], 0.0)),
+                    raw_probs.get('MCI', raw_probs.get(STAGE_ORDER[1], 0.0)),
+                    raw_probs.get('AD', raw_probs.get(STAGE_ORDER[2], 0.0)),
+                ]
+                probs = _temperature_scale(_normalize_probs(ordered), temp=1.15)
+            else:
+                rem = 1.0 - conf_norm
+                if stage_idx == 0:
+                    probs = _normalize_probs([conf_norm, rem * 0.8, rem * 0.2])
+                elif stage_idx == 1:
+                    probs = _normalize_probs([rem * 0.5, conf_norm, rem * 0.5])
+                else:
+                    probs = _normalize_probs([rem * 0.2, rem * 0.8, conf_norm])
+
             modalities['mri'] = {
                 'stage_index': stage_idx,
                 'confidence': raw_conf / 100.0,
+                'probs': probs,
                 'label': f"MRI: {mri_result['stage']} ({raw_conf:.1f}%)",
             }
 
         # --- Speech NLP (research classifier over the transcript) ---
-        # Dedicated channel: the display-only 'sentiment' object never carries
-        # a severity score (pinned by tests); only this explicit input votes.
-        # P(dementia) is mapped through the canonical 0-100 risk policy so the
-        # vote stays monotonic with the model's probability.
+        # Display-only sentiment objects never vote; only speech_nlp_result votes.
         if speech_nlp_result and speech_nlp_result.get('dementia_probability') is not None:
             p = max(0.0, min(float(speech_nlp_result['dementia_probability']), 1.0))
-            # Confidence = distance from the 0.5 decision boundary: a vote
-            # near the threshold contributes almost nothing, a decisive one
-            # contributes real signal. The model is binary (control vs
-            # dementia), so confidence is capped well below the MRI's.
             speech_conf = max(0.1, min(abs(p - 0.5) * 2.0, 0.9))
+            probs = _normalize_probs([
+                (1.0 - p) ** 1.5,
+                2.0 * p * (1.0 - p),
+                p ** 1.5,
+            ])
             modalities['sentiment'] = {
                 'stage_index': risk_to_stage_index(p * 100.0),
                 'confidence': speech_conf,
+                'probs': probs,
                 'label': f"Speech NLP: P(dementia)={p:.2f} (research model)",
             }
 
-        # --- Sentiment / Speech (display-only) ---
-        # The sentiment parameter is accepted for call-site compatibility but
-        # deliberately never votes: the display object carries no severity
-        # score (pinned by tests), and the speech model's verdict arrives via
-        # the explicit ``speech_nlp_result`` channel above. The former
-        # cognitive_risk_score/audio legacy paths were removed — dead code.
-
         # --- Cognitive ---
-        # Gate on actual assessment coverage: composite_score 0 with zero
-        # answered questions ("Not Assessed") must never vote — cog_to_stage_index(0)
-        # maps to "Alzheimer's Disease (AD)", so an empty questionnaire would
-        # otherwise fabricate a severe-dementia vote.
         if cognitive_result and cognitive_result.get('composite_score') is not None:
             tests_completed = cognitive_result.get('tests_completed')
-            if tests_completed is not None:
-                cog_assessed = tests_completed > 0
-            else:
-                # Legacy callers without coverage info: treat a zero composite
-                # as "not assessed" (a real assessment with every item wrong
-                # reports tests_completed > 0 via the evaluator).
-                cog_assessed = cognitive_result.get('composite_score', 0) > 0
+            cog_assessed = (tests_completed > 0) if tests_completed is not None else (cognitive_result.get('composite_score', 0) > 0)
             if cog_assessed:
-                cog_score = cognitive_result['composite_score']
+                cog_score = float(cognitive_result['composite_score'])
                 cog_idx = cognitive_result.get('stage_index')
                 if cog_idx is None:
                     cog_idx = self._cog_to_stage_index(cog_score)
-                # Confidence: higher composite score (less impaired) = higher confidence in a lower stage
-                cog_conf = abs(cog_score - (cog_idx * 33.3)) / 100.0  # rough uncertainty
+                cog_conf = abs(cog_score - (cog_idx * 33.3)) / 100.0
+                probs = _gaussian_stage_probs(cog_score, centers=(90.0, 55.0, 15.0), sigma=22.0)
                 modalities['cognitive'] = {
-                    'stage_index': cog_idx,
+                    'stage_index': int(cog_idx),
                     'confidence': max(0.3, min(cog_conf + 0.4, 0.9)),
-                    'label': f"Cognitive Score: {cog_score}/100",
+                    'probs': probs,
+                    'label': f"Cognitive Score: {cog_score:.0f}/100" if cog_score.is_integer() else f"Cognitive Score: {cog_score}/100",
                 }
 
         # --- Risk ---
-        # Same gate as cognitive: the "No Data" profile (no factors assessed)
-        # must not drag the fused stage toward Non-Demented.
         if risk_result and risk_result.get('overall_risk_score') is not None:
             factors_assessed = risk_result.get('factors_assessed')
-            if factors_assessed is not None:
-                risk_assessed = factors_assessed > 0
-            else:
-                # Legacy callers without coverage info: a zero score means
-                # nothing was assessed; RiskProfiler's "No Data" profile
-                # always carries factors_assessed=0, so this fallback only
-                # applies to hand-built dicts.
-                risk_assessed = risk_result.get('overall_risk_score', 0) > 0
+            risk_assessed = (factors_assessed > 0) if factors_assessed is not None else (risk_result.get('overall_risk_score', 0) > 0)
             if risk_assessed:
-                risk_val = risk_result['overall_risk_score']
+                risk_val = float(risk_result['overall_risk_score'])
                 risk_idx = self._risk_to_stage_index(risk_val)
+                probs = _gaussian_stage_probs(risk_val, centers=(7.0, 37.0, 80.0), sigma=24.0)
                 modalities['risk'] = {
-                    'stage_index': risk_idx,
-                    'confidence': risk_val / 100.0,
-                    'label': f"Risk Score: {risk_val}/100",
+                    'stage_index': int(risk_idx),
+                    'confidence': min(max(risk_val / 100.0, 0.0), 1.0),
+                    'probs': probs,
+                    'label': f"Risk Score: {int(risk_val)}/100" if risk_val.is_integer() else f"Risk Score: {risk_val}/100",
                 }
 
         if not modalities:
@@ -119,16 +152,18 @@ class MultimodalFusion:
 
         if len(modalities) == 1:
             key, mod = next(iter(modalities.items()))
-            # Sanitize single-modality inputs: production domains always emit
-            # stage_index 0-2 and confidence 0-100, but clamp defensively so a
-            # malformed caller can never produce an out-of-range stage or a
-            # confidence like 1000% in the frontend response.
             safe_idx = max(0, min(int(mod['stage_index']), len(STAGE_ORDER) - 1))
             safe_conf = max(0.0, min(float(mod['confidence']) * 100, 100.0))
+            probs = mod['probs']
             return {
                 'stage': STAGE_ORDER[safe_idx],
                 'stage_index': safe_idx,
                 'confidence': round(safe_conf, 1),
+                'stage_probabilities': {
+                    'CN': round(float(probs[0]) * 100, 1),
+                    'MCI': round(float(probs[1]) * 100, 1),
+                    'AD': round(float(probs[2]) * 100, 1),
+                },
                 'summary': f"Stage interpreted from {key.upper()} analysis only. Not a clinical diagnosis.",
                 'method': f'{key.upper()} Only',
                 'modality_contributions': {key: 100},
@@ -140,29 +175,26 @@ class MultimodalFusion:
                 'explanation': f"Stage interpreted from {key.upper()} analysis only. Not a clinical diagnosis.",
             }
 
-        # Base prior heuristic weights
+        # --- Tier 2: Entropy-Gated Calibrated Probability Fusion ---
         base_weights = {k: DEFAULT_WEIGHTS.get(k, 0.10) for k in modalities}
-
-        # Tier 2 Attentive Evidential Gating:
-        # Modulates base priors with each modality's confidence certainty,
-        # adaptively emphasizing high-certainty evidence while softly attenuating noise.
         atten_weights = {}
-        for k in modalities:
-            conf = float(modalities[k].get('confidence', 0.5))
-            certainty_gain = 1.0 + 0.25 * (conf - 0.5)
-            atten_weights[k] = base_weights[k] * certainty_gain
+        for k, mod in modalities.items():
+            certainty = 1.0 - _shannon_entropy_norm(mod['probs'])
+            atten_weights[k] = base_weights[k] * (0.75 + 0.50 * certainty)
 
         total_atten = sum(atten_weights.values())
         norm_weights = {k: atten_weights[k] / total_atten for k in modalities}
 
-        # Weighted average of stage indices
-        fused_raw = sum(norm_weights[k] * modalities[k]['stage_index'] for k in modalities)
-        fused_idx = max(0, min(int(round(fused_raw)), len(STAGE_ORDER) - 1))
+        fused_probs = np.zeros(3, dtype=float)
+        for k, mod in modalities.items():
+            fused_probs += norm_weights[k] * mod['probs']
+        fused_probs = _normalize_probs(fused_probs)
+        fused_idx = int(np.argmax(fused_probs))
 
-        # Weighted average of confidence
-        fused_conf_raw = sum(norm_weights[k] * modalities[k]['confidence'] for k in modalities)
+        # Jensen-Shannon divergence (normalized) + vote spread for agreement
+        mean_entropy = sum(norm_weights[k] * _shannon_entropy_norm(mod['probs']) for k, mod in modalities.items())
+        jsd = max(0.0, _shannon_entropy_norm(fused_probs) - mean_entropy)
 
-        # Agreement
         indices = [m['stage_index'] for m in modalities.values()]
         max_spread = max(indices) - min(indices)
         if max_spread == 0:
@@ -170,15 +202,15 @@ class MultimodalFusion:
             agreement_bonus = 1.0
         elif max_spread == 1:
             agreement = 'High'
-            agreement_bonus = 0.9
+            agreement_bonus = 0.92
         elif max_spread == 2:
             agreement = 'Moderate'
-            agreement_bonus = 0.75
+            agreement_bonus = 0.78
         else:
             agreement = 'Low'
-            agreement_bonus = 0.6
+            agreement_bonus = 0.65
 
-        fused_conf = round(fused_conf_raw * agreement_bonus * 100, 1)
+        fused_conf = round(float(fused_probs[fused_idx]) * agreement_bonus * 100.0, 1)
         fused_conf = max(10.0, min(fused_conf, 99.0))
 
         epistemic_uncertainty = round(float(np.var(indices)) if len(indices) > 1 else 0.0, 3)
@@ -190,7 +222,7 @@ class MultimodalFusion:
         method = f"Multimodal Fusion ({' + '.join(method_parts)})"
 
         explanation = (
-            f"Hybrid Multimodal Fusion: '{STAGE_ORDER[fused_idx]}' from "
+            f"Calibrated Multimodal Fusion: '{STAGE_ORDER[fused_idx]}' from "
             f"{len(modalities)} modalities. Modality Agreement: {agreement}. "
             + '; '.join(evidence) + '. '
             + 'Note: Heuristic interpretation only, not a medical diagnosis.'
@@ -200,6 +232,12 @@ class MultimodalFusion:
             'stage': STAGE_ORDER[fused_idx],
             'stage_index': fused_idx,
             'confidence': fused_conf,
+            'stage_probabilities': {
+                'CN': round(float(fused_probs[0]) * 100, 1),
+                'MCI': round(float(fused_probs[1]) * 100, 1),
+                'AD': round(float(fused_probs[2]) * 100, 1),
+            },
+            'js_divergence': round(jsd, 4),
             'summary': explanation,
             'epistemic_uncertainty': epistemic_uncertainty,
             'method': method,

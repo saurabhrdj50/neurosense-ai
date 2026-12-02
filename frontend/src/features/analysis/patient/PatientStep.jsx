@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { LabeledInput } from '../SharedComponents'
-import { UserCheck, Sparkles, Mic, MicOff, Check, Plus, ShieldAlert, ShieldCheck, User, FileText, Camera, Trash2 } from 'lucide-react'
+import { UserCheck, Sparkles, Mic, MicOff, Check, Plus, ShieldAlert, User, FileText, Camera, Trash2 } from 'lucide-react'
 import { useAuth } from '../../../providers/AuthProvider'
 import toast from 'react-hot-toast'
 
@@ -186,10 +186,10 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
             </div>
             <div>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight flex items-center gap-2">
-                Patient Intake & Details
+                Patient Details
               </h2>
               <p className="text-sm text-foreground-muted font-medium mt-0.5">
-                Enter primary demographics, medical ID, and chief presenting clinical observations
+                Enter basic patient info and symptoms
               </p>
             </div>
           </div>
@@ -219,21 +219,11 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
         </div>
       </div>
 
-      {/* ── Privacy & Clinical Data Assurance ── */}
-      <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
-        <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
-        <span>
-          <strong className="font-bold">Confidential & Local Evaluation:</strong> Diagnostic inference runs on-device. No patient identifiers or protected health information leave this clinical workstation.
-        </span>
-      </div>
-
-
-
       {/* ── DEMOGRAPHICS CONTAINER CARD ────────────────────────────────────── */}
       <div className="p-5 rounded-2xl bg-surface border border-border space-y-4 shadow-2xs">
         <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider flex items-center gap-2 border-b border-border/40 pb-2">
           <User size={16} className="text-primary" />
-          Primary Demographic Indicators
+          Basic Info
         </h3>
 
         {/* Patient photo — stored with the record and shown in the registry */}
@@ -362,7 +352,7 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
         <div className="flex items-center justify-between border-b border-border/40 pb-2">
           <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider flex items-center gap-2">
             <FileText size={16} className="text-indigo-400" />
-            Chief Clinical Complaint & Symptom Intake
+            Symptoms & Notes
           </h3>
 
           <button
@@ -375,7 +365,7 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
             }`}
           >
             {isListening ? <MicOff size={15} /> : <Mic size={15} className="text-primary" />}
-            {isListening ? 'Stop Dictating' : 'Voice Dictate Notes'}
+            {isListening ? 'Stop Dictating' : 'Dictate Notes'}
           </button>
         </div>
 
@@ -480,7 +470,7 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
             {/* MRI Safety Clearance Flags */}
             <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-2 text-sm">
               <span className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-2 text-sm">
-                <ShieldAlert size={18} /> MRI Safety Clearance Flags
+                <ShieldAlert size={18} /> MRI Safety Check
               </span>
               <div className="flex flex-wrap gap-6 pt-1 text-sm">
                 <label className="flex items-center gap-2.5 cursor-pointer font-bold">

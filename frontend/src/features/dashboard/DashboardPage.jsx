@@ -666,7 +666,7 @@ export default function DashboardPage() {
             onClick={() => navigate('/patients')}
             className="text-sm font-bold text-primary hover:underline flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-sm"
           >
-            All Patient Dossiers <ArrowRight size={15} />
+            View All Patients <ArrowRight size={15} />
           </button>
         </div>
 

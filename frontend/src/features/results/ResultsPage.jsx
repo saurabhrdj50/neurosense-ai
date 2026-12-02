@@ -1323,6 +1323,21 @@ export default function ResultsPage() {
                   </span>
                 )}
               </div>
+
+              {fusion.stage_probabilities && (
+                <div className="flex items-center gap-2 flex-wrap pt-1 text-xs font-mono">
+                  <span className="text-foreground-muted font-sans font-semibold">Stage Probabilities:</span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">
+                    CN {fusion.stage_probabilities.CN}%
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold">
+                    MCI {fusion.stage_probabilities.MCI}%
+                  </span>
+                  <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold">
+                    AD {fusion.stage_probabilities.AD}%
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center gap-5 bg-background/50 p-4 rounded-xl border border-border shrink-0">

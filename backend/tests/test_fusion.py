@@ -177,3 +177,15 @@ class TestProductionShape:
         assert 'risk' in r['missing_modalities']
         total = sum(r['modality_contributions'].values())
         assert abs(total - 100) < 0.2
+
+    def test_borderline_probabilities_preserve_mci_signal(self):
+        """Full 3-class probabilities preserve borderline MCI evidence across modalities."""
+        r = self.fusion.predict(
+            mri_result={'stage': CN, 'stage_index': 0, 'confidence': 46.0, 'probabilities': [0.46, 0.44, 0.10]},
+            cognitive_result={'composite_score': 58.0, 'tests_completed': 15},
+            speech_nlp_result={'dementia_probability': 0.50},
+            risk_result={'overall_risk_score': 40.0, 'factors_assessed': 5},
+        )
+        assert r['stage'] == MCI
+        assert 'stage_probabilities' in r
+        assert abs(sum(r['stage_probabilities'].values()) - 100.0) < 0.5

@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   AlertTriangle,
 } from 'lucide-react'
-import { simulateFusion } from '../../admin/utils/fusionMath'
+import { simulateFusion, stageToIndex } from '../../admin/utils/fusionMath'
 
 const MARKER_SPLIT_REGEX = /\b(um+|uh+|er+|ah+|hmm+|like|well|maybe|forgot|forget|remember|confused|confusion|hard to|cannot|can't)\b/gi
 const MARKER_EXACT_REGEX = /^(um+|uh+|er+|ah+|hmm+|like|well|maybe|forgot|forget|remember|confused|confusion|hard to|cannot|can't)$/i
@@ -127,8 +127,9 @@ export default function PlainEnglishXAI({ results = {}, fusion = {}, mri = {} })
     const risk = results?.risk_profile || {}
     const speech = results?.audio_transcription || {}
     const acoustic = speech?.acoustic_features || {}
-    const stageStr = String(fusion?.stage || mri?.stage || '').toUpperCase()
-    if (!stageStr || stageStr === 'CN' || stageStr.includes('NORMAL')) {
+    const rawStage = fusion?.stage || mri?.stage
+    const stageIdx = stageToIndex(rawStage)
+    if (!rawStage || stageIdx === 0) {
       return null
     }
 
@@ -139,7 +140,7 @@ export default function PlainEnglishXAI({ results = {}, fusion = {}, mri = {} })
     const currentConfig = {
       mri: {
         enabled: Boolean(mri?.stage && mri.stage !== 'Error'),
-        stageIndex: stageStr === 'AD' ? 2 : 1,
+        stageIndex: mri?.stage_index != null ? Number(mri.stage_index) : stageToIndex(mri?.stage),
         confidence: Number(mri?.confidence || 75),
       },
       speech: {
@@ -178,20 +179,23 @@ export default function PlainEnglishXAI({ results = {}, fusion = {}, mri = {} })
     }
   }, [fusion, mri, results])
 
-  // Cognitive domain pillars (if available)
+  // Cognitive domain pillars (reads CognitiveEvaluator's `domains` / `profile` or legacy `domain_scores`)
   const cogPillars = useMemo(() => {
     const cog = results?.cognitive || {}
-    const domains = cog?.domain_scores || {}
+    const rawDomains = cog?.domains || cog?.profile || cog?.domain_scores || {}
     const items = []
-    if (domains.memory != null) items.push({ label: 'Memory & Recall', value: Number(domains.memory) })
-    if (domains.orientation != null) items.push({ label: 'Orientation', value: Number(domains.orientation) })
-    if (domains.attention != null || domains.executive != null) {
-      items.push({ label: 'Attention & Focus', value: Number(domains.attention ?? domains.executive) })
+    for (const [key, val] of Object.entries(rawDomains)) {
+      const pct = typeof val === 'object' && val !== null ? val.pct : val
+      if (pct == null || Number.isNaN(Number(pct))) continue
+      const label =
+        (typeof val === 'object' && val?.label) ||
+        key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+      items.push({ label, value: Number(pct) })
     }
-    if (domains.adl != null || domains.functional != null || cog?.adl_score != null) {
-      items.push({ label: 'Daily Function (ADL)', value: Number(domains.adl ?? domains.functional ?? cog.adl_score) })
+    if (items.length === 0 && cog?.adl_score != null) {
+      items.push({ label: 'Daily Function (ADL)', value: Number(cog.adl_score) })
     }
-    return items
+    return items.sort((a, b) => a.value - b.value).slice(0, 6)
   }, [results])
 
   if (drivers.length === 0) return null

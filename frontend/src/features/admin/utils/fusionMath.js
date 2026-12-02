@@ -51,15 +51,29 @@ export function gaussianStageProbs(score, centers = [90.0, 55.0, 15.0], sigma = 
 }
 
 export function cogToStageIndex(score) {
-  if (score >= 75) return 0
-  if (score >= 45) return 1
+  // Matches backend/app/ml/stages.py::cog_to_stage_index
+  if (score >= 80) return 0
+  if (score >= 30) return 1
   return 2
 }
 
 export function riskToStageIndex(score) {
-  if (score < 25) return 0
-  if (score < 55) return 1
-  return 2
+  // Matches backend/app/ml/stages.py::risk_to_stage_index
+  if (score >= 60) return 2
+  if (score >= 15) return 1
+  return 0
+}
+
+export function stageToIndex(stage) {
+  if (!stage) return 0
+  const s = String(stage).trim().toUpperCase()
+  if (s === 'AD' || s.includes('ALZHEIMER') || s.includes('(AD)') || s.includes('MODERATE DEMENTED') || s.includes('SEVERE DEMENTED')) {
+    return 2
+  }
+  if (s === 'MCI' || s.includes('MILD') || s.includes('(MCI)') || s.includes('VERY MILD')) {
+    return 1
+  }
+  return 0
 }
 
 export function buildGaussianCurveData(centers, sigma, step = 5) {
@@ -104,6 +118,7 @@ export function simulateFusion(config) {
       key: 'mri',
       label: MODALITY_LABELS.mri,
       stageIndex: stageIdx,
+      confidence: rawConf / 100.0,
       rawSummary: `${STAGE_ORDER[stageIdx]} (${rawConf.toFixed(0)}%)`,
       probs,
       entropy: shannonEntropyNorm(probs),
@@ -123,10 +138,12 @@ export function simulateFusion(config) {
       2.0 * pFusedSpeech * (1.0 - pFusedSpeech),
       pFusedSpeech ** 1.5,
     ])
+    const speechConf = Math.max(0.1, Math.min(Math.abs(pFusedSpeech - 0.5) * 2.0, 0.9))
     modalities.sentiment = {
       key: 'sentiment',
       label: MODALITY_LABELS.sentiment,
       stageIndex: riskToStageIndex(pFusedSpeech * 100.0),
+      confidence: speechConf,
       rawSummary: `P(dementia)=${pFusedSpeech.toFixed(2)}`,
       probs,
       entropy: shannonEntropyNorm(probs),
@@ -135,11 +152,14 @@ export function simulateFusion(config) {
 
   if (config.cognitive?.enabled) {
     const score = Math.max(0, Math.min(100, Number(config.cognitive.score) || 0))
+    const cogIdx = cogToStageIndex(score)
+    const cogConf = Math.abs(score - cogIdx * 33.3) / 100.0
     const probs = gaussianStageProbs(score, [90.0, 55.0, 15.0], 22.0)
     modalities.cognitive = {
       key: 'cognitive',
       label: MODALITY_LABELS.cognitive,
-      stageIndex: cogToStageIndex(score),
+      stageIndex: cogIdx,
+      confidence: Math.max(0.3, Math.min(cogConf + 0.4, 0.9)),
       rawSummary: `${score.toFixed(0)}/100`,
       probs,
       entropy: shannonEntropyNorm(probs),
@@ -153,6 +173,7 @@ export function simulateFusion(config) {
       key: 'risk',
       label: MODALITY_LABELS.risk,
       stageIndex: riskToStageIndex(score),
+      confidence: Math.min(Math.max(score / 100.0, 0.0), 1.0),
       rawSummary: `${score.toFixed(0)}/100`,
       probs,
       entropy: shannonEntropyNorm(probs),
@@ -179,12 +200,13 @@ export function simulateFusion(config) {
 
   if (activeKeys.length === 1) {
     const only = modalities[activeKeys[0]]
+    const safeConf = Math.max(0.0, Math.min((Number(only.confidence) || 0) * 100.0, 100.0))
     return {
       empty: false,
       singleModality: true,
       stage: STAGE_ORDER[only.stageIndex],
       stageIndex: only.stageIndex,
-      confidence: Number((Math.max(...only.probs) * 100).toFixed(1)),
+      confidence: Number(safeConf.toFixed(1)),
       probs: only.probs,
       agreement: 'N/A (Single Modality)',
       agreementBonus: 1.0,

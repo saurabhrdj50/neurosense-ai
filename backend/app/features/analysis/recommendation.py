@@ -310,16 +310,33 @@ class RecommendationService:
             if factor in factor_tip_map:
                 targeted_tips.append(factor_tip_map[factor])
 
-        # Cognitive ADL / functional trigger
+        # Cognitive domain triggers (reads CognitiveEvaluator's `domains`/`profile` + legacy `adl_score`)
         cog = results.get('cognitive') or {}
-        domain_scores = cog.get('domain_scores') or {}
-        adl_score = domain_scores.get('adl') or domain_scores.get('functional') or cog.get('adl_score')
-        if adl_score is not None and float(adl_score) < 70:
+        domains = cog.get('domains') or cog.get('profile') or cog.get('domain_scores') or {}
+
+        def _domain_pct(key: str):
+            entry = domains.get(key)
+            if isinstance(entry, dict):
+                return entry.get('pct')
+            return entry
+
+        exec_pct = _domain_pct('executive_function') or _domain_pct('problem_solving')
+        mem_pct = _domain_pct('delayed_memory') or _domain_pct('episodic_memory')
+        adl_score = _domain_pct('adl') or _domain_pct('functional') or cog.get('adl_score')
+
+        if (adl_score is not None and float(adl_score) < 70) or (exec_pct is not None and float(exec_pct) < 60):
             targeted_tips.append({
                 'category': 'Safety',
-                'tip': 'Use a 7-day pill organizer with phone alarms and consider an Occupational Therapy home-safety check',
+                'tip': 'Use a 7-day pill organizer with phone alarms and simplify multi-step daily tasks (consider Occupational Therapy home check)',
                 'priority': 'high',
-                'reason_tag': 'Daily Function (ADL)',
+                'reason_tag': 'Executive / Daily Function',
+            })
+        if mem_pct is not None and float(mem_pct) < 60:
+            targeted_tips.append({
+                'category': 'Memory',
+                'tip': 'Use written daily calendars, labeled drawers, and spaced-repetition reminders to support delayed recall',
+                'priority': 'high',
+                'reason_tag': 'Memory Recall Domain',
             })
 
         prioritized = list(targeted_tips)

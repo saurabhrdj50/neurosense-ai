@@ -33,6 +33,7 @@ import {
   MODALITY_LABELS,
   simulateFusion,
   STAGE_ORDER,
+  stageToIndex,
 } from '../utils/fusionMath'
 
 const PRESETS = {
@@ -104,11 +105,7 @@ function configFromAnalysisResult(analysis) {
   const mriStageIdx =
     mri.stage_index != null
       ? Math.max(0, Math.min(2, Number(mri.stage_index)))
-      : mri.stage === 'AD'
-        ? 2
-        : mri.stage === 'MCI'
-          ? 1
-          : 0
+      : stageToIndex(mri.stage)
   const mriConf =
     mri.confidence != null
       ? Math.min(99, Math.max(34, Number(mri.confidence)))
@@ -205,8 +202,7 @@ export default function FusionArchitectureTab({ sessions = [], initialAnalysis =
     const row = sessions.find((s) => String(s.id) === String(sessionId))
     if (!row) return
 
-    const stageStr = (row.mri_stage || row.final_stage || '').toUpperCase()
-    const mriStageIdx = stageStr === 'AD' ? 2 : stageStr === 'MCI' ? 1 : 0
+    const mriStageIdx = stageToIndex(row.mri_stage || row.final_stage)
     const hasMri = Boolean(row.mri_stage)
     const cogScore = row.cognitive_score != null ? Number(row.cognitive_score) : null
     const riskScore = row.risk_score != null ? Number(row.risk_score) : null

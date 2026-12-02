@@ -25,13 +25,13 @@
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans:wght@400;500;600;700&family=Sora:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
     />
     <script>
-      /* Apply the persisted (or system) theme BEFORE React boots so the first
-         paint already carries the `dark` class — no white flash on load. Must
-         stay in sync with getInitialTheme() in src/providers/ThemeProvider.jsx. */
+      /* Apply the persisted theme (defaulting to light) BEFORE React boots so
+         the first paint already carries the right class — no flash on load.
+         Must stay in sync with getInitialTheme() in src/providers/ThemeProvider.jsx. */
       (function () {
         try {
           var stored = localStorage.getItem('neurosense_theme');
-          var dark = stored === 'dark' || (stored !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var dark = stored === 'dark';
           var root = document.documentElement;
           root.classList.toggle('dark', dark);
           root.classList.toggle('light', !dark);

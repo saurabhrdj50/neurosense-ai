@@ -6,10 +6,10 @@ import {
   Users, Search, Download, Eye, Plus, ArrowUpDown, ChevronUp, ChevronDown,
   Activity, FileText, Brain, Sparkles, MessageSquare, HeartPulse, ShieldCheck,
   CheckCircle2, Clock, Calendar, User, Filter, X, ArrowRight, ChevronRight,
-  Trash2, Mic
+  Trash2, Mic, Pencil
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
@@ -21,7 +21,7 @@ import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
 import { useReducedMotionPref } from '../../../shared/motion'
 import { patientsApi } from '../api/patientsApi'
 import { historyApi } from '../../history/api/historyApi'
-import LongitudinalTimeline from '../../history/components/LongitudinalTimeline'
+import { analysisApi } from '../../analysis/api/analysisApi'
 import {
   getAnalysisStage,
   getAnalysisConfidence,
@@ -150,38 +150,73 @@ export default function PatientsPage() {
   const analyses = useMemo(() => analysesQuery.data?.analyses || [], [analysesQuery.data])
   const loading = patientsQuery.isLoading || analysesQuery.isLoading
 
-  /* Primary State: Selected Patient for Detail View */
-  const [selectedPatientId, setSelectedPatientId] = useState(null)
-  const [activeTab, setActiveTab]                 = useState('history') // 'history' | 'profile'
+  const [searchParams, setSearchParams] = useSearchParams()
 
-  /* Search & Filter State */
-  const [search, setSearch] = useState('')
-  const [stageFilter, setStageFilter] = useState(() => {
-    const param = new URLSearchParams(location.search).get('stage')
-    return ['all', 'normal', 'mci', 'ad', 'unassessed'].includes(param) ? param : 'all'
-  }) // 'all' | 'normal' | 'mci' | 'ad' | 'unassessed'
+  const updateSearchParams = useCallback((updates) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      Object.entries(updates).forEach(([k, v]) => {
+        if (v === null || v === undefined || v === '' || (k === 'stage' && v === 'all') || (k === 'sort' && v === 'recent') || (k === 'tab' && v === 'history')) {
+          next.delete(k)
+        } else {
+          next.set(k, String(v))
+        }
+      })
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
 
-  useEffect(() => {
-    const param = new URLSearchParams(location.search).get('stage')
-    if (param && ['all', 'normal', 'mci', 'ad', 'unassessed'].includes(param)) {
-      setStageFilter(param)
-    }
-  }, [location.search])
+  /* Primary State: Selected Patient & Tab synced to URL */
+  const selectedPatientId = searchParams.get('patient_id') || null
+  const setSelectedPatientId = useCallback((id) => {
+    updateSearchParams({ patient_id: id })
+  }, [updateSearchParams])
+
+  const activeTabParam = searchParams.get('tab')
+  const activeTab = activeTabParam === 'profile' ? 'profile' : 'history'
+  const setActiveTab = useCallback((tab) => {
+    updateSearchParams({ tab })
+  }, [updateSearchParams])
+
+  /* Search, Filter & Sort State synced to URL */
+  const search = searchParams.get('q') || ''
+  const setSearch = useCallback((q) => {
+    updateSearchParams({ q })
+  }, [updateSearchParams])
+
+  const sortParam = searchParams.get('sort')
+  const sortBy = ['recent', 'risk', 'name'].includes(sortParam) ? sortParam : 'recent'
+  const setSortBy = useCallback((sort) => {
+    updateSearchParams({ sort })
+  }, [updateSearchParams])
+
+  const stageParam = searchParams.get('stage')
+  const riskParam = searchParams.get('risk')
+  const stageFilter = ['all', 'normal', 'mci', 'ad', 'unassessed'].includes(stageParam)
+    ? stageParam
+    : (riskParam === 'High' ? 'ad' : 'all')
+  const setStageFilter = useCallback((stage) => {
+    updateSearchParams({ stage, risk: null })
+  }, [updateSearchParams])
 
   /* Modal State */
   const [addOpen, setAddOpen] = useState(false)
+  const [editingPatientId, setEditingPatientId] = useState(null)
   const [saving, setSaving]   = useState(false)
   const [formErrors, setFormErrors] = useState({})
 
-  /* Deep-link from the Dashboard onboarding card ("Register First Patient"
-     navigates here with openAddModal: true). State is cleared after opening
-     so a refresh doesn't re-open the modal. */
+  /* Deep-link from Dashboard onboarding ("Register First Patient") or CommandPalette (?add=true) */
   useEffect(() => {
-    if (location.state?.openAddModal) {
+    if (location.state?.openAddModal || searchParams.get('add') === 'true') {
       setAddOpen(true)
-      navigate(location.pathname + location.search, { replace: true, state: null })
+      if (searchParams.get('add') === 'true') {
+        updateSearchParams({ add: null })
+      }
+      if (location.state?.openAddModal) {
+        navigate(location.pathname + location.search, { replace: true, state: null })
+      }
     }
-  }, [location.state, location.pathname, location.search, navigate])
+  }, [location.state, location.pathname, location.search, navigate, searchParams, updateSearchParams])
   const [form, setForm]       = useState({
     patient_id: '',
     name: '',
@@ -263,27 +298,33 @@ export default function PatientsPage() {
     })
   }, [patients, analyses])
 
-  /* Filtered Patients List */
+  const matchesStageFilter = useCallback((p, filter) => {
+    if (filter === 'all') return true
+    const s = (p.stage || '').toLowerCase()
+    if (filter === 'normal') return s.includes('normal') || s.includes('non') || s === 'cn'
+    if (filter === 'mci') return s.includes('mild') || s.includes('mci')
+    if (filter === 'ad') return s.includes('alzheimer') || s.includes('moderate') || s.includes('severe') || s === 'ad'
+    if (filter === 'unassessed') return !p.lastAnalysis || s === 'unassessed' || s === 'unknown'
+    return true
+  }, [])
+
+  const stageCounts = useMemo(() => {
+    const counts = { all: enrichedPatients.length, normal: 0, mci: 0, ad: 0, unassessed: 0 }
+    enrichedPatients.forEach((p) => {
+      if (matchesStageFilter(p, 'normal')) counts.normal++
+      else if (matchesStageFilter(p, 'mci')) counts.mci++
+      else if (matchesStageFilter(p, 'ad')) counts.ad++
+      else if (matchesStageFilter(p, 'unassessed')) counts.unassessed++
+    })
+    return counts
+  }, [enrichedPatients, matchesStageFilter])
+
+  /* Filtered & Sorted Patients List */
   const filteredPatients = useMemo(() => {
     let result = enrichedPatients
 
     if (stageFilter !== 'all') {
-      result = result.filter((p) => {
-        const s = (p.stage || '').toLowerCase()
-        if (stageFilter === 'normal') {
-          return s.includes('normal') || s.includes('non') || s === 'cn'
-        }
-        if (stageFilter === 'mci') {
-          return s.includes('mild') || s.includes('mci')
-        }
-        if (stageFilter === 'ad') {
-          return s.includes('alzheimer') || s.includes('moderate') || s.includes('severe') || s === 'ad'
-        }
-        if (stageFilter === 'unassessed') {
-          return !p.lastAnalysis || s === 'unassessed' || s === 'unknown'
-        }
-        return true
-      })
+      result = result.filter((p) => matchesStageFilter(p, stageFilter))
     }
 
     if (search.trim()) {
@@ -295,17 +336,30 @@ export default function PatientsPage() {
       )
     }
 
+    if (sortBy === 'risk') {
+      const rank = { High: 0, Medium: 1, Low: 2, Unknown: 3 }
+      return [...result].sort((a, b) => {
+        const ra = rank[a.risk] ?? 3
+        const rb = rank[b.risk] ?? 3
+        if (ra !== rb) return ra - rb
+        if (a.lastAnalysis && b.lastAnalysis) return new Date(b.lastAnalysis) - new Date(a.lastAnalysis)
+        return (a.name || '').localeCompare(b.name || '')
+      })
+    }
+
+    if (sortBy === 'name') {
+      return [...result].sort((a, b) => (a.name || '').localeCompare(b.name || ''))
+    }
+
     return result
-  }, [enrichedPatients, search, stageFilter])
+  }, [enrichedPatients, search, stageFilter, sortBy, matchesStageFilter])
 
   /* Auto-select patient with most recent analysis on first load */
   useEffect(() => {
     if (enrichedPatients.length > 0 && !selectedPatientId) {
-      const params = new URLSearchParams(location.search)
-      const targetId = params.get('patient_id') || enrichedPatients[0].patient_id
-      setSelectedPatientId(targetId)
+      setSelectedPatientId(enrichedPatients[0].patient_id)
     }
-  }, [enrichedPatients, selectedPatientId, location.search])
+  }, [enrichedPatients, selectedPatientId, setSelectedPatientId])
 
   /* Currently Selected Patient Object */
   const activePatient = useMemo(() => {
@@ -314,15 +368,39 @@ export default function PatientsPage() {
     return filteredPatients.find((p) => p.patient_id === selectedPatientId) || filteredPatients[0]
   }, [filteredPatients, selectedPatientId])
 
-  /* Add Patient Handler (real form submit with client-side validation) */
-  const handleAddPatient = async (e) => {
+  const openAddModal = () => {
+    setEditingPatientId(null)
+    setForm({ patient_id: '', name: '', age: '', sex: 'M', education_years: '', notes: '' })
+    setFormErrors({})
+    setAddOpen(true)
+  }
+
+  const openEditModal = (target) => {
+    if (!target) return
+    setEditingPatientId(target.patient_id)
+    setForm({
+      patient_id: target.patient_id || '',
+      name: target.name || '',
+      age: target.age ?? '',
+      sex: target.sex || 'M',
+      education_years: target.education_years ?? '',
+      notes: target.notes || '',
+    })
+    setFormErrors({})
+    setAddOpen(true)
+  }
+
+  /* Add / Edit Patient Handler (real form submit with client-side validation) */
+  const handleSavePatient = async (e) => {
     e?.preventDefault?.()
     const newErrors = {}
     if (!form.name.trim()) newErrors.name = 'Full name is required'
-    if (!form.patient_id.trim()) {
-      newErrors.patient_id = 'Patient ID is required'
-    } else if (!/^[A-Za-z0-9\-_]+$/.test(form.patient_id.trim())) {
-      newErrors.patient_id = 'Only letters, numbers, hyphens (-) and underscores (_) are allowed'
+    if (!editingPatientId) {
+      if (!form.patient_id.trim()) {
+        newErrors.patient_id = 'Patient ID is required'
+      } else if (!/^[A-Za-z0-9\-_]+$/.test(form.patient_id.trim())) {
+        newErrors.patient_id = 'Only letters, numbers, hyphens (-) and underscores (_) are allowed'
+      }
     }
     if (form.age === '' || form.age === null) {
       newErrors.age = 'Age is required'
@@ -337,19 +415,31 @@ export default function PatientsPage() {
 
     setSaving(true)
     try {
-      await patientsApi.create({
-        ...form,
+      const payload = {
+        name: form.name.trim(),
         age: Number(form.age) || 0,
+        sex: form.sex,
         education_years: Number(form.education_years) || 0,
-      })
-      toast.success('Patient registered successfully!')
+        notes: form.notes || '',
+      }
+      if (editingPatientId) {
+        await patientsApi.update(editingPatientId, payload)
+        toast.success('Patient details updated!')
+      } else {
+        await patientsApi.create({
+          ...payload,
+          patient_id: form.patient_id.trim(),
+        })
+        toast.success('Patient registered successfully!')
+        setSelectedPatientId(form.patient_id.trim())
+      }
       setAddOpen(false)
-      setSelectedPatientId(form.patient_id)
+      setEditingPatientId(null)
       setForm({ patient_id: '', name: '', age: '', sex: 'M', education_years: '', notes: '' })
       setFormErrors({})
       loadData()
     } catch (err) {
-      toast.error(err.message || 'Failed to register patient')
+      toast.error(err.message || (editingPatientId ? 'Failed to update patient' : 'Failed to register patient'))
     } finally {
       setSaving(false)
     }
@@ -369,7 +459,7 @@ export default function PatientsPage() {
     }
     setSelectedPatientId(pid)
     toast.success(`Deletion cancelled — ${pending.patient.name}'s record restored.`)
-  }, [queryClient])
+  }, [queryClient, setSelectedPatientId])
 
   const handleDeletePatient = useCallback((target) => {
     if (!target || pendingDeletesRef.current.has(target.patient_id)) return
@@ -428,7 +518,7 @@ export default function PatientsPage() {
       }
     }, 7100)
     pendingDeletesRef.current.set(pid, { patient: target, snapshots: { prevPatients, prevAnalyses }, timer })
-  }, [enrichedPatients, handleUndoDelete, queryClient])
+  }, [enrichedPatients, handleUndoDelete, queryClient, setSelectedPatientId])
 
   /* Clear any pending delete timers when leaving the page. */
   useEffect(() => {
@@ -466,6 +556,32 @@ export default function PatientsPage() {
     toast.success('Analysis report downloaded successfully!')
   }
 
+  const [downloadingPdfId, setDownloadingPdfId] = useState(null)
+  const handleDownloadPdf = async (analysis) => {
+    if (!analysis || downloadingPdfId) return
+    const key = analysis.session_id || 'pdf'
+    setDownloadingPdfId(key)
+    const tid = toast.loading('Generating PDF report…')
+    try {
+      let resolved = analysis.results || analysis.full_results || null
+      if (!resolved && analysis.session_id) {
+        const detail = await historyApi.getSessionDetail(analysis.session_id)
+        const sessionObj = detail?.analysis || detail
+        resolved = sessionObj?.results || sessionObj?.full_results || null
+      }
+      if (!resolved) {
+        toast.error('Report details are unavailable for PDF export.', { id: tid })
+        return
+      }
+      await analysisApi.downloadPdfReport(resolved)
+      toast.success('PDF report downloaded!', { id: tid })
+    } catch (err) {
+      toast.error(err?.message || 'Failed to download PDF report.', { id: tid })
+    } finally {
+      setDownloadingPdfId(null)
+    }
+  }
+
   const setField = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }))
     if (formErrors[key]) setFormErrors((er) => ({ ...er, [key]: undefined }))
@@ -498,19 +614,9 @@ export default function PatientsPage() {
         <div className="flex items-center gap-2.5">
           <Button
             size="sm"
-            variant="outline"
-            icon={Download}
-            onClick={() => patientsApi.exportAll()}
-            className="min-h-[38px] text-xs font-bold px-3"
-          >
-            Export All CSV
-          </Button>
-
-          <Button
-            size="sm"
             variant="primary"
             icon={Plus}
-            onClick={() => { setFormErrors({}); setAddOpen(true) }}
+            onClick={openAddModal}
             className="min-h-[38px] text-xs font-bold px-3.5"
           >
             New Patient
@@ -543,28 +649,44 @@ export default function PatientsPage() {
               )}
             </div>
 
-            {/* Quick Filter Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 pb-0.5 text-xs select-none">
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'normal', label: 'Typical' },
-                { id: 'mci', label: 'Mild Changes' },
-                { id: 'ad', label: 'Notable' },
-                { id: 'unassessed', label: 'Awaiting' },
-              ].map(f => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setStageFilter(f.id)}
-                  className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors shrink-0 cursor-pointer ${
-                    stageFilter === f.id
-                      ? 'bg-primary text-primary-foreground shadow-2xs'
-                      : 'bg-surface border border-border text-foreground-muted hover:text-foreground'
-                  }`}
+            {/* Quick Filter Chips & Sort Selector */}
+            <div className="flex flex-wrap items-center justify-between gap-1.5 pb-0.5 text-xs select-none">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'normal', label: 'Normal' },
+                  { id: 'mci', label: 'Mild (MCI)' },
+                  { id: 'ad', label: "Alzheimer's (AD)" },
+                  { id: 'unassessed', label: 'Not Assessed' },
+                ].map(f => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setStageFilter(f.id)}
+                    className={`px-2.5 py-1 rounded-lg font-bold text-[11px] transition-colors shrink-0 cursor-pointer ${
+                      stageFilter === f.id
+                        ? 'bg-primary text-primary-foreground shadow-2xs'
+                        : 'bg-surface border border-border text-foreground-muted hover:text-foreground'
+                    }`}
+                  >
+                    {f.label} <span className="opacity-75 font-mono">({stageCounts[f.id] ?? 0})</span>
+                  </button>
+                ))}
+              </div>
+
+              <label className="flex items-center gap-1 text-[11px] font-semibold text-foreground-muted">
+                <ArrowUpDown size={12} aria-hidden="true" />
+                <select
+                  aria-label="Sort patients"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="bg-surface border border-border rounded-lg px-2 py-1 text-[11px] font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 cursor-pointer"
                 >
-                  {f.label}
-                </button>
-              ))}
+                  <option value="recent">Recent</option>
+                  <option value="risk">Risk Priority</option>
+                  <option value="name">Name A–Z</option>
+                </select>
+              </label>
             </div>
           </div>
 
@@ -586,8 +708,17 @@ export default function PatientsPage() {
             ) : loading ? (
               <SectionSkeleton rows={5} />
             ) : filteredPatients.length === 0 ? (
-              <div className="bg-card border border-border rounded-2xl p-6 text-center text-xs text-foreground-muted font-medium">
-                No patients match search criteria.
+              <div className="bg-card border border-border rounded-2xl p-6 text-center text-xs text-foreground-muted font-medium space-y-2.5">
+                <p>No patients match your current search or filter.</p>
+                {(search || stageFilter !== 'all') && (
+                  <button
+                    type="button"
+                    onClick={() => updateSearchParams({ q: null, stage: null, risk: null })}
+                    className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-bold text-xs transition-colors cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
               </div>
             ) : (
               <AnimatePresence initial={false} mode="popLayout">
@@ -633,9 +764,35 @@ export default function PatientsPage() {
                       </Badge>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs font-medium pt-2 border-t border-border/70 pl-1 text-foreground-muted">
+                    <div className="flex items-center justify-between gap-2 text-xs font-medium pt-2 border-t border-border/70 pl-1 text-foreground-muted">
                       <span>{pat.age ? `${pat.age}y` : '—'} · {formatSex(pat.sex)}</span>
-                      <span className={`font-semibold ${isEvaluated ? 'text-primary' : 'text-foreground-muted'}`}>
+                      {isEvaluated && (() => {
+                        const res = pat.latestResults || {}
+                        const latest = pat.history?.[0] || {}
+                        const mods = [
+                          { key: 'MRI', ok: Boolean(res.mri?.stage || latest.mri_stage) },
+                          { key: 'Cog', ok: (res.cognitive?.composite_score ?? latest.cognitive_score) != null },
+                          { key: 'Speech', ok: Boolean(res.speech?.pause_frequency || res.speech?.pitch_variation || res.sentiment?.pause_frequency || res.audio_transcription?.text || latest.sentiment_risk != null) },
+                          { key: 'Risk', ok: Boolean(res.risk_profile?.risk_category || res.risk_profile?.overall_risk_score != null || latest.risk_score != null) },
+                        ]
+                        return (
+                          <div className="flex items-center gap-1" title="Completed modalities in latest assessment">
+                            {mods.map((m) => (
+                              <span
+                                key={m.key}
+                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                  m.ok
+                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                    : 'bg-surface-secondary text-foreground-subtle opacity-60'
+                                }`}
+                              >
+                                {m.key}
+                              </span>
+                            ))}
+                          </div>
+                        )
+                      })()}
+                      <span className={`font-semibold shrink-0 ${isEvaluated ? 'text-primary' : 'text-foreground-muted'}`}>
                         {formatDate(pat.lastAnalysis)}
                       </span>
                     </div>
@@ -674,7 +831,26 @@ export default function PatientsPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={Pencil}
+                      onClick={() => openEditModal(activePatient)}
+                      className="min-h-[38px] text-xs font-bold px-3"
+                    >
+                      Edit
+                    </Button>
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => navigate(`/history/${activePatient.patient_id}`, { state: { from: `${location.pathname}${location.search}` } })}
+                      className="min-h-[38px] text-xs font-bold px-3"
+                    >
+                      View Timeline
+                    </Button>
+
                     <Button
                       size="sm"
                       variant="outline"
@@ -682,17 +858,17 @@ export default function PatientsPage() {
                       onClick={() => handleDeletePatient(activePatient)}
                       className="min-h-[38px] text-xs font-bold px-3 text-danger border-danger/30 hover:bg-danger/10 hover:border-danger"
                     >
-                      Delete Patient
+                      Delete
                     </Button>
 
                     <Button
                       size="sm"
                       variant="primary"
                       icon={Activity}
-                      onClick={() => navigate('/analysis', { state: { patient_info: activePatient, from: '/patients' } })}
+                      onClick={() => navigate('/analysis', { state: { patient_info: activePatient, from: `${location.pathname}${location.search}` } })}
                       className="min-h-[38px] text-xs font-bold px-3.5"
                     >
-                      Start New Assessment
+                      {activePatient.history?.length > 0 ? 'Follow-Up' : 'Start Assessment'}
                     </Button>
                   </div>
                 </div>
@@ -722,7 +898,7 @@ export default function PatientsPage() {
                 {/* Dossier Navigation Tabs (2 Streamlined Tabs) — active pill slides between tabs */}
                 <div className="flex items-center gap-2 border-t border-border pt-3">
                   {[
-                    { id: 'history', label: `Test History & Reports (${activePatient.history.length})`, icon: Clock },
+                    { id: 'history', label: `Past Visits (${activePatient.history.length})`, icon: Clock },
                     { id: 'profile', label: 'Patient Details', icon: User },
                   ].map((tab) => {
                     const TabIcon  = tab.icon
@@ -754,18 +930,14 @@ export default function PatientsPage() {
                 </div>
               </div>
 
-              {/* TAB 1: ALL TEST HISTORY & INDIVIDUAL DOWNLOADABLE REPORTS */}
+              {/* TAB 1: PAST VISITS & DOWNLOADABLE REPORTS */}
               {activeTab === 'history' && (
                 <div className="space-y-4">
-                  {/* Health Trend Timeline Chart */}
-                  <LongitudinalTimeline history={activePatient.history} patientId={activePatient.patient_id} />
-
-                  {/* Individual Analysis Records & Download Cards */}
-                  <div className="space-y-3 pt-2">
+                  <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="text-sm font-extrabold text-foreground uppercase tracking-wider flex items-center gap-2">
                         <FileText size={16} className="text-primary" />
-                        Diagnostic Evaluation Records ({activePatient.history.length})
+                        Past Visits
                       </h4>
                       <span className="text-xs text-foreground-muted font-medium">Sorted by most recent</span>
                     </div>
@@ -778,117 +950,67 @@ export default function PatientsPage() {
                           size="sm"
                           variant="primary"
                           icon={Activity}
-                          onClick={() => navigate('/analysis', { state: { patient_info: activePatient } })}
+                          onClick={() => navigate('/analysis', { state: { patient_info: activePatient, from: `${location.pathname}${location.search}` } })}
                         >
                           Perform First Assessment
                         </Button>
                       </div>
                     ) : (
-                      activePatient.history.map((item, idx) => {
-                        const itemStage = STAGE_CONFIG[item.stage] || { label: item.stage || 'Unassessed', variant: 'neutral' }
-                        const res       = item.results || {}
-                        /* Use ONLY this item's own results — falling back to the
-                           currently selected patient's latest analysis made older
-                           cards display values from the newest one. */
-                        const itemMri   = res.mri || {}
-                        const itemCog   = res.cognitive || {}
-                        const itemSp    = res.speech || res.sentiment || {}
-                        const itemRisk  = res.risk_profile || {}
-
-                        return (
-                          <div key={item.session_id || idx} className="bg-card border border-border rounded-2xl p-4 space-y-3 shadow-2xs">
-                            <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-border">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground bg-surface px-2.5 py-1 rounded-lg border border-border">
-                                  <Calendar size={13} className="text-primary" aria-hidden="true" />
+                      <div className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden shadow-2xs">
+                        {activePatient.history.map((item, idx) => {
+                          const itemStage = STAGE_CONFIG[item.stage] || { label: item.stage || 'Unassessed', variant: 'neutral' }
+                          return (
+                            <div
+                              key={item.session_id || idx}
+                              className="flex items-center justify-between flex-wrap gap-3 px-4 py-3 hover:bg-surface-hover/50 transition-colors"
+                            >
+                              <div className="flex items-center gap-2.5 flex-wrap min-w-0">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-foreground">
+                                  <Calendar size={13} className="text-primary shrink-0" aria-hidden="true" />
                                   <span>{formatDate(item.timestamp || item.date)}</span>
                                 </span>
                                 <Badge variant={itemStage.variant}>{itemStage.label}</Badge>
-                                <span className="text-xs font-mono font-bold text-indigo-500 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20">
-                                  {item.conf ?? item.confidence ?? 'N/A'} Reported Score
+                                <span className="text-xs font-mono font-semibold text-foreground-muted">
+                                  {item.conf ?? item.confidence ?? 'N/A'}%
                                 </span>
                               </div>
 
-                              <div className="flex items-center gap-2">
+                              <div className="flex items-center gap-2 shrink-0">
                                 {item.session_id && (
                                   <Button
                                     size="sm"
                                     variant="primary"
                                     icon={FileText}
-                                    onClick={() => navigate(`/results/${item.session_id}`, { state: { from: '/patients' } })}
+                                    onClick={() => navigate(`/results/${item.session_id}`, { state: { from: `${location.pathname}${location.search}` } })}
                                     className="min-h-[34px] text-xs font-bold px-3"
                                   >
-                                    Open Report
+                                    View Report
                                   </Button>
                                 )}
                                 <Button
                                   size="sm"
                                   variant="outline"
                                   icon={Download}
+                                  disabled={downloadingPdfId === (item.session_id || 'pdf')}
+                                  onClick={() => handleDownloadPdf(item)}
+                                  className="min-h-[34px] text-xs font-bold px-2.5"
+                                >
+                                  {downloadingPdfId === (item.session_id || 'pdf') ? 'PDF…' : 'PDF'}
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  icon={Download}
                                   onClick={() => handleDownloadAnalysis(item)}
-                                  className="min-h-[34px] text-xs font-bold px-3 border-primary/30 text-primary hover:bg-primary/10"
+                                  className="min-h-[34px] text-xs font-bold px-2.5"
                                 >
                                   CSV
                                 </Button>
                               </div>
                             </div>
-
-                            {/* Key Pillar Badges with Soft Color-Coded Background Tints */}
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                              <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
-                                <div className="flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400 text-[11px] font-extrabold mb-1">
-                                  <Brain size={13} aria-hidden="true" />
-                                  <span>Brain Scan (MRI)</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {itemMri.stage || item.mri_stage || 'Not available'}
-                                </strong>
-                              </div>
-
-                              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                                <div className="flex items-center gap-1.5 text-amber-600 dark:text-amber-400 text-[11px] font-extrabold mb-1">
-                                  <FileText size={13} aria-hidden="true" />
-                                  <span>Memory Test</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {(itemCog.composite_score ?? item.cognitive_score) != null ? `${itemCog.composite_score ?? item.cognitive_score}/100` : 'Not available'}
-                                </strong>
-                              </div>
-
-                              <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
-                                <div className="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400 text-[11px] font-extrabold mb-1">
-                                  <Mic size={13} aria-hidden="true" />
-                                  <span>Speech Check</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {itemSp.pause_frequency || itemSp.pitch_variation || (res.audio_transcription?.text ? 'Transcript available (not fused)' : (item.sentiment_risk != null ? 'Assessed' : 'Not available'))}
-                                </strong>
-                              </div>
-
-                              <div className={`p-2.5 rounded-xl border ${
-                                itemRisk.risk_category === 'High Risk'
-                                  ? 'bg-rose-500/10 border-rose-500/20'
-                                  : 'bg-emerald-500/10 border-emerald-500/20'
-                              }`}>
-                                <div className={`flex items-center gap-1.5 text-[11px] font-extrabold mb-1 ${
-                                  itemRisk.risk_category === 'High Risk' ? 'text-rose-600 dark:text-rose-400' : 'text-foreground-muted'
-                                }`}>
-                                  <HeartPulse size={13} aria-hidden="true" />
-                                  <span>Health Factors</span>
-                                </div>
-                                <strong className="text-foreground font-extrabold text-xs block">
-                                  {itemRisk.risk_category || ((itemRisk.overall_risk_score ?? item.risk_score) != null ? `${Math.round(itemRisk.overall_risk_score ?? item.risk_score)}/100 (rule-based)` : 'Not assessed')}
-                                </strong>
-                              </div>
-                            </div>
-
-                            {/* Summary Note */}
-                            <p className="text-xs text-foreground-muted font-medium bg-surface/50 p-2.5 rounded-xl border border-border/60">
-                              Backend stage label <strong className="text-foreground font-bold">{itemStage.label}</strong>; reported score {item.conf ?? item.confidence ?? 'N/A'} (uncalibrated). This is not a diagnosis.
-                            </p>
-                          </div>
-                        )
-                      })
+                          )
+                        })}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -959,9 +1081,14 @@ export default function PatientsPage() {
 
       </div>
 
-      {/* ── New Patient Modal (real form with client-side validation) ───── */}
-      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Register New Patient File" maxWidth={500}>
-        <form onSubmit={handleAddPatient} noValidate className="space-y-4 text-xs font-sans">
+      {/* ── New / Edit Patient Modal (real form with client-side validation) ───── */}
+      <Modal
+        open={addOpen}
+        onClose={() => { setAddOpen(false); setEditingPatientId(null) }}
+        title={editingPatientId ? 'Edit Patient Details' : 'Register New Patient File'}
+        maxWidth={500}
+      >
+        <form onSubmit={handleSavePatient} noValidate className="space-y-4 text-xs font-sans">
           {Object.keys(formErrors).length > 0 && (
             <div role="alert" aria-live="assertive" className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-xs space-y-1">
               <p className="font-bold flex items-center gap-1.5">
@@ -990,8 +1117,9 @@ export default function PatientsPage() {
                 value={form.patient_id}
                 onChange={setField('patient_id')}
                 placeholder="P-XXXX"
+                disabled={Boolean(editingPatientId)}
                 aria-invalid={Boolean(formErrors.patient_id)}
-                className={`w-full px-3 py-2 rounded-lg text-xs bg-background border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 ${
+                className={`w-full px-3 py-2 rounded-lg text-xs bg-background border text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60 disabled:cursor-not-allowed ${
                   formErrors.patient_id ? 'border-rose-500/60 bg-rose-500/5' : 'border-border'
                 }`}
               />
@@ -1087,8 +1215,10 @@ export default function PatientsPage() {
           </div>
 
           <div className="flex gap-2 pt-2">
-            <Button variant="outline" className="flex-1" onClick={() => setAddOpen(false)}>Cancel</Button>
-            <Button variant="primary" type="submit" className="flex-1" loading={saving}>Register Patient</Button>
+            <Button variant="outline" className="flex-1" onClick={() => { setAddOpen(false); setEditingPatientId(null) }}>Cancel</Button>
+            <Button variant="primary" type="submit" className="flex-1" loading={saving}>
+              {editingPatientId ? 'Save Changes' : 'Register Patient'}
+            </Button>
           </div>
         </form>
       </Modal>

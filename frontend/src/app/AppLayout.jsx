@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Outlet, useNavigate, useLocation } from 'react-router-dom'
+import { Outlet, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Plus, X } from 'lucide-react'
 import Sidebar from '../shared/components/layout/Sidebar'
@@ -11,17 +11,18 @@ import { useDataSync } from '../shared/utils/dataSync'
 const ONBOARDING_KEY = 'neurosense_onboarding_done'
 
 const ROUTE_TITLES = {
-  '/dashboard': 'Dashboard',
-  '/patients': 'Patient List',
+  '/dashboard': 'Clinical Overview',
+  '/patients': 'Patients',
   '/analysis': 'New Assessment',
-  '/results': 'Diagnostic Report',
+  '/results': 'Diagnostic Reports',
   '/admin/dashboard': 'Admin Dashboard',
   '/admin/panel': 'Admin Panel',
   '/login': 'Sign In',
 }
 
 function ROUTE_TITLE_DEFAULTS() {
-  if (window.location.pathname.startsWith('/history')) return 'Patient History'
+  if (window.location.pathname.startsWith('/history')) return 'Patient Timeline'
+  if (window.location.pathname.startsWith('/results/')) return 'Diagnostic Report'
   return 'Clinical Workspace'
 }
 
@@ -43,6 +44,7 @@ export default function AppLayout() {
   useDataSync()
   const navigate = useNavigate()
   const location = useLocation()
+  const navigationType = useNavigationType()
   const { isAdmin } = useAuth()
 
   // Close mobile drawer on route change (intentional state reset)
@@ -51,12 +53,14 @@ export default function AppLayout() {
     setMobileDrawerOpen(false)
   }, [location.pathname])
 
-  // Scroll to top + document title on route change
+  // Scroll to top + document title on route change (preserve scroll on browser Back/Forward)
   useEffect(() => {
-    if (mainRef.current) mainRef.current.scrollTop = 0
-    window.scrollTo(0, 0)
+    if (navigationType !== 'POP') {
+      if (mainRef.current) mainRef.current.scrollTop = 0
+      window.scrollTo(0, 0)
+    }
     document.title = `${ROUTE_TITLES[location.pathname] || ROUTE_TITLE_DEFAULTS()} · NeuroSense AI`
-  }, [location.pathname])
+  }, [location.pathname, navigationType])
 
   // Close mobile drawer on Escape key
   useEffect(() => {

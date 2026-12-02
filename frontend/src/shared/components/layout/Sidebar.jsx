@@ -9,9 +9,9 @@ import { useAuth } from '../../../providers/AuthProvider'
 
 /* ── Nav items ────────────────────────────────────────────────────────────── */
 const DOCTOR_NAV_ITEMS = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/patients',  icon: Users,           label: 'Patient List' },
-  { to: '/results',   icon: FileText,        label: 'Reports' },
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Clinical Overview' },
+  { to: '/patients',  icon: Users,           label: 'Patients' },
+  { to: '/results',   icon: FileText,        label: 'Diagnostic Reports' },
 ]
 
 const ADMIN_NAV_ITEMS = [

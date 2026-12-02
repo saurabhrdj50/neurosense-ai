@@ -167,11 +167,19 @@ export default function DashboardPage() {
       });
       const hasTrendData = monthlyData.some((m) => m.normal > 0 || m.mild > 0 || m.ad > 0);
 
+      const assessedIds = new Set(
+        analyses
+          .map((a) => a.patient_info?.patient_id || a.patient_id)
+          .filter(Boolean)
+      );
+      const unassessedCount = patients.filter((p) => p.patient_id && !assessedIds.has(p.patient_id)).length;
+
       return {
         stats: {
           totalPatients: patientsTotal,
           totalAnalyses: analysesTotal,
           highRiskCount: priority.length,
+          unassessedCount,
           recentActivity: analyses.filter((a) => {
             const created = new Date(a.created_at);
             const dayAgo = new Date(nowTs - 24 * 60 * 60 * 1000);
@@ -184,7 +192,7 @@ export default function DashboardPage() {
         priorityAnalyses: priority,
         trendData: hasTrendData ? monthlyData : [],
       };
-  }, [analyses, analysesTotal, analysesTruncated, patientsTotal]);
+  }, [analyses, analysesTotal, analysesTruncated, patients, patientsTotal]);
 
   const { stats, truncatedFeed, riskDistribution, recentAnalyses, priorityAnalyses, trendData } = derived;
 
@@ -246,7 +254,7 @@ export default function DashboardPage() {
   const displayName = user?.full_name || user?.username || 'Doctor';
 
   return (
-    <div className="space-y-5 max-w-7xl mx-auto pb-8">
+    <div className="space-y-5 w-full pb-8">
 
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
@@ -274,14 +282,6 @@ export default function DashboardPage() {
           >
             <RefreshCw size={18} className={refreshing ? 'animate-spin text-primary' : ''} />
           </button>
-
-          <Button variant="outline" size="md" onClick={() => navigate('/patients')}>
-            Patient List
-          </Button>
-
-          <Button variant="primary" size="md" icon={Plus} data-tour="new-assessment" onClick={() => navigate('/analysis')}>
-            New Assessment
-          </Button>
         </div>
       </div>
 
@@ -340,8 +340,8 @@ export default function DashboardPage() {
       {/* ── Compact Information-Dense KPI Grid (Clickable) ───────────────── */}
       <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: 'Total Patients', value: stats.totalPatients, sub: 'Active registry', icon: Users, tile: 'bg-primary-soft text-primary border-primary/20', onClick: () => navigate('/patients') },
-          { label: 'Evaluations Run', value: stats.totalAnalyses, sub: 'Full assessments', icon: FileText, tile: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20', onClick: () => navigate('/results') },
+          { label: 'Total Patients', value: stats.totalPatients, sub: stats.unassessedCount > 0 ? `${stats.unassessedCount} unassessed` : 'Active registry', icon: Users, tile: 'bg-primary-soft text-primary border-primary/20', onClick: () => navigate(stats.unassessedCount > 0 ? '/patients?stage=unassessed' : '/patients') },
+          { label: 'Completed Reports', value: stats.totalAnalyses, sub: 'Full assessments', icon: FileText, tile: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20', onClick: () => navigate('/results') },
           { label: 'Priority Alerts', value: stats.highRiskCount, sub: stats.highRiskCount > 0 ? 'Review advised' : 'All clear', icon: HeartPulse, tile: stats.highRiskCount > 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20' : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20', onClick: () => navigate('/patients?stage=ad') },
           { label: '24h New Cases', value: stats.recentActivity, sub: 'Recent evaluations', icon: CalendarClock, tile: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20', onClick: () => navigate('/results') },
         ].map((kpi, idx) => (
@@ -385,7 +385,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-2.5">
             <AlertTriangle size={20} className="text-rose-500 dark:text-rose-400 shrink-0" />
             <h2 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
-              Priority Clinical Attention — Follow-up Advised ({stats.highRiskCount})
+              Patients Needing Follow-Up ({stats.highRiskCount})
             </h2>
           </div>
           {stats.highRiskCount > 0 && (
@@ -448,7 +448,7 @@ export default function DashboardPage() {
                       Evaluated {renderSortIcon(prioritySort, 'time')}
                     </button>
                   </th>
-                  <th scope="col" className="py-3 px-4 w-40 text-right">Action</th>
+                  <th scope="col" className="py-3 px-4 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border text-sm font-medium">
@@ -484,6 +484,22 @@ export default function DashboardPage() {
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="inline-flex items-center justify-end gap-2">
+                        {item.patientId && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const matched = patients.find((p) => p.patient_id === item.patientId) || {
+                                patient_id: item.patientId,
+                                name: item.name,
+                              };
+                              navigate('/analysis', { state: { prefillPatient: matched, from: '/dashboard' } });
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold transition-colors whitespace-nowrap"
+                          >
+                            Follow-Up
+                          </button>
+                        )}
                         {item.sessionId && (
                           <button
                             type="button"
@@ -491,14 +507,11 @@ export default function DashboardPage() {
                               e.stopPropagation();
                               navigate(`/results/${item.sessionId}`, { state: { from: '/dashboard' } });
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-colors"
+                            className="px-2.5 py-1 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 text-xs font-bold transition-colors whitespace-nowrap"
                           >
-                            Report
+                            View Report
                           </button>
                         )}
-                        <span className="inline-flex items-center gap-0.5 text-xs font-bold text-foreground-muted hover:text-foreground">
-                          Dossier <ChevronRight size={14} />
-                        </span>
                       </div>
                     </td>
                   </tr>
@@ -522,8 +535,8 @@ export default function DashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-[15px] font-extrabold text-foreground uppercase tracking-wider font-heading">Diagnostic Progression Trajectories</h3>
-                <p className="text-xs text-foreground-muted font-medium mt-0.5">Cohort progression trends with multi-modal agreement</p>
+                <h3 className="text-[15px] font-extrabold text-foreground uppercase tracking-wider font-heading">6-Month Case Trends</h3>
+                <p className="text-xs text-foreground-muted font-medium mt-0.5">Monthly breakdown by cognitive stage</p>
               </div>
               <span className="text-xs font-mono font-bold text-foreground-muted bg-surface-secondary px-3 py-1 rounded-lg border border-border">
                 6-Month Window
@@ -574,14 +587,14 @@ export default function DashboardPage() {
               </span>
             </div>
             <span className="text-[11px] font-mono text-foreground-muted">
-              Tri-modal concordance tracking active
+              MRI + Cognitive + Speech combined
             </span>
           </div>
         </div>
 
         {/* Stage Spectrum Pie Chart */}
         <div className="bg-card p-5 rounded-2xl border border-border shadow-2xs flex flex-col justify-between">
-          <h3 className="text-[15px] font-extrabold text-foreground mb-3 uppercase tracking-wider">Cohort Risk Spectrum</h3>
+          <h3 className="text-[15px] font-extrabold text-foreground mb-3 uppercase tracking-wider">Patient Breakdown</h3>
 
           {riskDistribution.length > 0 ? (
             <div className="flex items-center justify-between gap-3">
@@ -609,16 +622,24 @@ export default function DashboardPage() {
                 </ResponsiveContainer>
               </div>
 
-              <div className="flex-1 min-w-0 space-y-2 text-xs">
-                {riskDistribution.map((d) => (
-                  <div key={d.name} className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ background: d.color }} />
-                      <span className="text-foreground-muted font-medium truncate">{d.name}</span>
-                    </div>
-                    <span className="font-mono font-bold text-foreground shrink-0 whitespace-nowrap">{d.value}% ({d.count})</span>
-                  </div>
-                ))}
+              <div className="flex-1 min-w-0 space-y-1.5 text-xs">
+                {riskDistribution.map((d) => {
+                  const stageParam = d.name === 'Normal' ? 'normal' : d.name.includes('MCI') ? 'mci' : d.name.includes('AD') ? 'ad' : 'all';
+                  return (
+                    <button
+                      key={d.name}
+                      type="button"
+                      onClick={() => navigate(stageParam === 'all' ? '/patients' : `/patients?stage=${stageParam}`)}
+                      className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-lg hover:bg-surface-hover transition-colors text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="w-2.5 h-2.5 rounded-xs shrink-0" style={{ background: d.color }} />
+                        <span className="text-foreground-muted font-medium truncate">{d.name}</span>
+                      </div>
+                      <span className="font-mono font-bold text-foreground shrink-0 whitespace-nowrap">{d.value}% ({d.count})</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           ) : (

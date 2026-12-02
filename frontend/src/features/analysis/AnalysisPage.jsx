@@ -516,7 +516,7 @@ export default function AnalysisPage() {
 
             <div className="flex items-center gap-2.5">
               <h1 className="text-xl font-extrabold text-foreground tracking-tight font-heading">
-                Examination Workspace
+                New Assessment
               </h1>
 
               {activePatientName && (

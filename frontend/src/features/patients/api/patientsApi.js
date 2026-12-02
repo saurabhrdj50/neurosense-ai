@@ -23,6 +23,10 @@ export const patientsApi = {
     return apiClient.post('/api/patients', data)
   },
 
+  update: async (patientId, data) => {
+    return apiClient.put(`/api/patients/${patientId}`, data)
+  },
+
   delete: async (patientId) => {
     return apiClient.delete(`/api/patients/${patientId}`)
   },

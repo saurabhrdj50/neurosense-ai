@@ -428,8 +428,24 @@ export default function ResultsPage() {
     setActiveHistorySessionId(item.session_id);
     setHistoryModalOpen(false);
     setViewMode('detail');
+    if (item.session_id && sessionId !== item.session_id) {
+      navigate(`/results/${item.session_id}`, {
+        state: { results: resolvedResults, from: location.state?.from },
+      });
+    }
     toast.success(`Loaded diagnostic report for ${item.patient_name || 'Patient'}`);
   };
+
+  const stageCounts = useMemo(() => {
+    const counts = { ALL: pastAnalyses.length, CN: 0, MCI: 0, AD: 0 };
+    pastAnalyses.forEach((item) => {
+      const s = item.stage || '';
+      if (s.includes('Normal') || s.includes('CN')) counts.CN++;
+      else if (s.includes('MCI') || s.includes('Impairment')) counts.MCI++;
+      else if (s.includes('Alzheimer') || s.includes('AD')) counts.AD++;
+    });
+    return counts;
+  }, [pastAnalyses]);
 
   const filteredHistory = useMemo(() => {
     return pastAnalyses.filter((item) => {
@@ -461,6 +477,81 @@ export default function ResultsPage() {
       toast.error('Failed to download PDF report: ' + clean);
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const [downloadingRowId, setDownloadingRowId] = useState(null);
+  const resolveItemPayload = async (item) => {
+    let resolved = item?.results || item?.full_results || null;
+    if (!resolved && item?.session_id) {
+      const detail = await historyApi.getSessionDetail(item.session_id);
+      const sessionObj = detail?.analysis || detail;
+      resolved = sessionObj?.results || sessionObj?.full_results || null;
+    }
+    return resolved;
+  };
+
+  const handleDownloadRowPdf = async (item) => {
+    if (!item || downloadingRowId) return;
+    setDownloadingRowId(item.session_id || 'row');
+    const tid = toast.loading('Generating PDF report…');
+    try {
+      const resolved = await resolveItemPayload(item);
+      if (!resolved) {
+        toast.error('Report details are unavailable for PDF export.', { id: tid });
+        return;
+      }
+      await analysisApi.downloadPdfReport(resolved);
+      toast.success('PDF report downloaded!', { id: tid });
+    } catch (err) {
+      toast.error(err?.message || 'Failed to download PDF report.', { id: tid });
+    } finally {
+      setDownloadingRowId(null);
+    }
+  };
+
+  const handleDownloadRowCsv = async (item) => {
+    if (!item || downloadingRowId) return;
+    setDownloadingRowId(item.session_id || 'row');
+    try {
+      const resolved = await resolveItemPayload(item);
+      const pInfo = resolved?.patient_info || resolved?.patient || {};
+      const mriData = resolved?.mri || {};
+      const cogData = resolved?.cognitive || {};
+      const riskData = resolved?.risk_profile || resolved?.risk || {};
+      const fusionData = resolved?.fusion || resolved?.final_stage || {};
+      const stageVal = fusionData?.stage || resolved?.stage || item.stage || 'Unknown';
+      const confVal = Number(fusionData?.confidence ?? resolved?.overall_confidence ?? item.confidence ?? 0).toFixed(1);
+      const dateVal = item.timestamp ? new Date(item.timestamp).toLocaleDateString() : 'N/A';
+
+      const csvRows = [
+        ['Patient ID', 'Name', 'Date', 'Stage', 'Reported Score', 'MRI Stage', 'Cognitive Score', 'Risk Category', 'Session ID'],
+        [
+          item.patient_id || pInfo.patient_id || 'N/A',
+          `"${String(item.patient_name || pInfo.name || 'Unknown').replace(/"/g, '""')}"`,
+          `"${dateVal}"`,
+          `"${String(stageVal).replace(/"/g, '""')}"`,
+          `${confVal}%`,
+          `"${String(mriData.stage || 'N/A').replace(/"/g, '""')}"`,
+          cogData.composite_score ?? 'N/A',
+          `"${String(riskData.risk_category || riskData.risk_label || 'N/A').replace(/"/g, '""')}"`,
+          item.session_id || 'N/A',
+        ],
+      ];
+      const blob = new Blob([csvRows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NeuroSense_${item.patient_id || 'Report'}_${(item.timestamp || 'report').slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('CSV report downloaded!');
+    } catch (err) {
+      toast.error(err?.message || 'Failed to download CSV report.');
+    } finally {
+      setDownloadingRowId(null);
     }
   };
 
@@ -565,51 +656,28 @@ export default function ResultsPage() {
   /* ── 1. LIST VIEW MODE (Default View showing Past Analysis History) ─────── */
   if (viewMode === 'list' || !results) {
     return (
-      <div className="max-w-5xl mx-auto py-6 space-y-6 font-sans pb-12">
+      <div className="w-full py-2 space-y-6 font-sans pb-12">
         {/* Header section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-border">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center font-bold text-lg shrink-0 shadow-xs">
               <Brain size={24} />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-2xl font-extrabold text-foreground tracking-tight">
-                  Diagnostic Results & History
+                  Diagnostic Reports
                 </h1>
                 <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                   {historyLoading && pastAnalyses.length === 0
                     ? 'Loading…'
-                    : `${pastAnalyses.length} ${pastAnalyses.length === 1 ? 'Session' : 'Sessions'}`}
+                    : `${pastAnalyses.length} ${pastAnalyses.length === 1 ? 'Report' : 'Reports'}`}
                 </span>
               </div>
               <p className="text-sm font-medium text-foreground-muted mt-0.5">
-                Select any past clinical assessment report below to view full findings, or launch a new patient evaluation.
+                Select any completed report below to inspect findings or export PDF/CSV.
               </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <Button
-              variant="primary"
-              size="md"
-              icon={Plus}
-              onClick={() => navigate('/analysis')}
-              className="min-h-[40px] text-sm font-semibold"
-            >
-              Start New Assessment
-            </Button>
-
-
-
-            <Button
-              variant="ghost"
-              size="md"
-              onClick={() => navigate('/patients')}
-              className="min-h-[40px] text-sm font-semibold"
-            >
-              Patient Registry
-            </Button>
           </div>
         </div>
 
@@ -628,9 +696,9 @@ export default function ResultsPage() {
 
           <div className="flex items-center gap-1.5 bg-surface-secondary p-1 rounded-xl border border-border w-full sm:w-auto overflow-x-auto" role="group" aria-label="Filter past analyses by clinical stage">
             {[
-              { id: 'ALL', label: 'All Stages' },
-              { id: 'CN', label: 'Normal (CN)' },
-              { id: 'MCI', label: 'MCI Stage' },
+              { id: 'ALL', label: 'All' },
+              { id: 'CN', label: 'Normal' },
+              { id: 'MCI', label: 'Mild (MCI)' },
               { id: 'AD', label: "Alzheimer's (AD)" },
             ].map((tab) => (
               <button
@@ -644,7 +712,7 @@ export default function ResultsPage() {
                     : 'text-foreground-muted hover:text-foreground hover:bg-surface'
                 }`}
               >
-                {tab.label}
+                {tab.label} <span className="opacity-75 font-mono">({stageCounts[tab.id] ?? 0})</span>
               </button>
             ))}
           </div>
@@ -668,81 +736,133 @@ export default function ResultsPage() {
           </div>
         )}
 
-        {/* History Grid of Past Analyses */}
+        {/* Reports Table */}
         {historyLoading && pastAnalyses.length === 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="bg-card border border-border rounded-2xl p-6">
             <ResultsPageSkeleton />
           </div>
         ) : filteredHistory.length === 0 ? (
           <div className="py-16 text-center text-xs text-foreground-muted space-y-3 border border-dashed border-border rounded-2xl bg-surface/50 font-sans">
             <FileText size={32} className="mx-auto text-foreground-muted opacity-40" />
-            <p className="font-semibold text-foreground text-sm">No matching diagnostic analysis records found.</p>
+            <p className="font-semibold text-foreground text-sm">No matching reports found.</p>
             <p className="text-xs text-foreground-muted max-w-sm mx-auto">
-              Try adjusting your search criteria or stage filter, or create a new assessment.
+              Try adjusting your search or stage filter, or start a new assessment.
             </p>
+            {(historySearch || historyStageFilter !== 'ALL') && (
+              <button
+                type="button"
+                onClick={() => { setHistorySearch(''); setHistoryStageFilter('ALL'); }}
+                className="px-3.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-bold text-xs transition-colors cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            )}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-sans">
-            {filteredHistory.map((item) => {
-              const itemStage = item.stage || 'Unknown Stage';
-              const itemConf = Number(item.confidence || 0).toFixed(1);
-              const itemDate = item.timestamp
-                ? new Date(item.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                : 'N/A';
-              const isCurrentlySelected = activeHistorySessionId === item.session_id;
+          <div className="bg-card border border-border rounded-2xl overflow-hidden shadow-xs font-sans">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm border-collapse">
+                <thead className="bg-surface-secondary/80 border-b border-border text-foreground-muted text-xs font-bold uppercase tracking-wider">
+                  <tr>
+                    <th scope="col" className="py-3 px-4 whitespace-nowrap">Date</th>
+                    <th scope="col" className="py-3 px-4 whitespace-nowrap">Patient</th>
+                    <th scope="col" className="py-3 px-4 whitespace-nowrap">Classification</th>
+                    <th scope="col" className="py-3 px-4 text-right whitespace-nowrap">Score</th>
+                    <th scope="col" className="py-3 px-4 text-right whitespace-nowrap">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border text-sm font-medium">
+                  {filteredHistory.map((item) => {
+                    const itemStage = item.stage || 'Unknown Stage';
+                    const itemConf = Number(item.confidence || 0).toFixed(1);
+                    const itemDate = item.timestamp
+                      ? new Date(item.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+                      : 'N/A';
+                    const isCurrentlySelected = activeHistorySessionId === item.session_id;
+                    const isDownloadingRow = downloadingRowId === (item.session_id || 'row');
 
-              return (
-                <div
-                  key={item.session_id}
-                  onClick={() => handleSelectHistoryReport(item)}
-                  className={`p-4 rounded-2xl border bg-surface hover:bg-surface-hover cursor-pointer transition-all hover:border-indigo-500/40 space-y-3 shadow-xs group ${
-                    isCurrentlySelected ? 'border-indigo-500 ring-1 ring-indigo-500/30' : 'border-border'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-11 h-11 rounded-xl bg-indigo-500/10 text-indigo-400 font-bold text-base flex items-center justify-center shrink-0 border border-indigo-500/20">
-                        {(item.patient_name || 'P')[0]}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <p className="text-[15px] font-bold text-foreground truncate group-hover:text-indigo-400 transition-colors">
-                            {item.patient_name}
-                          </p>
-                          <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-background border border-border text-foreground-muted">
-                            {item.patient_id}
-                          </span>
-                        </div>
-                        <p className="text-xs text-foreground-muted mt-1 flex items-center gap-1.5 font-medium">
-                          <Calendar size={13} /> {itemDate}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0">
-                      {itemConf}% AI
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-border/60">
-                    <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 truncate max-w-[240px]">
-                      {itemStage}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSelectHistoryReport(item);
-                      }}
-                      className="text-xs font-bold text-indigo-400 hover:text-indigo-300 flex items-center gap-1 transition-colors cursor-pointer"
-                    >
-                      View Detailed Findings <ChevronRight size={14} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                    return (
+                      <tr
+                        key={item.session_id}
+                        tabIndex={0}
+                        role="button"
+                        onClick={() => handleSelectHistoryReport(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            handleSelectHistoryReport(item);
+                          }
+                        }}
+                        className={`hover:bg-surface-hover cursor-pointer transition-colors focus:outline-none focus:bg-surface-hover ${
+                          isCurrentlySelected ? 'bg-primary/5' : ''
+                        }`}
+                      >
+                        <td className="py-3.5 px-4 text-xs text-foreground-muted whitespace-nowrap">
+                          {itemDate}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-bold text-foreground truncate">{item.patient_name || 'Unknown'}</span>
+                            <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-surface-secondary border border-border text-foreground-muted shrink-0">
+                              {item.patient_id}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <Badge variant={STAGE_CONFIG[itemStage]?.variant || 'neutral'}>
+                            {itemStage}
+                          </Badge>
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-mono font-bold text-foreground whitespace-nowrap">
+                          {itemConf}%
+                        </td>
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center justify-end gap-2">
+                            <button
+                              type="button"
+                              disabled={isDownloadingRow}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownloadRowPdf(item);
+                              }}
+                              title="Download PDF Report"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-foreground text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            >
+                              <Download size={13} />
+                              <span>{isDownloadingRow ? 'PDF…' : 'PDF'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isDownloadingRow}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownloadRowCsv(item);
+                              }}
+                              title="Download CSV Report"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-surface hover:bg-surface-hover text-foreground text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+                            >
+                              <Download size={13} />
+                              <span>CSV</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSelectHistoryReport(item);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
+                            >
+                              <span>View Report</span>
+                              <ChevronRight size={13} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
@@ -924,7 +1044,7 @@ export default function ResultsPage() {
   ];
 
   return (
-    <div className="printable-area max-w-6xl mx-auto space-y-6 pb-14 font-sans">
+    <div className="printable-area max-w-7xl mx-auto space-y-6 pb-14 font-sans">
 
       {/* ── Patient Bar & Top Header Actions ─────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border no-print">
@@ -933,10 +1053,17 @@ export default function ResultsPage() {
             variant="outline"
             size="md"
             icon={ArrowLeft}
-            onClick={() => setViewMode('list')}
+            onClick={() => {
+              if (location.state?.from) {
+                navigate(location.state.from);
+              } else {
+                setViewMode('list');
+                if (sessionId) navigate('/results');
+              }
+            }}
             className="shrink-0 font-semibold text-foreground hover:bg-surface-hover min-h-[40px] text-sm"
           >
-            All Reports
+            {location.state?.from ? 'Back' : 'All Reports'}
           </Button>
 
           <div className="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center font-bold text-base shrink-0">
@@ -944,8 +1071,8 @@ export default function ResultsPage() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <h2 className="text-xl font-bold text-foreground truncate max-w-[360px]" title={patient.name || 'Patient Assessment Dossier'}>
-                {patient.name || 'Patient Assessment Dossier'}
+              <h2 className="text-xl font-bold text-foreground truncate max-w-[360px]" title={patient.name || 'Patient Report'}>
+                {patient.name || 'Patient Report'}
               </h2>
               {patient.patient_id && (
                 <span className="font-mono text-xs font-bold px-2 py-0.5 rounded border bg-surface border-border text-foreground-muted shrink-0">
@@ -960,15 +1087,16 @@ export default function ResultsPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <Button
-            variant="outline"
-            size="md"
-            icon={Clock}
-            onClick={() => setHistoryModalOpen(true)}
-            className="bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/20 min-h-[40px] text-sm font-semibold"
-          >
-            Past Reports ({pastAnalyses.length})
-          </Button>
+          {patient.patient_id && (
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => navigate(`/history/${patient.patient_id}`, { state: { from: location.pathname } })}
+              className="min-h-[40px] text-sm font-semibold"
+            >
+              View Timeline
+            </Button>
+          )}
 
           {/* Consolidated Download / Export Dropdown */}
           <div className="relative" ref={downloadRef}>
@@ -980,7 +1108,7 @@ export default function ResultsPage() {
               onClick={() => setDownloadMenuOpen(o => !o)}
               className="min-h-[40px] text-sm font-semibold gap-1.5"
             >
-              <span>Download / Export</span>
+              <span>Export</span>
               <ChevronDown size={14} className="text-foreground-muted" />
             </Button>
 
@@ -1026,7 +1154,7 @@ export default function ResultsPage() {
                   >
                     <Printer size={15} className="text-foreground-muted shrink-0" />
                     <div>
-                      <p className="font-bold">Print Dossier</p>
+                      <p className="font-bold">Print Report</p>
                     </div>
                   </button>
                 </Motion.div>
@@ -1034,57 +1162,17 @@ export default function ResultsPage() {
             </AnimatePresence>
           </div>
 
-          <Button variant="primary" size="md" icon={Plus} onClick={() => navigate('/analysis')} className="min-h-[40px] text-sm font-semibold">
-            New Assessment
+          <Button
+            variant="primary"
+            size="md"
+            icon={Plus}
+            onClick={() => navigate('/analysis', patient.patient_id
+              ? { state: { prefillPatient: patient, from: `${location.pathname}${location.search}` } }
+              : { state: { from: `${location.pathname}${location.search}` } })}
+            className="min-h-[40px] text-sm font-semibold"
+          >
+            {patient.patient_id ? 'Follow-Up' : 'New Assessment'}
           </Button>
-        </div>
-      </div>
-
-      {/* ── Perspective Lens Switcher ────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface border border-border shadow-xs no-print">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
-            {lens === 'patient' ? <HeartHandshake size={18} /> : <Stethoscope size={18} />}
-          </div>
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted block">
-              Perspective View
-            </span>
-            <p className="text-xs font-semibold text-foreground">
-              {lens === 'patient'
-                ? 'Patient & Family Lens — Compassionate, clear, non-alarmist guidance'
-                : 'Clinician Detailed Lens — Dense diagnostic telemetry, biomarkers & CDS anchors'}
-            </p>
-          </div>
-        </div>
-
-        <div className="inline-flex items-center p-1 rounded-xl bg-surface-secondary border border-border shrink-0 self-start sm:self-auto" role="group" aria-label="Perspective View Switcher">
-          <button
-            type="button"
-            aria-pressed={lens === 'patient'}
-            onClick={() => setLens('patient')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              lens === 'patient'
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'text-foreground-muted hover:text-foreground hover:bg-surface'
-            }`}
-          >
-            <HeartHandshake size={14} />
-            <span>Patient & Family</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={lens === 'clinician'}
-            onClick={() => setLens('clinician')}
-            className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer min-h-[36px] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-              lens === 'clinician'
-                ? 'bg-primary text-primary-foreground shadow-xs'
-                : 'text-foreground-muted hover:text-foreground hover:bg-surface'
-            }`}
-          >
-            <Stethoscope size={14} />
-            <span>Clinician Workstation</span>
-          </button>
         </div>
       </div>
 
@@ -1291,8 +1379,37 @@ export default function ResultsPage() {
 
       {/* ── Main Tabbed Diagnostic Workstation ────────────────────────────── */}
       <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
-        <div className="px-5 pt-3 border-b border-border bg-background/50 no-print">
+        <div className="px-5 pt-3 pb-2 sm:pb-0 border-b border-border bg-background/50 flex flex-wrap items-center justify-between gap-3 no-print">
           <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="underline" />
+
+          <div className="inline-flex items-center p-0.5 rounded-lg bg-surface-secondary border border-border shrink-0 mb-1 sm:mb-2" role="group" aria-label="Perspective View Switcher">
+            <button
+              type="button"
+              aria-pressed={lens === 'clinician'}
+              onClick={() => setLens('clinician')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                lens === 'clinician'
+                  ? 'bg-primary text-primary-foreground shadow-2xs'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
+            >
+              <Stethoscope size={12} />
+              <span>Doctor View</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={lens === 'patient'}
+              onClick={() => setLens('patient')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                lens === 'patient'
+                  ? 'bg-primary text-primary-foreground shadow-2xs'
+                  : 'text-foreground-muted hover:text-foreground'
+              }`}
+            >
+              <HeartHandshake size={12} />
+              <span>Patient View</span>
+            </button>
+          </div>
         </div>
 
         <div className="p-6">
@@ -1949,9 +2066,18 @@ export default function ResultsPage() {
 
           {/* Past Analysis List Table */}
           {filteredHistory.length === 0 ? (
-            <div className="py-12 text-center text-xs text-foreground-muted space-y-2 border rounded-xl border-dashed border-border">
+            <div className="py-12 text-center text-xs text-foreground-muted space-y-2.5 border rounded-xl border-dashed border-border">
               <FileText size={24} className="mx-auto text-foreground-muted opacity-50" />
-              <p>No historical analysis reports matching filters.</p>
+              <p>No reports match your current filters.</p>
+              {(historySearch || historyStageFilter !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => { setHistorySearch(''); setHistoryStageFilter('ALL'); }}
+                  className="px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-bold text-xs transition-colors cursor-pointer"
+                >
+                  Reset Filters
+                </button>
+              )}
             </div>
           ) : (
             <div className="max-h-[380px] overflow-y-auto divide-y divide-border rounded-xl border border-border">

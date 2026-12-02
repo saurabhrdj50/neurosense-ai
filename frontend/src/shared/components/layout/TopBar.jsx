@@ -1,24 +1,24 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Menu, Search, Shield, Plus,
+  Menu, Shield,
   Settings, HelpCircle, User, LogOut, ChevronDown
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../providers/AuthProvider'
 import ThemeToggle from '../ThemeToggle'
 import SettingsModal from '../SettingsModal'
-import CommandPalette from '../CommandPalette'
 import HelpCenterModal from '../HelpCenterModal'
 
 const PAGE_TITLES = {
   '/admin/dashboard': { title: 'Admin Dashboard',      subtitle: 'System overview & user management' },
   '/admin/panel':     { title: 'User Management',       subtitle: 'Manage user access & permissions' },
-  '/dashboard':       { title: 'Patient Dashboard',     subtitle: 'Patient overview & quick health insights' },
-  '/analysis':        { title: 'Patient Assessment',    subtitle: 'Step-by-step patient diagnostic testing' },
-  '/patients':        { title: 'Patient List',          subtitle: 'All patient records & test history' },
-  '/results':         { title: 'Diagnostic Report',     subtitle: 'Detailed test results & recommendations' },
-  '/history':         { title: 'Health History',        subtitle: 'Patient test history over time' },
+  '/dashboard':       { title: 'Clinical Overview',     subtitle: 'Cohort insights, priority cases & recent screenings' },
+  '/analysis':        { title: 'New Assessment',        subtitle: 'Multimodal intake: MRI, cognitive, speech & risk' },
+  '/patients':        { title: 'Patients',              subtitle: 'Patient records, risk status & longitudinal history' },
+  '/results/':        { title: 'Diagnostic Report',     subtitle: 'Multimodal AI findings, XAI & clinical summary' },
+  '/results':         { title: 'Diagnostic Reports',    subtitle: 'All completed reports, XAI findings & exports' },
+  '/history':         { title: 'Patient Timeline',      subtitle: 'Progression & assessment history over time' },
 }
 
 /**
@@ -30,7 +30,6 @@ export default function TopBar({ onMenuClick }) {
   const { user, isAdmin, logout } = useAuth()
 
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const [paletteOpen, setPaletteOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
 
@@ -43,15 +42,11 @@ export default function TopBar({ onMenuClick }) {
     : pathname.startsWith('/history')
     ? 'Patients'
     : pathname.startsWith('/results/')
-    ? 'Reports'
+    ? 'Diagnostic Reports'
     : 'Clinical'
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-        e.preventDefault()
-        setPaletteOpen(o => !o)
-      }
       if (e.key === '?' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
         e.preventDefault()
         setHelpOpen(o => !o)
@@ -103,33 +98,6 @@ export default function TopBar({ onMenuClick }) {
 
         {/* Right Action Controls */}
         <div className="flex items-center gap-2.5 shrink-0">
-          {/* Command Palette trigger — discoverable alternative to Ctrl/⌘+K */}
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            data-tour="command-palette"
-            className="hidden sm:flex items-center gap-2 h-9 pl-3 pr-2 rounded-lg bg-surface-secondary border border-border text-foreground-subtle hover:text-foreground hover:border-border-strong transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            title="Search patients, navigate (Ctrl+K)"
-            aria-label="Open command palette"
-          >
-            <Search size={14} />
-            <span className="text-xs font-medium">Search patients, reports…</span>
-            <kbd className="ml-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md border border-border bg-card text-[10px] font-mono font-bold text-foreground-subtle">
-              {navigator.platform?.toLowerCase().includes('mac') ? '⌘' : 'Ctrl'} K
-            </kbd>
-          </button>
-
-          {!isAdmin && (
-            <button
-              type="button"
-              onClick={() => navigate('/analysis')}
-              className="hidden md:inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-bold shadow-2xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            >
-              <Plus size={14} />
-              <span>New Assessment</span>
-            </button>
-          )}
-
           {/* System Admin Role Badge */}
           {isAdmin && (
             <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-semibold">
@@ -214,9 +182,8 @@ export default function TopBar({ onMenuClick }) {
         </div>
       </header>
 
-      {/* Modals & Command Overlays */}
+      {/* Modals */}
       <SettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <CommandPalette isOpen={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <HelpCenterModal isOpen={helpOpen} onClose={() => setHelpOpen(false)} />
     </>
   )

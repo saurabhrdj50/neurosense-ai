@@ -7,12 +7,10 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 const ThemeContext = createContext(null)
 
 const THEME_STORAGE_KEY = 'neurosense_theme'
-const DARK_MEDIA_QUERY = '(prefers-color-scheme: dark)'
 
 /**
  * Resolves the initial theme: an explicit `light`/`dark` value persisted under
- * `neurosense_theme` wins; otherwise fall back to the system preference via
- * `matchMedia` (defaulting to light when the media API is unavailable).
+ * `neurosense_theme` wins; otherwise default to `light`.
  * Mirrors the pre-hydration logic inlined in index.html so React adopts the
  * theme the boot script already applied instead of flashing the wrong one.
  */
@@ -23,24 +21,7 @@ function getInitialTheme() {
   } catch {
     // Storage may be unavailable (private browsing) — fall through
   }
-  try {
-    if (typeof window.matchMedia === 'function' && window.matchMedia(DARK_MEDIA_QUERY).matches) {
-      return 'dark'
-    }
-  } catch {
-    // matchMedia can throw in exotic embeds — default to light
-  }
   return 'light'
-}
-
-/** Reads whether the user has ever pinned a theme explicitly. */
-function hasStoredTheme() {
-  try {
-    const stored = localStorage.getItem(THEME_STORAGE_KEY)
-    return stored === 'light' || stored === 'dark'
-  } catch {
-    return false
-  }
 }
 
 /**
@@ -104,30 +85,16 @@ export function ThemeProvider({ children }) {
     isFirstThemeApply.current = false
     if (animate) root.classList.add('theme-anim')
     applyThemeToDocument(theme)
-    if (animate) {
-      const t = setTimeout(() => root.classList.remove('theme-anim'), 300)
-      return () => clearTimeout(t)
-    }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme)
     } catch {
       // ignore
     }
-  }, [theme])
-
-  // While the user has not pinned a theme explicitly, track the OS-level
-  // preference live (e.g. night-shift auto switch). Once they toggle in-app,
-  // their explicit choice takes precedence.
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return undefined
-    const media = window.matchMedia(DARK_MEDIA_QUERY)
-    const handleChange = (event) => {
-      if (hasStoredTheme()) return
-      setThemeState(event.matches ? 'dark' : 'light')
+    if (animate) {
+      const t = setTimeout(() => root.classList.remove('theme-anim'), 300)
+      return () => clearTimeout(t)
     }
-    media.addEventListener('change', handleChange)
-    return () => media.removeEventListener('change', handleChange)
-  }, [])
+  }, [theme])
 
   useEffect(() => {
     const root = document.documentElement

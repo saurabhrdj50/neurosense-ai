@@ -21,13 +21,7 @@ const TOUR_STEPS = [
     selector: '[data-tour="sidebar-nav"]',
     placement: 'right',
     title: 'Your navigation hub',
-    body: 'Jump between the Dashboard, the Patient List, and new assessments from here. The sidebar collapses when you need more room.',
-  },
-  {
-    selector: '[data-tour="command-palette"]',
-    placement: 'bottom',
-    title: 'Everything is searchable',
-    body: 'Press Ctrl+K (⌘K on Mac) any time to find a patient or jump to any page without clicking around.',
+    body: 'Jump between Clinical Overview, Patients, Diagnostic Reports, and New Assessment from here. The sidebar collapses when you need more room.',
   },
   {
     selector: '[data-tour="new-assessment"]',

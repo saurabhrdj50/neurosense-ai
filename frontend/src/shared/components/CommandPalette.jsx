@@ -91,11 +91,11 @@ export default function CommandPalette({ isOpen, onClose }) {
   }, [isOpen, onClose])
 
   const COMMANDS = [
-    { id: 'dash', label: 'Clinical Dashboard', category: 'Navigation', icon: BarChart3, path: '/dashboard' },
-    { id: 'patients', label: 'Patient Registry', category: 'Navigation', icon: Users, path: '/patients' },
-    { id: 'analysis', label: 'Start New Diagnostic Analysis', category: 'Actions', icon: Zap, path: '/analysis' },
-    { id: 'results', label: 'Diagnostic Results & Reports', category: 'Navigation', icon: FileText, path: '/results' },
-    { id: 'history', label: 'Patient Assessment History', category: 'Navigation', icon: Clock, path: '/patients' },
+    { id: 'dash', label: 'Clinical Overview', category: 'Navigation', icon: BarChart3, path: '/dashboard' },
+    { id: 'patients', label: 'Patients', category: 'Navigation', icon: Users, path: '/patients' },
+    { id: 'analysis', label: 'New Assessment', category: 'Actions', icon: Zap, path: '/analysis' },
+    { id: 'results', label: 'Diagnostic Reports', category: 'Navigation', icon: FileText, path: '/results' },
+    { id: 'history', label: 'Patient Timeline', category: 'Navigation', icon: Clock, path: '/patients' },
     ...(isAdmin ? [{ id: 'admin', label: 'System Admin Workstation', category: 'Admin', icon: Shield, path: '/admin/dashboard' }] : []),
     { id: 'new-patient', label: 'Register New Patient', category: 'Patient actions', icon: Plus, action: 'new-patient' },
     { id: 'high-risk', label: 'Show Priority Follow-Up Patients', category: 'Patient actions', icon: Users, action: 'high-risk' },

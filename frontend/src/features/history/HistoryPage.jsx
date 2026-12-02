@@ -115,6 +115,11 @@ export default function HistoryPage() {
 
   const latestInfo    = STAGE_BADGE[latestStage] || STAGE_BADGE['Unknown']
   const earliestInfo  = STAGE_BADGE[earliestStage] || STAGE_BADGE['Unknown']
+  const prevEntry     = chartData.length >= 2 ? chartData[chartData.length - 2] : null
+  const latestEntry   = chartData.length >= 1 ? chartData[chartData.length - 1] : null
+  const confDelta     = prevEntry && latestEntry
+    ? Number((latestEntry.confidence - prevEntry.confidence).toFixed(1))
+    : null
 
   return (
     <div className="max-w-5xl mx-auto space-y-6 pb-10 font-sans">
@@ -123,14 +128,18 @@ export default function HistoryPage() {
         <div className="flex items-center gap-3.5">
           <button
             type="button"
-            onClick={() => navigate(location.state?.from || '/patients')}
+            onClick={() => {
+              if (location.state?.from) navigate(location.state.from)
+              else if (window.history.length > 1) navigate(-1)
+              else navigate('/patients')
+            }}
             aria-label="Go back"
             className="p-2.5 rounded-xl bg-surface border border-border text-foreground-muted hover:text-foreground transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="text-2xl font-extrabold text-foreground tracking-tight">Patient History & Trends</h1>
+            <h1 className="text-2xl font-extrabold text-foreground tracking-tight">Patient Timeline & Trends</h1>
             <p className="text-sm font-medium text-foreground-muted mt-0.5">
               Patient ID: <span className="font-mono font-bold text-foreground">{patientId}</span> · {history.length} assessment session(s)
             </p>
@@ -162,7 +171,7 @@ export default function HistoryPage() {
             })}
             className="min-h-[40px] text-sm font-bold"
           >
-            New Assessment
+            Follow-Up
           </Button>
         </div>
       </div>
@@ -211,8 +220,20 @@ export default function HistoryPage() {
               No previous assessment records found for patient ID <span className="font-mono font-bold">{patientId}</span>.
             </p>
           </div>
-          <Button size="md" onClick={() => navigate('/analysis')} className="min-h-[40px] text-sm font-semibold">
-            Start New Assessment
+          <Button
+            size="md"
+            onClick={() => navigate('/analysis', {
+              state: {
+                patient_info: {
+                  patient_id: patientId,
+                  name: data?.patient?.name || '',
+                },
+                from: location.pathname,
+              },
+            })}
+            className="min-h-[40px] text-sm font-semibold"
+          >
+            Start Follow-Up
           </Button>
         </div>
       ) : (
@@ -238,7 +259,14 @@ export default function HistoryPage() {
                 </div>
                 <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
                   <span className="text-[11px] font-semibold text-foreground-muted uppercase block">Latest Test Stage</span>
-                  <Badge variant={latestInfo.variant}>{latestInfo.label}</Badge>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Badge variant={latestInfo.variant}>{latestInfo.label}</Badge>
+                    {confDelta !== null && (
+                      <span className="text-[11px] font-mono font-bold text-foreground-muted">
+                        Conf {confDelta >= 0 ? `+${confDelta}` : confDelta}% vs prev
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="p-3.5 rounded-xl bg-surface border border-border space-y-1">
                   <span className="text-[11px] font-semibold text-foreground-muted uppercase block">Recorded Tests</span>

@@ -113,8 +113,8 @@ class RecommendationService:
                 ),
             }
 
-        medical = self._get_medical_recommendations(stage, confidence, risk_profile)
-        lifestyle = self._get_lifestyle_recommendations(stage, risk_profile)
+        medical = self._get_medical_recommendations(stage, confidence, risk_profile, results)
+        lifestyle = self._get_lifestyle_recommendations(stage, risk_profile, results)
         resources = self._get_resources(stage)
         
         return {
@@ -130,14 +130,21 @@ class RecommendationService:
         self, 
         stage: str, 
         confidence: float,
-        risk_profile: Dict
+        risk_profile: Dict,
+        results: Dict[str, Any] = None,
     ) -> Dict[str, Any]:
         """Generate medical referral recommendations."""
+        results = results or {}
+        final_stage = results.get('final_stage') or {}
+        audio_tx = results.get('audio_transcription') or {}
+        acoustic = audio_tx.get('acoustic_features') or {}
+
         referrals = self.MEDICAL_REFERRALS.get(stage, self.MEDICAL_REFERRALS['Cognitively Normal (CN)'])
         
         adjusted_referrals = []
         for ref in referrals:
             adjusted = ref.copy()
+            adjusted.setdefault('reason_tag', f'{stage} Guideline')
             if confidence < 60:
                 adjusted['note'] = 'Confirm with additional testing'
             adjusted_referrals.append(adjusted)
@@ -146,8 +153,46 @@ class RecommendationService:
         if modifiable_risk > 40:
             adjusted_referrals.append({
                 'specialist': 'Lifestyle Medicine Physician',
-                'reason': 'Risk factor management and prevention strategies',
-                'urgency': 'recommended'
+                'reason': 'Target modifiable cardiovascular, sleep, and metabolic risk factors',
+                'urgency': 'recommended',
+                'reason_tag': f'Modifiable Risk ({modifiable_risk:.0f}%)',
+            })
+
+        agreement = final_stage.get('modality_agreement')
+        if agreement in ('Moderate', 'Low'):
+            adjusted_referrals.append({
+                'specialist': 'Reversible-Cause Workup (PCP / Neuro)',
+                'reason': 'Tests show mixed signals — screen Vitamin B12, Thyroid (TSH), sleep apnea, and current medications before concluding',
+                'urgency': 'recommended',
+                'reason_tag': f'Modality Disagreement ({agreement})',
+            })
+
+        missing = final_stage.get('missing_modalities') or []
+        if 'mri' in missing and stage != 'Cognitively Normal (CN)':
+            adjusted_referrals.append({
+                'specialist': 'Structural Brain MRI',
+                'reason': 'No MRI scan was included — imaging helps confirm cortical or hippocampal patterns',
+                'urgency': 'recommended',
+                'reason_tag': 'Missing MRI',
+            })
+
+        vocal_risk = acoustic.get('vocal_risk_score')
+        speech_prob = audio_tx.get('dementia_probability')
+        if (vocal_risk is not None and float(vocal_risk) >= 60) or (speech_prob is not None and float(speech_prob) >= 0.65):
+            adjusted_referrals.append({
+                'specialist': 'Speech-Language Pathologist (SLP)',
+                'reason': 'Elevated speech pauses or vocal strain detected — evaluate word-finding and communication pacing',
+                'urgency': 'recommended',
+                'reason_tag': 'Vocal / Speech Biomarkers',
+            })
+
+        factor_details = risk_profile.get('factor_details') or {}
+        if (factor_details.get('hearing_loss') or {}).get('risk_score', 0) > 50:
+            adjusted_referrals.append({
+                'specialist': 'Audiologist',
+                'reason': 'Untreated hearing loss increases cognitive load — hearing evaluation and aid fitting can help protect memory',
+                'urgency': 'recommended',
+                'reason_tag': 'Hearing Loss Risk',
             })
         
         return {
@@ -177,13 +222,15 @@ class RecommendationService:
     def _get_lifestyle_recommendations(
         self, 
         stage: str,
-        risk_profile: Dict
+        risk_profile: Dict,
+        results: Dict[str, Any] = None,
     ) -> Dict[str, Any]:
         """Generate lifestyle recommendations."""
+        results = results or {}
         base_tips = self.LIFESTYLE_TIPS.get(stage, self.LIFESTYLE_TIPS['Cognitively Normal (CN)'])
         
         factor_details = risk_profile.get('factor_details', {})
-        prioritized_tips = self._prioritize_by_risk_factors(base_tips, factor_details)
+        prioritized_tips = self._prioritize_by_risk_factors(base_tips, factor_details, results)
         
         return {
             'tips': prioritized_tips,
@@ -194,17 +241,18 @@ class RecommendationService:
     def _prioritize_by_risk_factors(
         self, 
         tips: List[Dict],
-        factor_details: Dict
+        factor_details: Dict,
+        results: Dict[str, Any] = None,
     ) -> List[Dict]:
-        """Prioritize lifestyle tips based on identified risk factors."""
+        """Prioritize lifestyle tips and inject targeted, cause-linked actions."""
+        results = results or {}
         high_risk_factors = [
             k for k, v in factor_details.items() 
             if v.get('risk_score', 0) > 50 and v.get('modifiable', False)
         ]
         
         # Keys must match the factor keys emitted by ml/risk (FACTOR_CONFIG /
-        # LEGACY_FACTOR_CONFIG). Mismatched keys here silently disable the
-        # prioritization for those factors.
+        # LEGACY_FACTOR_CONFIG).
         category_priority = {
             'physical_inactivity': 'Physical',
             'physical_activity': 'Physical',   # legacy key
@@ -223,14 +271,66 @@ class RecommendationService:
         for factor in high_risk_factors:
             if factor in category_priority:
                 priority_categories.add(category_priority[factor])
-        
-        prioritized = []
+
+        # Add concrete cause-linked tips for factors that lacked category tips
+        targeted_tips: List[Dict] = []
+        factor_tip_map = {
+            'hearing_loss': {
+                'category': 'Medical',
+                'tip': 'Schedule an audiology hearing check — treating hearing loss is one of the highest-impact steps to reduce brain fatigue',
+                'priority': 'high',
+                'reason_tag': 'Hearing Loss Risk',
+            },
+            'hypertension': {
+                'category': 'Medical',
+                'tip': 'Monitor blood pressure weekly and review vascular targets with your doctor to protect brain blood flow',
+                'priority': 'high',
+                'reason_tag': 'Blood Pressure Risk',
+            },
+            'diabetes': {
+                'category': 'Diet',
+                'tip': 'Keep blood sugar steady with balanced low-glycemic meals and regular HbA1c checks',
+                'priority': 'high',
+                'reason_tag': 'Metabolic Risk',
+            },
+            'depression': {
+                'category': 'Mental Health',
+                'tip': 'Discuss mood, stress, or low energy with your clinician (PHQ-9 check) — treating depression often improves memory',
+                'priority': 'high',
+                'reason_tag': 'Mood / Depression Risk',
+            },
+            'sleep_issues': {
+                'category': 'Sleep',
+                'tip': 'Ask about sleep apnea screening and keep a fixed bedtime — deep sleep clears brain waste overnight',
+                'priority': 'high',
+                'reason_tag': 'Sleep Quality Risk',
+            },
+        }
+        for factor in high_risk_factors:
+            if factor in factor_tip_map:
+                targeted_tips.append(factor_tip_map[factor])
+
+        # Cognitive ADL / functional trigger
+        cog = results.get('cognitive') or {}
+        domain_scores = cog.get('domain_scores') or {}
+        adl_score = domain_scores.get('adl') or domain_scores.get('functional') or cog.get('adl_score')
+        if adl_score is not None and float(adl_score) < 70:
+            targeted_tips.append({
+                'category': 'Safety',
+                'tip': 'Use a 7-day pill organizer with phone alarms and consider an Occupational Therapy home-safety check',
+                'priority': 'high',
+                'reason_tag': 'Daily Function (ADL)',
+            })
+
+        prioritized = list(targeted_tips)
         for tip in tips:
             tip_copy = tip.copy()
             if tip['category'] in priority_categories:
                 tip_copy['priority'] = 'high'
+                tip_copy.setdefault('reason_tag', f"{tip['category']} Risk Factor")
             else:
                 tip_copy['priority'] = 'normal'
+                tip_copy.setdefault('reason_tag', 'Brain Health Support')
             prioritized.append(tip_copy)
         
         prioritized.sort(key=lambda x: 0 if x.get('priority') == 'high' else 1)

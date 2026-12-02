@@ -309,28 +309,40 @@ class AnalysisOrchestrator:
             # this so a brand-new report never shows "Date not recorded".
             results['created_at'] = utc_now_iso()
 
-            try:
-                from app.features.analysis.reporting import ReportOrchestrator
-                pdf_bytes = ReportOrchestrator().generate_report(results, patient_info)
-                if pdf_bytes:
-                    from app.shared.storage import StorageManager
-                    from app.features.auth.repository import UserRepository
-                    doc_name = None
-                    user = UserRepository().get_by_id(doctor_id)
-                    if user:
-                        doc_name = user.username
-                    saved_path = StorageManager.save_patient_pdf(
-                        doctor_id=doctor_id,
-                        patient_id=pid,
-                        pdf_bytes=pdf_bytes,
-                        filename=f"report_{sid}.pdf",
-                        doctor_name=doc_name,
-                        patient_name=patient_info.get('name'),
-                        session_id=sid,
-                    )
-                    logger.info("Auto-saved session report PDF to %s", saved_path)
-            except Exception as ex:
-                logger.error("Failed to auto-save report PDF for session %s: %s", sid, ex)
+            # Defer PDF generation to a background thread so the analysis response
+            # returns immediately once session persistence succeeds.
+            results_snapshot = dict(results)
+            patient_snapshot = dict(patient_info)
+
+            def _bg_save_pdf() -> None:
+                try:
+                    from app.features.analysis.reporting import ReportOrchestrator
+                    pdf_bytes = ReportOrchestrator().generate_report(results_snapshot, patient_snapshot)
+                    if pdf_bytes:
+                        from app.shared.storage import StorageManager
+                        from app.features.auth.repository import UserRepository
+                        doc_name = None
+                        user = UserRepository().get_by_id(doctor_id)
+                        if user:
+                            doc_name = user.username
+                        saved_path = StorageManager.save_patient_pdf(
+                            doctor_id=doctor_id,
+                            patient_id=pid,
+                            pdf_bytes=pdf_bytes,
+                            filename=f"report_{sid}.pdf",
+                            doctor_name=doc_name,
+                            patient_name=patient_snapshot.get('name'),
+                            session_id=sid,
+                        )
+                        logger.info("Auto-saved session report PDF to %s", saved_path)
+                except Exception as ex:
+                    logger.error("Failed to auto-save report PDF for session %s: %s", sid, ex)
+
+            threading.Thread(
+                target=_bg_save_pdf,
+                daemon=True,
+                name=f"ReportPDF-{sid}",
+            ).start()
         except Exception as e:
             results['history_error'] = str(e)
         return results

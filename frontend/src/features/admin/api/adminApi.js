@@ -39,4 +39,8 @@ export const adminApi = {
   deleteDoctor: (id) => apiClient.delete(`/api/admin/doctors/${id}`),
   deletePatient: (id) => apiClient.delete(`/api/admin/patients/${id}`),
   deleteSession: (id) => apiClient.delete(`/api/admin/sessions/${id}`),
+  getEnvVars: () => apiClient.get('/api/admin/env'),
+  upsertEnvVar: (key, value) => apiClient.put('/api/admin/env', { key, value }),
+  deleteEnvVar: (key) => apiClient.delete(`/api/admin/env/${encodeURIComponent(key)}`),
+  testGroqKey: () => apiClient.post('/api/admin/env/test-groq', {}),
 };

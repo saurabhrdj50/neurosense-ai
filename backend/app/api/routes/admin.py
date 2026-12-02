@@ -4,8 +4,10 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from app.api.deps import get_current_user, require_admin
+from app.api.ratelimit import limiter
 from app.features.auth.repository import UserRepository
 from app.features.patients.repository import PatientRepository
 from app.features.history.repository import SessionRepository
@@ -294,3 +296,75 @@ def list_audit_logs(
     total = audit_repo.count(action=action, resource_type=resource_type)
 
     return {'logs': logs, 'total': total, 'limit': limit, 'offset': offset}
+
+
+class EnvUpdatePayload(BaseModel):
+    key: str
+    value: str
+
+
+@router.get('/env')
+def list_env_vars(user=Depends(require_admin)):
+    from app.features.admin.env_service import EnvManagerService
+    return EnvManagerService().list_vars()
+
+
+@router.put('/env')
+@limiter.limit("20/minute")
+def upsert_env_var(request: Request, payload: EnvUpdatePayload, user=Depends(require_admin)):
+    from app.features.admin.env_service import EnvManagerService
+    from app.features.admin.repository import AuditRepository
+
+    current_admin = get_current_user(request)
+    try:
+        res = EnvManagerService().set_var(payload.key, payload.value)
+    except PermissionError as exc:
+        return JSONResponse({'success': False, 'message': str(exc)}, status_code=403)
+    except ValueError as exc:
+        return JSONResponse({'success': False, 'message': str(exc)}, status_code=400)
+
+    AuditRepository().log(
+        action='UPDATE_ENV',
+        resource_type='env',
+        actor_id=getattr(current_admin, 'id', None),
+        actor_username=getattr(current_admin, 'username', None),
+        actor_role=getattr(current_admin, 'role', None) or 'admin',
+        resource_id=res['key'],
+        resource_name=res['key'],
+        details={'hot_reload': res['hot_reload'], 'is_secret': res['is_secret']},
+    )
+    return res
+
+
+@router.delete('/env/{key}')
+@limiter.limit("20/minute")
+def delete_env_var(key: str, request: Request, user=Depends(require_admin)):
+    from app.features.admin.env_service import EnvManagerService
+    from app.features.admin.repository import AuditRepository
+
+    current_admin = get_current_user(request)
+    try:
+        res = EnvManagerService().delete_var(key)
+    except PermissionError as exc:
+        return JSONResponse({'success': False, 'message': str(exc)}, status_code=403)
+    except ValueError as exc:
+        return JSONResponse({'success': False, 'message': str(exc)}, status_code=400)
+
+    AuditRepository().log(
+        action='DELETE_ENV',
+        resource_type='env',
+        actor_id=getattr(current_admin, 'id', None),
+        actor_username=getattr(current_admin, 'username', None),
+        actor_role=getattr(current_admin, 'role', None) or 'admin',
+        resource_id=res['key'],
+        resource_name=res['key'],
+        details={},
+    )
+    return res
+
+
+@router.post('/env/test-groq')
+@limiter.limit("10/minute")
+def test_groq_env_key(request: Request, user=Depends(require_admin)):
+    from app.features.admin.env_service import EnvManagerService
+    return EnvManagerService().test_groq_key()

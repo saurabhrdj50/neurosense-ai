@@ -34,9 +34,9 @@ from app.shared.models.session import AnalysisSession  # noqa: E402,F401
 from app.shared.models.audit_log import AuditLog  # noqa: E402,F401
 from app.shared.models.app_meta import AppMeta  # noqa: E402,F401
 
-# Fixed system-admin credential (deployment constant — see module docstring).
+# Fixed system-admin credential (edit in code only — never overridden by .env).
 FIXED_ADMIN_USERNAME = 'admin'
-FIXED_ADMIN_PASSWORD = os.getenv('INITIAL_ADMIN_PASSWORD') or os.getenv('ADMIN_PASSWORD') or 'admin'
+FIXED_ADMIN_PASSWORD = 'admin'
 FIXED_ADMIN_EMAIL = 'admin@neurosense.ai'
 
 SAMPLE_PATIENTS = [

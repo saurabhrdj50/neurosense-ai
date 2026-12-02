@@ -388,14 +388,6 @@ export default function DashboardPage() {
               Patients Needing Follow-Up ({stats.highRiskCount})
             </h2>
           </div>
-          {stats.highRiskCount > 0 && (
-            <button
-              onClick={() => navigate('/patients?stage=ad')}
-              className="text-xs font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/50 rounded-sm"
-            >
-              Review Priority Cohort <ArrowRight size={14} />
-            </button>
-          )}
         </div>
 
         {priorityAnalyses.length > 0 ? (

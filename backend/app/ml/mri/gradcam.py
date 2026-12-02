@@ -30,14 +30,6 @@ class GradCAMExtractor:
         blend over the scan at any opacity, and the original scan image.
         """
         try:
-            import matplotlib
-            matplotlib.use('Agg')
-            import matplotlib.pyplot as plt
-            import matplotlib.cm as cm
-        except ImportError:
-            return None
-        
-        try:
             from torchvision import transforms
             image = Image.open(image_path).convert('RGB')
             original_size = image.size
@@ -102,11 +94,11 @@ class GradCAMExtractor:
                 )
             ) / 255.0
             
-            try:
-                colormap = matplotlib.colormaps['jet']
-            except Exception:
-                colormap = cm.get_cmap('jet')
-            heatmap = colormap(cam_resized)[:, :, :3]
+            # Pure-NumPy Jet colormap (avoids matplotlib import & figure rendering overhead)
+            r = np.clip(1.5 - np.abs(4.0 * cam_resized - 3.0), 0.0, 1.0)
+            g = np.clip(1.5 - np.abs(4.0 * cam_resized - 2.0), 0.0, 1.0)
+            b = np.clip(1.5 - np.abs(4.0 * cam_resized - 1.0), 0.0, 1.0)
+            heatmap = np.stack([r, g, b], axis=-1)
             original_np = np.array(image.resize(original_size)) / 255.0
 
             overlay = 0.55 * original_np + 0.45 * heatmap
@@ -121,31 +113,18 @@ class GradCAMExtractor:
             def _png_b64(arr_or_img) -> str:
                 buf = io.BytesIO()
                 if isinstance(arr_or_img, Image.Image):
-                    arr_or_img.save(buf, format='PNG')
+                    arr_or_img.save(buf, format='PNG', optimize=False, compress_level=1)
                 else:
                     arr = (np.clip(arr_or_img, 0, 1) * 255).astype(np.uint8)
-                    Image.fromarray(arr).save(buf, format='PNG')
+                    Image.fromarray(arr).save(buf, format='PNG', optimize=False, compress_level=1)
                 return base64.b64encode(buf.getvalue()).decode('utf-8')
 
             original_png = _png_b64(image.convert('RGB').resize(original_size))
             heatmap_png = _png_b64(heatmap_rgba)
-
-            fig, ax = plt.subplots(1, 1, figsize=(5, 5), dpi=100)
-            try:
-                ax.imshow(overlay)
-                ax.axis('off')
-                fig.tight_layout(pad=0)
-
-                buf = io.BytesIO()
-                fig.savefig(buf, format='png', bbox_inches='tight', pad_inches=0, dpi=100)
-            finally:
-                # Close even when savefig raises — an open figure leaks memory
-                # in a long-lived worker.
-                plt.close(fig)
-            buf.seek(0)
+            overlay_png = _png_b64(overlay)
 
             return {
-                'overlay': base64.b64encode(buf.read()).decode('utf-8'),
+                'overlay': overlay_png,
                 'heatmap_rgba': heatmap_png,
                 'original': original_png,
             }

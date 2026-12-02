@@ -119,16 +119,26 @@ class AcousticBiomarkerExtractor:
         return clean_output
 
     def _extract_f0_and_periods(self, y: np.ndarray, sr: int) -> Tuple[Dict[str, float], np.ndarray]:
-        """Extract pitch curve and glottal cycle period estimates."""
+        """Extract pitch curve and glottal cycle period estimates using vectorized YIN."""
         try:
             import librosa
-            f0, voiced_flag, _ = librosa.pyin(
+            fmin = float(librosa.note_to_hz('C2'))
+            fmax = float(librosa.note_to_hz('C6'))
+            f0 = librosa.yin(
                 y,
-                fmin=librosa.note_to_hz('C2'),
-                fmax=librosa.note_to_hz('C6'),
+                fmin=fmin,
+                fmax=fmax,
                 sr=sr,
+                frame_length=2048,
+                hop_length=512,
             )
-            valid_f0 = f0[~np.isnan(f0)] if f0 is not None else np.array([])
+            rms = librosa.feature.rms(y=y, frame_length=2048, hop_length=512)[0]
+            n = min(len(f0), len(rms))
+            f0 = f0[:n]
+            rms = rms[:n]
+            rms_thresh = max(0.005, float(np.max(rms)) * 0.08) if len(rms) else 0.005
+            mask = np.isfinite(f0) & (rms > rms_thresh) & (f0 > fmin * 1.02) & (f0 < fmax * 0.98)
+            valid_f0 = f0[mask]
             if len(valid_f0) > 5:
                 periods = 1.0 / valid_f0
                 return {
@@ -160,13 +170,10 @@ class AcousticBiomarkerExtractor:
             # Shimmer (local): relative amplitude perturbation across frames
             frame_len = int(sr * 0.025)  # 25ms
             hop_len = int(sr * 0.010)    # 10ms
-            if len(y) > frame_len:
-                num_frames = (len(y) - frame_len) // hop_len
-                amplitudes = [
-                    np.max(np.abs(y[i * hop_len: i * hop_len + frame_len]))
-                    for i in range(num_frames)
-                ]
-                amplitudes = np.array([a for a in amplitudes if a > 0.01])
+            if len(y) > frame_len and hop_len > 0:
+                frames = np.lib.stride_tricks.sliding_window_view(y, frame_len)[::hop_len]
+                amplitudes = np.max(np.abs(frames), axis=1)
+                amplitudes = amplitudes[amplitudes > 0.01]
                 if len(amplitudes) > 10:
                     amp_diffs = np.abs(np.diff(amplitudes))
                     mean_amp = np.mean(amplitudes)

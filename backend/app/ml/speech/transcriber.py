@@ -1,5 +1,8 @@
+import itertools
 import logging
 import os
+import threading
+import time
 from typing import Optional, Dict, Any, List
 
 logger = logging.getLogger(__name__)
@@ -187,51 +190,154 @@ class SpeechTranscriber:
             return 1.0  # cannot measure — never block transcription on this
 
 
-    def _transcribe_groq(self, audio_path: str, language: str = 'en-US') -> Optional[str]:
-        """High-speed cloud Whisper transcription via Groq API (free tier).
+    _groq_lock = threading.Lock()
+    _rr_counter = itertools.count()
+    _key_cooldowns: Dict[str, float] = {}
+    _env_mtime: Optional[float] = None
+    _env_loaded_groq_keys: set = set()
 
-        Transcribes ~60s audio in 0.3-0.8s on specialized LPUs.
-        Returns the transcript string on success, or None on error / if unset.
+    @classmethod
+    def clear_groq_cooldowns(cls) -> None:
+        """Reset all Groq API key cooldowns (e.g. after Admin updates .env)."""
+        with cls._groq_lock:
+            cls._key_cooldowns.clear()
+
+    @classmethod
+    def _sync_groq_env_from_file(cls) -> None:
+        """Reload GROQ_API_KEY* from .env if the file was modified (multi-worker safe)."""
+        try:
+            from dotenv import dotenv_values
+            from app.features.admin.env_service import default_env_path
+
+            env_path = default_env_path()
+            if not env_path.is_file():
+                return
+            mtime = env_path.stat().st_mtime
+            with cls._groq_lock:
+                if cls._env_mtime == mtime:
+                    return
+                first_load = cls._env_mtime is None
+                cls._env_mtime = mtime
+                raw = dotenv_values(env_path)
+                file_groq = {
+                    k: (v or '').strip()
+                    for k, v in raw.items()
+                    if k and (k == 'GROQ_API_KEY' or k == 'GROQ_API_KEYS' or k.startswith('GROQ_API_KEY_'))
+                }
+                if not first_load:
+                    # Remove keys that were previously loaded from .env but deleted
+                    for old_k in cls._env_loaded_groq_keys - set(file_groq.keys()):
+                        os.environ.pop(old_k, None)
+                    for k, v in file_groq.items():
+                        if v:
+                            os.environ[k] = v
+                    cls._key_cooldowns.clear()
+                cls._env_loaded_groq_keys = set(file_groq.keys())
+        except Exception:
+            pass
+
+    @classmethod
+    def get_groq_api_keys(cls) -> List[str]:
+        """Collect configured Groq API keys in failover order.
+
+        Supports:
+        - GROQ_API_KEY (single key or comma-separated list)
+        - GROQ_API_KEYS (comma-separated list)
+        - GROQ_API_KEY_1, GROQ_API_KEY_2, ... (numbered keys sorted naturally)
         """
-        api_key = os.environ.get('GROQ_API_KEY', '').strip()
-        if not api_key:
+        cls._sync_groq_env_from_file()
+        keys: List[str] = []
+        seen = set()
+
+        def _add_raw(raw: str) -> None:
+            for part in (raw or '').split(','):
+                k = part.strip()
+                if k and k not in seen:
+                    seen.add(k)
+                    keys.append(k)
+
+        _add_raw(os.environ.get('GROQ_API_KEY', ''))
+        _add_raw(os.environ.get('GROQ_API_KEYS', ''))
+
+        numbered = [
+            (k, os.environ.get(k, ''))
+            for k in os.environ
+            if k.startswith('GROQ_API_KEY_')
+        ]
+        numbered.sort(key=lambda item: (
+            int(item[0].split('_')[-1]) if item[0].split('_')[-1].isdigit() else 999999,
+            item[0],
+        ))
+        for _, val in numbered:
+            _add_raw(val)
+
+        return keys
+
+    def _transcribe_groq(self, audio_path: str, language: str = 'en-US') -> Optional[str]:
+        """High-speed cloud Whisper transcription via Groq API with round-robin & cooldown failover."""
+        api_keys = self.get_groq_api_keys()
+        if not api_keys:
             return None
         if not HAS_HTTPX or httpx is None:
             logger.warning("GROQ_API_KEY is configured but httpx is not available; falling back to local Whisper.")
             return None
 
+        now = time.monotonic()
+        with self._groq_lock:
+            start = next(self._rr_counter) % len(api_keys)
+            rotated = api_keys[start:] + api_keys[:start]
+            active_keys = [k for k in rotated if now >= self._key_cooldowns.get(k, 0.0)]
+            # If every key is in cooldown, probe only the one closest to expiry
+            if not active_keys:
+                earliest = min(rotated, key=lambda k: self._key_cooldowns.get(k, 0.0))
+                active_keys = [earliest]
+
         model_name = os.environ.get('GROQ_WHISPER_MODEL', 'whisper-large-v3-turbo').strip()
         lang_code = language.split('-')[0].lower() if language else 'en'
+        filename = os.path.basename(audio_path)
 
-        try:
-            with open(audio_path, 'rb') as f:
-                filename = os.path.basename(audio_path)
-                files = {'file': (filename, f, 'application/octet-stream')}
-                data = {
-                    'model': model_name,
-                    'response_format': 'json',
-                    'language': lang_code,
-                    'temperature': '0',
-                }
-                headers = {'Authorization': f'Bearer {api_key}'}
-                resp = httpx.post(
-                    'https://api.groq.com/openai/v1/audio/transcriptions',
-                    headers=headers,
-                    files=files,
-                    data=data,
-                    timeout=25.0,
+        for idx, api_key in enumerate(active_keys, start=1):
+            try:
+                with open(audio_path, 'rb') as f:
+                    files = {'file': (filename, f, 'application/octet-stream')}
+                    data = {
+                        'model': model_name,
+                        'response_format': 'json',
+                        'language': lang_code,
+                        'temperature': '0',
+                    }
+                    headers = {'Authorization': f'Bearer {api_key}'}
+                    resp = httpx.post(
+                        'https://api.groq.com/openai/v1/audio/transcriptions',
+                        headers=headers,
+                        files=files,
+                        data=data,
+                        timeout=25.0,
+                    )
+                if resp.status_code == 200:
+                    payload = resp.json()
+                    text = (payload.get('text') or '').strip()
+                    logger.info("Groq Whisper (%s) transcribed via key #%d/%d.", model_name, idx, len(active_keys))
+                    return text
+
+                # Apply smart cooldown based on error type
+                cooldown_sec = 3600.0 if resp.status_code in (401, 403) else 600.0 if resp.status_code == 429 else 60.0
+                with self._groq_lock:
+                    self._key_cooldowns[api_key] = time.monotonic() + cooldown_sec
+                logger.warning(
+                    "Groq Whisper key #%d/%d returned status %s (cooldown %.0fs) — failing over.",
+                    idx, len(active_keys), resp.status_code, cooldown_sec,
                 )
-            if resp.status_code == 200:
-                payload = resp.json()
-                text = (payload.get('text') or '').strip()
-                logger.info("Groq Whisper (%s) transcribed in cloud successfully.", model_name)
-                return text
-            else:
-                logger.warning("Groq Whisper API returned status %s: %s", resp.status_code, resp.text[:200])
-                return None
-        except Exception as e:
-            logger.warning("Groq Whisper request failed (%s) — falling back to local Whisper.", e)
-            return None
+            except Exception as e:
+                with self._groq_lock:
+                    self._key_cooldowns[api_key] = time.monotonic() + 60.0
+                logger.warning(
+                    "Groq Whisper key #%d/%d failed (%s, cooldown 60s) — failing over.",
+                    idx, len(active_keys), e,
+                )
+
+        logger.warning("All %d active Groq Whisper key(s) failed — falling back to local Whisper.", len(active_keys))
+        return None
 
     def transcribe_file(self, audio_path: str, language: str = 'en-US') -> dict:
         result = {

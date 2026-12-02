@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown } from 'lucide-react'
+import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown, GitMerge, KeyRound } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Tabs from '../../../shared/components/ui/Tabs'
@@ -9,6 +9,8 @@ import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
 import Card from '../../../shared/components/ui/Card'
 import Modal from '../../../shared/components/ui/Modal'
 import { adminApi } from '../api/adminApi'
+import FusionArchitectureTab from '../components/FusionArchitectureTab'
+import EnvManagerTab from '../components/EnvManagerTab'
 import ConfirmModal from '../../../shared/components/ui/ConfirmModal'
 import { doctorDisplayName } from '../../../shared/utils/clinicalMappers'
 import { patientsApi } from '../../patients/api/patientsApi'
@@ -30,7 +32,7 @@ export default function AdminPanel() {
   const [totals, setTotals]         = useState({ patients: null, analyses: null, audit: null })
   const [health, setHealth]         = useState(null)
   const tabParam = searchParams.get('tab')
-  const activeTab = ['doctors', 'patients', 'assessments', 'audit'].includes(tabParam) ? tabParam : 'doctors'
+  const activeTab = ['doctors', 'patients', 'assessments', 'audit', 'fusion', 'env'].includes(tabParam) ? tabParam : 'doctors'
   const setActiveTab = useCallback((tab) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -195,6 +197,8 @@ export default function AdminPanel() {
     { id: 'patients',    label: `Patients (${totals.patients ?? filteredPatients.length})`, icon: Users },
     { id: 'assessments', label: `Assessments (${totals.analyses ?? analyses.length})`, icon: FileText },
     { id: 'audit',       label: `Audit Trail (${totals.audit ?? auditLogs.length})`, icon: Shield },
+    { id: 'fusion',      label: 'Fusion & Formulas', icon: GitMerge },
+    { id: 'env',         label: 'Env & API Keys',    icon: KeyRound },
   ]
 
   const doctorColumns = useMemo(() => [
@@ -888,13 +892,21 @@ export default function AdminPanel() {
             selectable={false}
           />
         )}
+        {activeTab === 'fusion' && (
+          <FusionArchitectureTab sessions={analyses} />
+        )}
+        {activeTab === 'env' && (
+          <EnvManagerTab />
+        )}
       </div>
 
       {/* Subtle deletion notice */}
-      <p className="text-xs text-foreground-muted flex items-center gap-1.5 pt-1">
-        <AlertTriangle size={13} className="text-amber-500 shrink-0" aria-hidden="true" />
-        <span>Deletions are permanent and cannot be undone.</span>
-      </p>
+      {activeTab !== 'fusion' && activeTab !== 'env' && (
+        <p className="text-xs text-foreground-muted flex items-center gap-1.5 pt-1">
+          <AlertTriangle size={13} className="text-amber-500 shrink-0" aria-hidden="true" />
+          <span>Deletions are permanent and cannot be undone.</span>
+        </p>
+      )}
 
       <ConfirmModal
         open={confirmRequest !== null}

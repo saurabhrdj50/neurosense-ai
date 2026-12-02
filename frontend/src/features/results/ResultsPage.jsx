@@ -5,7 +5,7 @@ import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
   Brain, Printer, Plus, RefreshCw,
   FileCheck, CheckSquare, Square, ChevronRight, ChevronDown, User, Sparkles, Search, Calendar, FileText,
-  HeartHandshake, Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen
+  HeartHandshake, Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen, GitMerge
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getAnalysisResults, setAnalysisResults } from '../../context/ResultsStore';
@@ -20,6 +20,7 @@ import { historyApi } from '../history/api/historyApi';
 import { useAuth } from '../../providers/AuthProvider';
 import ErrorBoundary from '../../shared/components/common/ErrorBoundary';
 import { STAGE_CONFIG, getRiskLevel, SIMPLE_STAGE_INFO, getSimpleStageKey, SIMPLE_MODALITY_NAMES, formatSex } from '../../shared/utils/clinicalMappers';
+import PlainEnglishXAI from './fusion/PlainEnglishXAI';
 
 /* Lazy load secondary detailed components */
 const MRIResults = lazy(() => import('./mri/MRIResults').then((m) => ({ default: m.MRIResults })));
@@ -27,6 +28,7 @@ const CognitiveResults = lazy(() => import('./cognitive/CognitiveResults').then(
 const SpeechResults = lazy(() => import('./speech/SpeechResults').then((m) => ({ default: m.SpeechResults })));
 const RiskResults = lazy(() => import('./risk/RiskResults').then((m) => ({ default: m.RiskResults })));
 const XAIPanel = lazy(() => import('./fusion/XAIPanel'));
+const FusionArchitectureTab = lazy(() => import('../admin/components/FusionArchitectureTab'));
 
 function PanelLoader() {
   return (
@@ -1017,16 +1019,18 @@ export default function ResultsPage() {
   const urgencyToPriority = (u = '') => /urgent|important/i.test(u) ? 'High' : /recommended/i.test(u) ? 'Medium' : 'Routine';
   const actionableNextSteps = (backendReferrals.length > 0 || backendTips.length > 0)
     ? [
-        ...backendReferrals.slice(0, 3).map((r, i) => ({
+        ...backendReferrals.slice(0, 4).map((r, i) => ({
           id: `referral-${i}`,
           text: `${r.specialist || 'Specialist'} — ${r.reason || 'clinical evaluation'}${r.note ? ` (${r.note})` : ''}`,
           priority: urgencyToPriority(r.urgency),
+          reasonTag: r.reason_tag || null,
         })),
-        ...(medRecs.follow_up ? [{ id: 'followup', text: `Follow-up schedule: ${medRecs.follow_up}${medRecs.urgency_level ? ` (urgency: ${medRecs.urgency_level})` : ''}`, priority: 'Medium' }] : []),
-        ...backendTips.slice(0, 2).map((t, i) => ({
+        ...(medRecs.follow_up ? [{ id: 'followup', text: `Follow-up schedule: ${medRecs.follow_up}${medRecs.urgency_level ? ` (urgency: ${medRecs.urgency_level})` : ''}`, priority: 'Medium', reasonTag: 'Follow-Up Cadence' }] : []),
+        ...backendTips.slice(0, 3).map((t, i) => ({
           id: `lifestyle-${i}`,
           text: typeof t === 'string' ? t : `${t.category ? `[${t.category}] ` : ''}${t.tip || t.text || JSON.stringify(t)}`,
           priority: t?.priority === 'high' ? 'High' : 'Routine',
+          reasonTag: typeof t === 'object' ? (t?.reason_tag || null) : null,
         })),
       ]
     : [
@@ -1041,6 +1045,7 @@ export default function ResultsPage() {
     { id: 'summary', label: 'Summary', icon: FileCheck },
     { id: 'details', label: 'Test Details', icon: Brain },
     { id: 'why', label: 'Why This Result', icon: Sparkles },
+    { id: 'fusion', label: 'Fusion & Formulas', icon: GitMerge },
   ];
 
   return (
@@ -1435,6 +1440,9 @@ export default function ResultsPage() {
               {activeTab === 'summary' && (
                 lens === 'patient' ? (
                   <div className="space-y-8 font-sans">
+                    {/* 0. Plain-English Explainable AI & Counterfactuals */}
+                    <PlainEnglishXAI results={results} fusion={fusion} mri={mri} />
+
                     {/* 1. At-A-Glance Assessment Highlights (4 friendly cards) */}
                     <section aria-label="What we looked at">
                       <div className="flex items-center justify-between mb-4">
@@ -1830,10 +1838,17 @@ export default function ResultsPage() {
                               >
                                 {isDone ? <CheckSquare size={18} className="text-emerald-400" /> : <Square size={18} />}
                               </button>
-                              <div className="flex-1 text-sm leading-relaxed">
+                              <div className="flex-1 text-sm leading-relaxed space-y-1">
                                 <span className={isDone ? 'line-through text-foreground-muted' : 'font-medium'}>
                                   {step.text}
                                 </span>
+                                {step.reasonTag && (
+                                  <div>
+                                    <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                      Why: {step.reasonTag}
+                                    </span>
+                                  </div>
+                                )}
                               </div>
                               <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md ${
                                 step.priority === 'High' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-surface text-foreground-muted border border-border'
@@ -1987,6 +2002,8 @@ export default function ResultsPage() {
               {/* ── Why This Result Tab (simple reasons + full AI proof) ─── */}
               {activeTab === 'why' && (
                 <div className="space-y-8">
+                  <PlainEnglishXAI results={results} fusion={fusion} mri={mri} />
+
                   <div className="space-y-3">
                     <div>
                       <h3 className="text-sm font-extrabold text-foreground">How evidence was weighted</h3>
@@ -2023,6 +2040,11 @@ export default function ResultsPage() {
                     />
                   </div>
                 </div>
+              )}
+
+              {/* ── Fusion & Formulas Tab (interactive model fusion & math) ─ */}
+              {activeTab === 'fusion' && (
+                <FusionArchitectureTab initialAnalysis={results} />
               )}
 
             </Suspense>

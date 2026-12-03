@@ -184,12 +184,32 @@ def validate_value(value: Any) -> str:
 
 
 def default_env_path() -> Path:
-    """Resolve the active .env file path (prefers backend/.env if present, else project root .env)."""
-    from app.config.settings import BASE_DIR, PROJECT_ROOT
+    """Resolve the active writable .env file path.
+
+    - Uses ENV_FILE_PATH if explicitly set.
+    - Uses PROJECT_ROOT/.env for local bare-metal dev when PROJECT_ROOT is writable.
+    - Falls back to Config.UPLOAD_FOLDER/.env.runtime inside Docker containers
+      where PROJECT_ROOT is '/' (read-only for non-root uid 10001) so edits
+      persist across container restarts via the uploads volume.
+    """
+    from app.config.settings import BASE_DIR, PROJECT_ROOT, Config
+
+    explicit = os.environ.get('ENV_FILE_PATH', '').strip()
+    if explicit:
+        return Path(explicit)
+
+    if PROJECT_ROOT != Path('/'):
+        root_env = PROJECT_ROOT / '.env'
+        if root_env.exists() and os.access(root_env, os.W_OK):
+            return root_env
+        if os.access(PROJECT_ROOT, os.W_OK):
+            return root_env
+
     backend_env = BASE_DIR / '.env'
-    if backend_env.exists():
+    if backend_env.exists() and os.access(backend_env, os.W_OK):
         return backend_env
-    return PROJECT_ROOT / '.env'
+
+    return Config.UPLOAD_FOLDER / '.env.runtime'
 
 
 class EnvManagerService:

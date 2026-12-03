@@ -81,8 +81,8 @@ export default function AdminPanel() {
 
 
 
-  const loadData = useCallback(async () => {
-    setLoading(true)
+  const loadData = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true)
     try {
       const [doctorsData, patientsData] = await Promise.all([
         adminApi.getDoctors(),
@@ -960,7 +960,7 @@ export default function AdminPanel() {
               })
               toast.success(res?.message || 'System wiped cleanly.')
               setResetModalOpen(false)
-              await loadData()
+              await loadData({ silent: true })
             } catch (err) {
               toast.error(err?.message || 'Factory reset failed')
             } finally {

@@ -6,7 +6,17 @@ from app.features.admin.env_service import EnvManagerService, default_env_path, 
 
 def test_default_env_path_resolves():
     path = default_env_path()
-    assert path.name == ".env"
+    assert path.name in (".env", ".env.runtime")
+
+
+def test_default_env_path_falls_back_in_docker(tmp_path, monkeypatch):
+    from pathlib import Path
+    monkeypatch.delenv("ENV_FILE_PATH", raising=False)
+    monkeypatch.setattr("app.config.settings.PROJECT_ROOT", Path("/"))
+    monkeypatch.setattr("app.config.settings.BASE_DIR", tmp_path / "readonly_app")
+    monkeypatch.setattr("app.config.settings.Config.UPLOAD_FOLDER", tmp_path / "uploads")
+    path = default_env_path()
+    assert path == tmp_path / "uploads" / ".env.runtime"
 
 
 def test_mask_value_never_exposes_full_secret():

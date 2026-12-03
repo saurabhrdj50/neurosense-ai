@@ -20,11 +20,16 @@ import { X } from 'lucide-react'
  */
 export default function Modal({ open, onClose, title, children, maxWidth = 560 }) {
   const panelRef = useRef(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!open) return
-      if (e.key === 'Escape') onClose?.()
+      if (e.key === 'Escape') onCloseRef.current?.()
       // Basic focus trap
       if (e.key === 'Tab' && panelRef.current) {
         const focusable = panelRef.current.querySelectorAll(
@@ -41,13 +46,14 @@ export default function Modal({ open, onClose, title, children, maxWidth = 560 }
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [open, onClose])
+  }, [open])
 
-  // Auto-focus first element when opening
+  // Auto-focus first form input (or first focusable element) when opening
   useEffect(() => {
     if (open && panelRef.current) {
-      const first = panelRef.current.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
-      const t = setTimeout(() => first?.focus(), 80)
+      const firstInput = panelRef.current.querySelector('input:not([disabled]), select:not([disabled]), textarea:not([disabled])')
+      const firstAny = firstInput || panelRef.current.querySelector('button, [href], [tabindex]:not([tabindex="-1"])')
+      const t = setTimeout(() => firstAny?.focus(), 60)
       return () => clearTimeout(t)
     }
   }, [open])

@@ -40,8 +40,8 @@ export default function AdminEnvPage() {
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
-  const loadEnv = useCallback(async () => {
-    setLoading(true)
+  const loadEnv = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true)
     try {
       const res = await adminApi.getEnvVars()
       setEnvFile(res.env_file || '.env')
@@ -115,7 +115,7 @@ export default function AdminEnvPage() {
           : `${cleanKey} saved to ${envFile}. Restart backend to apply.`
       )
       setEditingItem(null)
-      await loadEnv()
+      await loadEnv({ silent: true })
     } catch (err) {
       toast.error(err?.message || 'Failed to save environment variable')
     } finally {
@@ -130,7 +130,7 @@ export default function AdminEnvPage() {
       await adminApi.deleteEnvVar(deleteTarget.key)
       toast.success(`Removed ${deleteTarget.key} from ${envFile}`)
       setDeleteTarget(null)
-      await loadEnv()
+      await loadEnv({ silent: true })
     } catch (err) {
       toast.error(err?.message || 'Failed to delete environment variable')
     } finally {
@@ -494,9 +494,9 @@ export default function AdminEnvPage() {
         title={`Delete ${deleteTarget?.key}?`}
         message={`This will remove ${deleteTarget?.key} from ${envFile} and clear it from the running process environment.`}
         confirmLabel={deleting ? 'Deleting...' : 'Delete Key'}
-        variant="danger"
+        confirmVariant="danger"
         onConfirm={handleDelete}
-        onCancel={() => setDeleteTarget(null)}
+        onClose={() => setDeleteTarget(null)}
       />
     </div>
   )

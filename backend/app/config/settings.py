@@ -11,6 +11,7 @@ PROJECT_ROOT = BASE_DIR.parent
 # win over values absent from both files.
 load_dotenv(BASE_DIR / '.env')
 load_dotenv(PROJECT_ROOT / '.env')
+load_dotenv(BASE_DIR / 'app' / 'uploads' / '.env.runtime', override=True)
 
 
 def _env_bool(name: str, default: str = 'false') -> bool:

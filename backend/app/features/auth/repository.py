@@ -1,3 +1,4 @@
+import hashlib
 import logging
 from datetime import timedelta
 from typing import Optional, List, Dict, Any
@@ -179,6 +180,113 @@ class UserRepository(BaseRepository):
                 db.commit()
 
     # ---------------------------------------------------------------------- #
+    # Email verification (SHA-256 token flow)                                  #
+    # ---------------------------------------------------------------------- #
+
+    @staticmethod
+    def _hash_verification_token(token: str) -> str:
+        return hashlib.sha256((token or '').encode('utf-8')).hexdigest()
+
+    def store_verification_token(self, user_id: int, token: str, expires_iso: str) -> None:
+        token_hash = self._hash_verification_token(token)
+        with SessionLocal() as db:
+            user = db.query(User).filter(User.id == user_id).first()
+            if user:
+                user.verification_token = token_hash
+                user.verification_token_expires = expires_iso
+                db.commit()
+
+    def verify_email_token(self, token: str) -> bool:
+        clean = (token or '').strip()
+        if not clean:
+            return False
+        token_hash = self._hash_verification_token(clean)
+        now = utc_now()
+        with SessionLocal() as db:
+            user = db.query(User).filter(User.verification_token == token_hash).first()
+            if not user:
+                return False
+            if user.verification_token_expires:
+                exp = parse_timestamp(user.verification_token_expires)
+                if exp and exp < now:
+                    user.verification_token = None
+                    user.verification_token_expires = None
+                    db.commit()
+                    return False
+            user.email_verified = True
+            user.verification_token = None
+            user.verification_token_expires = None
+            user.verification_otp_hash = None
+            user.verification_otp_expires = None
+            user.verification_otp_attempts = 0
+            db.commit()
+            return True
+
+    @staticmethod
+    def _hash_verification_otp(email: str, otp: str) -> str:
+        payload = f"{(email or '').strip().lower()}:{(otp or '').strip()}"
+        return hashlib.sha256(payload.encode('utf-8')).hexdigest()
+
+    def store_verification_otp(self, user_id: int, email: str, otp: str, expires_iso: str) -> None:
+        otp_hash = self._hash_verification_otp(email, otp)
+        with SessionLocal() as db:
+            user = db.query(User).filter(User.id == user_id).first()
+            if user:
+                user.verification_otp_hash = otp_hash
+                user.verification_otp_expires = expires_iso
+                user.verification_otp_attempts = 0
+                db.commit()
+
+    def verify_email_otp(self, email: str, otp: str, max_attempts: int = 5) -> str:
+        """Verify 6-digit OTP for email. Returns 'ok', 'expired', 'locked', or 'invalid'."""
+        clean_email = (email or '').strip()
+        clean_otp = (otp or '').strip()
+        if not clean_email or not clean_otp:
+            return 'invalid'
+
+        now = utc_now()
+        with SessionLocal() as db:
+            user = db.query(User).filter(User.email == clean_email).first()
+            if not user or not user.verification_otp_hash:
+                return 'invalid'
+
+            if user.verification_otp_expires:
+                exp = parse_timestamp(user.verification_otp_expires)
+                if exp and exp < now:
+                    user.verification_otp_hash = None
+                    user.verification_otp_expires = None
+                    user.verification_otp_attempts = 0
+                    db.commit()
+                    return 'expired'
+
+            attempts = int(user.verification_otp_attempts or 0)
+            if attempts >= max_attempts:
+                user.verification_otp_hash = None
+                user.verification_otp_expires = None
+                db.commit()
+                return 'locked'
+
+            expected_hash = self._hash_verification_otp(user.email, clean_otp)
+            if expected_hash != user.verification_otp_hash:
+                user.verification_otp_attempts = attempts + 1
+                if user.verification_otp_attempts >= max_attempts:
+                    user.verification_otp_hash = None
+                    user.verification_otp_expires = None
+                    db.commit()
+                    return 'locked'
+                db.commit()
+                return 'invalid'
+
+            user.email_verified = True
+            user.verification_token = None
+            user.verification_token_expires = None
+            user.verification_otp_hash = None
+            user.verification_otp_expires = None
+            user.verification_otp_attempts = 0
+            db.commit()
+            return 'ok'
+
+    # ---------------------------------------------------------------------- #
     # Password change                                                          #
     # ---------------------------------------------------------------------- #
 
@@ -203,7 +311,8 @@ class UserRepository(BaseRepository):
         role: str = 'doctor',
         full_name: str = '',
         date_of_birth: str = '',
-        hospital: str = ''
+        hospital: str = '',
+        email_verified: bool = True,
     ) -> Dict[str, Any]:
         with SessionLocal() as db:
             try:
@@ -214,7 +323,8 @@ class UserRepository(BaseRepository):
                     role=role,
                     full_name=full_name,
                     date_of_birth=date_of_birth,
-                    hospital=hospital
+                    hospital=hospital,
+                    email_verified=email_verified,
                 )
                 db.add(user)
                 db.flush()  # Populate user.id before commit

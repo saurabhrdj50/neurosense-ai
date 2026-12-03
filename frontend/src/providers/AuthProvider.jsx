@@ -107,8 +107,15 @@ export function AuthProvider({ children }) {
    */
   const register = async (payload) => {
     const data = await authApi.register({ ...payload, role: 'doctor' })
-    if (data.success) toast.success('Account created! Please log in.')
-    else toast.error(data.message || 'Registration failed')
+    if (data.success) {
+      toast.success(
+        data.requires_verification
+          ? 'Account created! Please check your email to verify your address.'
+          : 'Account created! Please log in.'
+      )
+    } else {
+      toast.error(data.message || 'Registration failed')
+    }
     return data
   }
 

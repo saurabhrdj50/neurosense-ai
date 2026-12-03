@@ -368,3 +368,102 @@ def delete_env_var(key: str, request: Request, user=Depends(require_admin)):
 def test_groq_env_key(request: Request, user=Depends(require_admin)):
     from app.features.admin.env_service import EnvManagerService
     return EnvManagerService().test_groq_key()
+
+
+@router.post('/env/test-smtp')
+@limiter.limit("10/minute")
+def test_smtp_env_settings(request: Request, user=Depends(require_admin)):
+    from app.shared.email_service import test_smtp_connection
+    return test_smtp_connection()
+
+
+class FactoryResetPayload(BaseModel):
+    confirm_phrase: str
+    admin_password: str
+    reseed_demo: bool = False
+
+
+@router.post('/factory-reset')
+@limiter.limit("3/hour")
+def factory_reset(request: Request, payload: FactoryResetPayload, user=Depends(require_admin)):
+    """Irreversibly wipe all non-admin users, patients, sessions, audit logs, and uploads."""
+    import os
+    import shutil
+    from app.config.settings import Config
+    from app.features.admin.repository import AuditRepository
+    from app.shared.bootstrap import bump_data_version, bootstrap_database
+    from app.shared.db_orm import SessionLocal
+    from app.shared.models.audit_log import AuditLog
+    from app.shared.models.patient import Patient
+    from app.shared.models.session import AnalysisSession
+    from app.shared.models.user import User
+
+    if Config.IS_PRODUCTION and os.environ.get('ALLOW_FACTORY_RESET', '').strip().lower() not in ('1', 'true', 'yes'):
+        return JSONResponse(
+            {
+                'success': False,
+                'message': 'Factory reset is disabled in production unless ALLOW_FACTORY_RESET=true is set.',
+            },
+            status_code=403,
+        )
+
+    if (payload.confirm_phrase or '').strip() != 'DELETE ALL DATA':
+        return JSONResponse(
+            {'success': False, 'message': 'Confirmation phrase must be exactly "DELETE ALL DATA".'},
+            status_code=400,
+        )
+
+    current_admin = get_current_user(request)
+    if not current_admin or not current_admin.check_password(payload.admin_password or ''):
+        return JSONResponse(
+            {'success': False, 'message': 'Incorrect administrator password.'},
+            status_code=403,
+        )
+
+    with SessionLocal() as db:
+        deleted_sessions = db.query(AnalysisSession).delete()
+        deleted_patients = db.query(Patient).delete()
+        db.query(AuditLog).delete()
+        deleted_doctors = db.query(User).filter(User.role != 'admin').delete()
+        db.commit()
+
+    doctors_root = Config.UPLOAD_FOLDER / 'doctors'
+    if doctors_root.exists():
+        shutil.rmtree(doctors_root, ignore_errors=True)
+
+    if payload.reseed_demo:
+        bootstrap_database()
+
+    AuditRepository().log(
+        action='SYSTEM_FACTORY_RESET',
+        resource_type='system',
+        actor_id=getattr(current_admin, 'id', None),
+        actor_username=getattr(current_admin, 'username', None) or 'admin',
+        actor_role='admin',
+        resource_id='all',
+        resource_name='Full System Reset',
+        details={
+            'deleted_doctors': deleted_doctors,
+            'deleted_patients': deleted_patients,
+            'deleted_sessions': deleted_sessions,
+            'reseed_demo': payload.reseed_demo,
+        },
+    )
+    bump_data_version()
+    logger.warning(
+        "Admin '%s' executed SYSTEM_FACTORY_RESET (doctors=%d, patients=%d, sessions=%d, reseed=%s)",
+        getattr(current_admin, 'username', 'admin'),
+        deleted_doctors,
+        deleted_patients,
+        deleted_sessions,
+        payload.reseed_demo,
+    )
+    return {
+        'success': True,
+        'message': 'All clinical data, clinician accounts, and uploads have been wiped.',
+        'deleted': {
+            'doctors': deleted_doctors,
+            'patients': deleted_patients,
+            'sessions': deleted_sessions,
+        },
+    }

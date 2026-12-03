@@ -86,6 +86,54 @@ KNOWN_VARS: Dict[str, Dict[str, Any]] = {
         'hot_reload': False,
         'secret': False,
     },
+    'ALLOW_FACTORY_RESET': {
+        'category': 'Runtime',
+        'description': 'Allow Admin Danger Zone factory reset when APP_ENV=production (true/false)',
+        'hot_reload': True,
+        'secret': False,
+    },
+    'SMTP_HOST': {
+        'category': 'Email & Verification',
+        'description': 'SMTP server host (default: smtp.gmail.com)',
+        'hot_reload': True,
+        'secret': False,
+    },
+    'SMTP_PORT': {
+        'category': 'Email & Verification',
+        'description': 'SMTP port (587 for STARTTLS, 465 for SSL)',
+        'hot_reload': True,
+        'secret': False,
+    },
+    'SMTP_USER': {
+        'category': 'Email & Verification',
+        'description': 'Sender Gmail address (e.g. yourname@gmail.com)',
+        'hot_reload': True,
+        'secret': False,
+    },
+    'SMTP_PASSWORD': {
+        'category': 'Email & Verification',
+        'description': '16-character Google App Password (never use your main Gmail password)',
+        'hot_reload': True,
+        'secret': True,
+    },
+    'MAIL_FROM': {
+        'category': 'Email & Verification',
+        'description': 'From header shown to recipients (defaults to SMTP_USER)',
+        'hot_reload': True,
+        'secret': False,
+    },
+    'FRONTEND_URL': {
+        'category': 'Email & Verification',
+        'description': 'Public frontend base URL used in verification email links',
+        'hot_reload': True,
+        'secret': False,
+    },
+    'REQUIRE_EMAIL_VERIFICATION': {
+        'category': 'Email & Verification',
+        'description': 'Require email verification for new doctor signups (auto-enabled when SMTP is set)',
+        'hot_reload': True,
+        'secret': False,
+    },
 }
 
 

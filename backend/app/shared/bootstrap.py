@@ -164,7 +164,15 @@ def _ensure_new_columns() -> None:
     engine = get_engine()
     inspector = inspect(engine)
     expected = {
-        'users': {'hospital': 'VARCHAR'},
+        'users': {
+            'hospital': ('VARCHAR', "''"),
+            'email_verified': ('BOOLEAN', 'TRUE'),
+            'verification_token': ('VARCHAR', 'NULL'),
+            'verification_token_expires': ('VARCHAR', 'NULL'),
+            'verification_otp_hash': ('VARCHAR', 'NULL'),
+            'verification_otp_expires': ('VARCHAR', 'NULL'),
+            'verification_otp_attempts': ('INTEGER', '0'),
+        },
     }
     try:
         for table, columns in expected.items():
@@ -172,13 +180,12 @@ def _ensure_new_columns() -> None:
                 continue
             present = {c['name'] for c in inspector.get_columns(table)}
             with engine.begin() as conn:
-                for col, col_type in columns.items():
+                for col, (col_type, default_sql) in columns.items():
                     if col not in present:
                         logger.info("Backfilling missing column %s.%s", table, col)
                         conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} {col_type}"))
-                        # Rows predating the column read back as NULL; empty
-                        # string keeps the Python-side default semantics.
-                        conn.execute(text(f"UPDATE {table} SET {col} = '' WHERE {col} IS NULL"))
+                        if default_sql != 'NULL':
+                            conn.execute(text(f"UPDATE {table} SET {col} = {default_sql} WHERE {col} IS NULL"))
     except Exception:
         logger.exception("Column backfill failed — schema may be out of date")
         # Non-fatal: Alembic-managed deployments apply the column themselves.
@@ -229,6 +236,7 @@ def _ensure_fixed_admin(db) -> None:
 
     admin.role = 'admin'
     admin.is_active = True
+    admin.email_verified = True
     admin.failed_login_attempts = 0
     admin.locked_until = None
     if not admin.storage_key:

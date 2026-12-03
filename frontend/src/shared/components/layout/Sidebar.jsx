@@ -3,7 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   LayoutDashboard, Brain, Users, FileText,
-  ChevronLeft, Activity, Shield,
+  ChevronLeft, Activity, Shield, KeyRound,
 } from 'lucide-react'
 import { useAuth } from '../../../providers/AuthProvider'
 
@@ -17,6 +17,7 @@ const DOCTOR_NAV_ITEMS = [
 const ADMIN_NAV_ITEMS = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: 'Admin Dashboard' },
   { to: '/admin/panel',     icon: Shield,          label: 'Management' },
+  { to: '/admin/env',       icon: KeyRound,        label: 'Env & API Keys' },
 ]
 
 /**

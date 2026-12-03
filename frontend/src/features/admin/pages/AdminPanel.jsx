@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown, GitMerge, KeyRound } from 'lucide-react'
+import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown, GitMerge } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Tabs from '../../../shared/components/ui/Tabs'
@@ -10,7 +10,6 @@ import Card from '../../../shared/components/ui/Card'
 import Modal from '../../../shared/components/ui/Modal'
 import { adminApi } from '../api/adminApi'
 import FusionArchitectureTab from '../components/FusionArchitectureTab'
-import EnvManagerTab from '../components/EnvManagerTab'
 import ConfirmModal from '../../../shared/components/ui/ConfirmModal'
 import { doctorDisplayName } from '../../../shared/utils/clinicalMappers'
 import { patientsApi } from '../../patients/api/patientsApi'
@@ -32,7 +31,7 @@ export default function AdminPanel() {
   const [totals, setTotals]         = useState({ patients: null, analyses: null, audit: null })
   const [health, setHealth]         = useState(null)
   const tabParam = searchParams.get('tab')
-  const activeTab = ['doctors', 'patients', 'assessments', 'audit', 'fusion', 'env'].includes(tabParam) ? tabParam : 'doctors'
+  const activeTab = ['doctors', 'patients', 'assessments', 'audit', 'fusion'].includes(tabParam) ? tabParam : 'doctors'
   const setActiveTab = useCallback((tab) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -50,6 +49,11 @@ export default function AdminPanel() {
   const [viewMode, setViewMode] = useState('list')
   const [gridDownloadOpen, setGridDownloadOpen] = useState(false)
   const gridDownloadRef = useRef(null)
+  const [resetModalOpen, setResetModalOpen] = useState(false)
+  const [resetPhrase, setResetPhrase] = useState('')
+  const [resetPassword, setResetPassword] = useState('')
+  const [resetReseed, setResetReseed] = useState(false)
+  const [resetting, setResetting] = useState(false)
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -198,7 +202,6 @@ export default function AdminPanel() {
     { id: 'assessments', label: `Assessments (${totals.analyses ?? analyses.length})`, icon: FileText },
     { id: 'audit',       label: `Audit Trail (${totals.audit ?? auditLogs.length})`, icon: Shield },
     { id: 'fusion',      label: 'Fusion & Formulas', icon: GitMerge },
-    { id: 'env',         label: 'Env & API Keys',    icon: KeyRound },
   ]
 
   const doctorColumns = useMemo(() => [
@@ -895,18 +898,138 @@ export default function AdminPanel() {
         {activeTab === 'fusion' && (
           <FusionArchitectureTab sessions={analyses} />
         )}
-        {activeTab === 'env' && (
-          <EnvManagerTab />
-        )}
       </div>
 
       {/* Subtle deletion notice */}
-      {activeTab !== 'fusion' && activeTab !== 'env' && (
+      {activeTab !== 'fusion' && (
         <p className="text-xs text-foreground-muted flex items-center gap-1.5 pt-1">
           <AlertTriangle size={13} className="text-amber-500 shrink-0" aria-hidden="true" />
           <span>Deletions are permanent and cannot be undone.</span>
         </p>
       )}
+
+      {/* Danger Zone: Factory Reset */}
+      {activeTab !== 'fusion' && (
+        <div className="mt-6 rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              <AlertTriangle size={15} /> Danger Zone · Factory Reset
+            </div>
+            <p className="text-xs text-foreground-muted leading-relaxed">
+              Permanently delete all clinician accounts, patients, assessments, audit logs, and uploaded MRI/audio/PDF files to start fresh. Your fixed <span className="font-mono text-foreground">admin</span> account and <span className="font-mono text-foreground">.env</span> settings are preserved.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setResetPhrase('')
+              setResetPassword('')
+              setResetReseed(false)
+              setResetModalOpen(true)
+            }}
+            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors"
+          >
+            <Trash2 size={14} />
+            Wipe Everything &amp; Start Fresh
+          </button>
+        </div>
+      )}
+
+      <Modal
+        open={resetModalOpen}
+        onClose={() => !resetting && setResetModalOpen(false)}
+        title="Confirm System Factory Reset"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (resetPhrase.trim() !== 'DELETE ALL DATA') {
+              toast.error('Please type DELETE ALL DATA exactly.')
+              return
+            }
+            if (!resetPassword) {
+              toast.error('Please enter your admin password.')
+              return
+            }
+            setResetting(true)
+            try {
+              const res = await adminApi.factoryReset({
+                confirm_phrase: resetPhrase.trim(),
+                admin_password: resetPassword,
+                reseed_demo: resetReseed,
+              })
+              toast.success(res?.message || 'System wiped cleanly.')
+              setResetModalOpen(false)
+              await loadData()
+            } catch (err) {
+              toast.error(err?.message || 'Factory reset failed')
+            } finally {
+              setResetting(false)
+            }
+          }}
+          className="space-y-4"
+        >
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-foreground leading-relaxed">
+            <strong className="text-rose-600 dark:text-rose-400">Irreversible Action:</strong> This permanently deletes every doctor, patient, assessment, audit log, and uploaded file. Only your <span className="font-mono">admin</span> account and <span className="font-mono">.env</span> keys remain.
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-foreground mb-1">
+              Type <span className="font-mono text-rose-500">DELETE ALL DATA</span> to confirm
+            </label>
+            <input
+              type="text"
+              value={resetPhrase}
+              onChange={(e) => setResetPhrase(e.target.value)}
+              placeholder="DELETE ALL DATA"
+              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500"
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-foreground mb-1">
+              Administrator Password
+            </label>
+            <input
+              type="password"
+              value={resetPassword}
+              onChange={(e) => setResetPassword(e.target.value)}
+              placeholder="Enter admin password"
+              className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-rose-500"
+              required
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-xs text-foreground-muted cursor-pointer">
+            <input
+              type="checkbox"
+              checked={resetReseed}
+              onChange={(e) => setResetReseed(e.target.checked)}
+              className="rounded border-border text-rose-600 focus:ring-rose-500"
+            />
+            Re-seed demo sample patients after wiping
+          </label>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              disabled={resetting}
+              onClick={() => setResetModalOpen(false)}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold border border-border text-foreground-muted hover:text-foreground"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={resetting || resetPhrase.trim() !== 'DELETE ALL DATA' || !resetPassword}
+              className="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white disabled:opacity-50"
+            >
+              {resetting ? 'Wiping...' : 'Permanently Delete Everything'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       <ConfirmModal
         open={confirmRequest !== null}

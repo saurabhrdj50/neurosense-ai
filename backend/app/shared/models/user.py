@@ -21,6 +21,12 @@ class User(Base):
     updated_at = Column(String, nullable=True)
     last_login = Column(String, nullable=True)
     is_active = Column(Boolean, default=True, nullable=False)
+    email_verified = Column(Boolean, default=True, nullable=False)
+    verification_token = Column(String, nullable=True)
+    verification_token_expires = Column(String, nullable=True)
+    verification_otp_hash = Column(String, nullable=True)
+    verification_otp_expires = Column(String, nullable=True)
+    verification_otp_attempts = Column(Integer, default=0, nullable=False)
     failed_login_attempts = Column(Integer, default=0)
     locked_until = Column(String, nullable=True)
     reset_token = Column(String, nullable=True)
@@ -86,4 +92,5 @@ class User(Base):
             'updated_at': self.updated_at,
             'last_login': self.last_login,
             'is_active': self.is_active,
+            'email_verified': self.email_verified,
         }

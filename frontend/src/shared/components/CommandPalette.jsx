@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Search, BarChart3, Zap, Users, FileText, Clock, Shield,
-  ArrowRight, Star, Plus, CheckCircle, FileUp
+  ArrowRight, Star, Plus, CheckCircle, FileUp, KeyRound
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../providers/AuthProvider'
@@ -96,7 +96,11 @@ export default function CommandPalette({ isOpen, onClose }) {
     { id: 'analysis', label: 'New Assessment', category: 'Actions', icon: Zap, path: '/analysis' },
     { id: 'results', label: 'Diagnostic Reports', category: 'Navigation', icon: FileText, path: '/results' },
     { id: 'history', label: 'Patient Timeline', category: 'Navigation', icon: Clock, path: '/patients' },
-    ...(isAdmin ? [{ id: 'admin', label: 'System Admin Workstation', category: 'Admin', icon: Shield, path: '/admin/dashboard' }] : []),
+    ...(isAdmin ? [
+      { id: 'admin', label: 'System Admin Workstation', category: 'Admin', icon: Shield, path: '/admin/dashboard' },
+      { id: 'admin-panel', label: 'Admin Management', category: 'Admin', icon: Shield, path: '/admin/panel' },
+      { id: 'admin-env', label: 'Env & API Keys', category: 'Admin', icon: KeyRound, path: '/admin/env' },
+    ] : []),
     { id: 'new-patient', label: 'Register New Patient', category: 'Patient actions', icon: Plus, action: 'new-patient' },
     { id: 'high-risk', label: 'Show Priority Follow-Up Patients', category: 'Patient actions', icon: Users, action: 'high-risk' },
     { id: 'resume-analysis', label: 'Resume Analysis', category: 'Analysis actions', icon: FileUp, path: '/analysis' },

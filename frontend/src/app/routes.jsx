@@ -8,6 +8,7 @@ import ErrorBoundary from '../shared/components/common/ErrorBoundary'
 
 const LandingPage     = lazy(() => import('../features/landing/LandingPage'))
 const LoginPage       = lazy(() => import('../features/auth/LoginPage'))
+const VerifyEmailPage = lazy(() => import('../features/auth/VerifyEmailPage'))
 const DashboardPage   = lazy(() => import('../features/dashboard/DashboardPage'))
 const AnalysisPage    = lazy(() => import('../features/analysis/AnalysisPage'))
 const PatientsPage    = lazy(() => import('../features/patients/pages/PatientsPage'))
@@ -15,6 +16,7 @@ const HistoryPage     = lazy(() => import('../features/history/HistoryPage'))
 const ResultsPage     = lazy(() => import('../features/results/ResultsPage'))
 const AdminDashboard  = lazy(() => import('../features/admin/pages/AdminDashboard'))
 const AdminPanel      = lazy(() => import('../features/admin/pages/AdminPanel'))
+const AdminEnvPage    = lazy(() => import('../features/admin/pages/AdminEnvPage'))
 
 function PageTransition({ children }) {
   const location = useLocation()
@@ -86,6 +88,7 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/" element={<PageTransition><LandingPage /></PageTransition>} />
         <Route path="/login" element={<PageTransition><LoginPage /></PageTransition>} />
+        <Route path="/verify-email" element={<PageTransition><VerifyEmailPage /></PageTransition>} />
         <Route
           path="/admin"
           element={
@@ -99,6 +102,7 @@ export default function AppRoutes() {
           <Route index element={<Navigate to="/admin/dashboard" replace />} />
           <Route path="dashboard" element={<PageTransition><AdminDashboard /></PageTransition>} />
           <Route path="panel" element={<PageTransition><AdminPanel /></PageTransition>} />
+          <Route path="env" element={<PageTransition><AdminEnvPage /></PageTransition>} />
         </Route>
         <Route
           element={

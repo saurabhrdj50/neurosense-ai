@@ -11,6 +11,7 @@ import { useTheme } from '../../providers/ThemeProvider';
 import BrainCanvas from './components/BrainCanvas';
 import Button from '../../shared/components/ui/Button';
 import API_URL from '../../config/api';
+import { authApi } from './api/authApi';
 
 /** Floating-label style tokenized input with icon, error state, and password reveal. */
 function AuthInput({ label, id, icon: Icon, type = 'text', value, onChange, placeholder, error, required, ...props }) {
@@ -108,6 +109,9 @@ export default function LoginPage() {
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [forgotMode, setForgotMode] = useState(false);
   const [forgotStep, setForgotStep] = useState(1);
+  const [pendingVerifyEmail, setPendingVerifyEmail] = useState('');
+  const [resendingVerify, setResendingVerify] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [serverStatus, setServerStatus] = useState('checking'); // 'checking' | 'online' | 'offline'
@@ -254,6 +258,10 @@ export default function LoginPage() {
         const res = await register(payload);
         const isSuccess = typeof res === 'boolean' ? res : res?.success;
         if (isSuccess) {
+          if (res?.requires_verification) {
+            navigate(`/verify-email?email=${encodeURIComponent(form.email.trim())}`);
+            return;
+          }
           setMode('login');
           setForm(f => ({ ...f, username: form.username.trim() }));
           setErrors({});
@@ -263,9 +271,28 @@ export default function LoginPage() {
         }
       }
     } catch (err) {
+      if (err?.data?.code === 'EMAIL_NOT_VERIFIED' || /verify your email/i.test(err?.message || '')) {
+        setPendingVerifyEmail(err?.data?.email || (form.username.includes('@') ? form.username.trim() : ''));
+        setResendMessage('');
+      }
       setErrors({ general: err.message || 'An error occurred during sign in.' });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const targetEmail = pendingVerifyEmail || (form.username.includes('@') ? form.username.trim() : '');
+    if (!targetEmail) return;
+    setResendingVerify(true);
+    setResendMessage('');
+    try {
+      const res = await authApi.resendVerification(targetEmail);
+      setResendMessage(res?.message || 'Verification email sent. Please check your inbox.');
+    } catch (err) {
+      setResendMessage(err?.message || 'Could not resend verification email.');
+    } finally {
+      setResendingVerify(false);
     }
   };
 
@@ -485,6 +512,35 @@ export default function LoginPage() {
                   </div>
                 )}
               </div>
+
+              {/* Email Verification Notice (clean handoff to /verify-email) */}
+              {pendingVerifyEmail && (
+                <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/25 text-xs space-y-2">
+                  <p className="font-semibold text-foreground leading-relaxed">
+                    Account <span className="font-mono text-primary">{pendingVerifyEmail}</span> is awaiting email verification.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/verify-email?email=${encodeURIComponent(pendingVerifyEmail)}`)}
+                      className="px-3 py-1.5 rounded-lg bg-primary text-white font-bold hover:opacity-90"
+                    >
+                      Enter 6-Digit Code
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResendVerification}
+                      disabled={resendingVerify}
+                      className="font-bold text-primary hover:underline disabled:opacity-50"
+                    >
+                      {resendingVerify ? 'Sending...' : 'Resend email'}
+                    </button>
+                  </div>
+                  {resendMessage && (
+                    <p className="text-[11px] text-emerald-500 font-medium">{resendMessage}</p>
+                  )}
+                </div>
+              )}
 
               {/* Error Banner */}
               <AnimatePresence>

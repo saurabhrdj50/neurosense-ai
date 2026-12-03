@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CheckCircle2,
   Edit3,
@@ -6,8 +6,11 @@ import {
   EyeOff,
   KeyRound,
   Lock,
+  Mail,
+  Mic,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
   Trash2,
   Zap,
@@ -20,15 +23,20 @@ import ConfirmModal from '../../../shared/components/ui/ConfirmModal'
 import { adminApi } from '../api/adminApi'
 
 const KEY_REGEX = /^[A-Z][A-Z0-9_]{1,63}$/
+const CATEGORIES = ['All', 'AI & Speech', 'Email & Verification', 'Runtime', 'Custom', 'Protected']
 
-export default function EnvManagerTab() {
+export default function AdminEnvPage() {
   const [loading, setLoading] = useState(true)
   const [envFile, setEnvFile] = useState('.env')
   const [variables, setVariables] = useState([])
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('All')
+
   const [editingItem, setEditingItem] = useState(null) // { key, value, isNew, isSecret }
   const [showDraftValue, setShowDraftValue] = useState(false)
   const [saving, setSaving] = useState(false)
   const [testingGroq, setTestingGroq] = useState(false)
+  const [testingSmtp, setTestingSmtp] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
@@ -48,6 +56,27 @@ export default function EnvManagerTab() {
   useEffect(() => {
     loadEnv()
   }, [loadEnv])
+
+  const stats = useMemo(() => {
+    const total = variables.length
+    const configured = variables.filter((v) => v.is_set).length
+    const live = variables.filter((v) => v.hot_reload).length
+    const locked = variables.filter((v) => v.is_protected).length
+    return { total, configured, live, locked }
+  }, [variables])
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return variables.filter((item) => {
+      if (category !== 'All' && item.category !== category) return false
+      if (!q) return true
+      return (
+        item.key.toLowerCase().includes(q) ||
+        (item.description || '').toLowerCase().includes(q) ||
+        (item.category || '').toLowerCase().includes(q)
+      )
+    })
+  }, [variables, category, search])
 
   const openAddModal = () => {
     setShowDraftValue(false)
@@ -113,11 +142,8 @@ export default function EnvManagerTab() {
     setTestingGroq(true)
     try {
       const res = await adminApi.testGroqKey()
-      if (res.valid) {
-        toast.success(res.message || 'Groq API key is valid')
-      } else {
-        toast.error(res.message || 'Groq API key check failed')
-      }
+      if (res.valid) toast.success(res.message || 'Groq API key is valid')
+      else toast.error(res.message || 'Groq API key check failed')
     } catch (err) {
       toast.error(err?.message || 'Failed to test Groq API key')
     } finally {
@@ -125,9 +151,22 @@ export default function EnvManagerTab() {
     }
   }
 
+  const handleTestSmtp = async () => {
+    setTestingSmtp(true)
+    try {
+      const res = await adminApi.testSmtp()
+      if (res.valid) toast.success(res.message || 'SMTP connection successful')
+      else toast.error(res.message || 'SMTP connection failed')
+    } catch (err) {
+      toast.error(err?.message || 'Failed to test SMTP connection')
+    } finally {
+      setTestingSmtp(false)
+    }
+  }
+
   return (
-    <div className="space-y-5">
-      {/* Security & Header Card */}
+    <div className="w-full space-y-5 font-sans">
+      {/* Page Header */}
       <Card className="p-5 rounded-2xl">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-start gap-3">
@@ -135,11 +174,11 @@ export default function EnvManagerTab() {
               <KeyRound size={20} aria-hidden="true" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-foreground font-heading">
+              <h1 className="text-lg font-extrabold text-foreground font-heading">
                 Environment &amp; API Keys ({envFile})
-              </h2>
+              </h1>
               <p className="text-xs text-foreground-muted mt-0.5">
-                Write-only secret storage: API keys are masked in responses, protected system keys are locked, and all changes are audit-logged.
+                Manage API keys, Gmail SMTP verification, and runtime settings. Secrets are write-only and never sent back to the browser.
               </p>
             </div>
           </div>
@@ -160,16 +199,111 @@ export default function EnvManagerTab() {
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:opacity-90 transition-opacity"
             >
               <Plus size={14} />
-              Add Key
+              Add Variable
             </button>
           </div>
         </div>
 
-        <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2.5 text-xs text-foreground-muted">
+        {/* Summary KPI Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-border">
+          <div className="rounded-xl bg-surface-secondary/50 border border-border p-3">
+            <span className="text-[11px] font-bold text-foreground-muted uppercase">Total Keys</span>
+            <p className="text-xl font-extrabold font-mono text-foreground mt-0.5">{stats.total}</p>
+          </div>
+          <div className="rounded-xl bg-surface-secondary/50 border border-border p-3">
+            <span className="text-[11px] font-bold text-foreground-muted uppercase">Configured</span>
+            <p className="text-xl font-extrabold font-mono text-emerald-500 mt-0.5">{stats.configured}</p>
+          </div>
+          <div className="rounded-xl bg-surface-secondary/50 border border-border p-3">
+            <span className="text-[11px] font-bold text-foreground-muted uppercase">Live Hot-Reload</span>
+            <p className="text-xl font-extrabold font-mono text-primary mt-0.5">{stats.live}</p>
+          </div>
+          <div className="rounded-xl bg-surface-secondary/50 border border-border p-3">
+            <span className="text-[11px] font-bold text-foreground-muted uppercase">Protected</span>
+            <p className="text-xl font-extrabold font-mono text-amber-500 mt-0.5">{stats.locked}</p>
+          </div>
+        </div>
+      </Card>
+
+      {/* Quick Integration & Setup Guides */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="p-4 rounded-2xl space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-foreground">
+              <Mic size={14} className="text-primary" /> Groq Whisper Multi-Key Failover
+            </span>
+            <button
+              type="button"
+              onClick={handleTestGroq}
+              disabled={testingGroq}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 hover:bg-indigo-500/20"
+            >
+              <Zap size={11} />
+              {testingGroq ? 'Testing...' : 'Test All Groq Keys'}
+            </button>
+          </div>
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            Set <span className="font-mono text-foreground">GROQ_API_KEY</span>, <span className="font-mono text-foreground">GROQ_API_KEY_2</span>, or <span className="font-mono text-foreground">GROQ_API_KEY_3</span> (keys from <span className="font-mono">console.groq.com/keys</span>). Requests rotate round-robin and auto-failover with smart cooldowns.
+          </p>
+        </Card>
+
+        <Card className="p-4 rounded-2xl space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-foreground">
+              <Mail size={14} className="text-primary" /> Gmail SMTP Email Verification
+            </span>
+            <button
+              type="button"
+              onClick={handleTestSmtp}
+              disabled={testingSmtp}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 hover:bg-indigo-500/20"
+            >
+              <Zap size={11} />
+              {testingSmtp ? 'Testing...' : 'Test SMTP'}
+            </button>
+          </div>
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            Set <span className="font-mono text-foreground">SMTP_USER</span> to your plain Gmail address, <span className="font-mono text-foreground">SMTP_PASSWORD</span> to your 16-char Google App Password (<span className="font-mono">myaccount.google.com/apppasswords</span>), and <span className="font-mono text-foreground">MAIL_FROM</span> to <span className="font-mono">NeuroSense AI &lt;you@gmail.com&gt;</span>.
+          </p>
+        </Card>
+      </div>
+
+      {/* Security Notice + Search & Category Filter */}
+      <Card className="p-4 rounded-2xl space-y-3">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${
+                  category === cat
+                    ? 'bg-primary text-white border-primary'
+                    : 'bg-surface-secondary/50 border-border text-foreground-muted hover:text-foreground'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full md:w-64">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-foreground-muted" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search key or description..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-border bg-surface text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+            />
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2 text-xs text-foreground-muted">
           <ShieldCheck size={15} className="text-emerald-500 shrink-0" />
           <span>
-            Critical keys (<span className="font-mono text-foreground">SECRET_KEY</span>,{' '}
-            <span className="font-mono text-foreground">DATABASE_URL</span>) are locked against web edits. Secret values are never sent back to the browser.
+            Critical infrastructure keys (<span className="font-mono text-foreground">SECRET_KEY</span>, <span className="font-mono text-foreground">DATABASE_URL</span>, <span className="font-mono text-foreground">ADMIN_PASSWORD</span>) are locked against web edits. All edits are audit-logged without recording secret values.
           </span>
         </div>
       </Card>
@@ -188,14 +322,14 @@ export default function EnvManagerTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {variables.map((item) => (
+              {filtered.map((item) => (
                 <tr key={item.key} className="hover:bg-surface-hover/50 transition-colors">
                   <td className="py-3.5 px-4 align-top">
                     <div className="flex items-center gap-1.5 font-mono font-bold text-foreground">
                       {item.is_protected && <Lock size={12} className="text-amber-500 shrink-0" />}
                       {item.key}
                     </div>
-                    <p className="text-[11px] text-foreground-muted mt-0.5 max-w-sm">
+                    <p className="text-[11px] text-foreground-muted mt-0.5 max-w-md">
                       {item.description}
                     </p>
                   </td>
@@ -227,10 +361,20 @@ export default function EnvManagerTab() {
                           onClick={handleTestGroq}
                           disabled={testingGroq}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 hover:bg-indigo-500/20"
-                          title="Verify all configured Groq failover keys server-side"
                         >
                           <Zap size={11} />
-                          {testingGroq ? 'Testing...' : 'Test All'}
+                          {testingGroq ? 'Testing...' : 'Test'}
+                        </button>
+                      )}
+                      {item.key === 'SMTP_PASSWORD' && item.is_set && (
+                        <button
+                          type="button"
+                          onClick={handleTestSmtp}
+                          disabled={testingSmtp}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 hover:bg-indigo-500/20"
+                        >
+                          <Zap size={11} />
+                          {testingSmtp ? 'Testing...' : 'Test'}
                         </button>
                       )}
                       {!item.is_protected && (
@@ -259,10 +403,10 @@ export default function EnvManagerTab() {
                   </td>
                 </tr>
               ))}
-              {!loading && variables.length === 0 && (
+              {!loading && filtered.length === 0 && (
                 <tr>
                   <td colSpan={5} className="py-8 text-center text-foreground-muted">
-                    No environment variables found.
+                    No matching environment variables found.
                   </td>
                 </tr>
               )}

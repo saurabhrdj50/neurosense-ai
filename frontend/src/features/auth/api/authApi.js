@@ -17,6 +17,18 @@ export const authApi = {
     return apiClient.post('/api/auth/reset-password', { token, new_password })
   },
 
+  verifyEmail: async (token) => {
+    return apiClient.post('/api/auth/verify-email', { token })
+  },
+
+  verifyOtp: async (email, otp) => {
+    return apiClient.post('/api/auth/verify-otp', { email, otp })
+  },
+
+  resendVerification: async (email) => {
+    return apiClient.post('/api/auth/resend-verification', { email })
+  },
+
   logout: async () => {
     return apiClient.post('/api/auth/logout', {})
   },

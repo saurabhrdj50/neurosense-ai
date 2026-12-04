@@ -31,6 +31,9 @@ class User(Base):
     locked_until = Column(String, nullable=True)
     reset_token = Column(String, nullable=True)
     reset_token_expires = Column(String, nullable=True)
+    reset_otp_hash = Column(String, nullable=True)
+    reset_otp_expires = Column(String, nullable=True)
+    reset_otp_attempts = Column(Integer, default=0, nullable=False)
 
     __table_args__ = (
         Index('idx_users_reset_token', 'reset_token'),

@@ -6,6 +6,7 @@ import {
   AlertCircle, LockKeyhole, Eye, EyeOff, CalendarDays, CheckCircle2,
   AtSign, Hospital, KeyRound, Terminal, ShieldCheck
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../providers/AuthProvider';
 import { useTheme } from '../../providers/ThemeProvider';
 import BrainCanvas from './components/BrainCanvas';
@@ -43,7 +44,7 @@ function AuthInput({ label, id, icon: Icon, type = 'text', value, onChange, plac
           onChange={onChange}
           placeholder={placeholder}
           required={required}
-          className="w-full h-full bg-transparent px-2.5 text-sm font-medium text-foreground placeholder:text-subtle placeholder:opacity-70 focus:outline-none"
+          className="w-full h-full bg-transparent border-0 rounded-none shadow-none px-2.5 text-sm font-medium text-foreground placeholder:text-subtle placeholder:opacity-70 focus:outline-none focus:ring-0"
           {...props}
         />
         {isPassword && (
@@ -58,6 +59,32 @@ function AuthInput({ label, id, icon: Icon, type = 'text', value, onChange, plac
         )}
       </div>
       {error && <p className="text-[11px] font-medium text-danger mt-1">{error}</p>}
+    </div>
+  );
+}
+
+function PasswordStrengthChips({ password = '' }) {
+  const rules = [
+    { label: '8+ chars', ok: password.length >= 8 },
+    { label: 'Uppercase', ok: /[A-Z]/.test(password) },
+    { label: 'Number', ok: /[0-9]/.test(password) },
+    { label: 'Symbol', ok: /[^a-zA-Z0-9]/.test(password) },
+  ];
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-0.5" aria-label="Password requirements">
+      {rules.map((r) => (
+        <span
+          key={r.label}
+          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold border transition-colors ${
+            r.ok
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
+              : 'bg-surface-secondary/60 text-muted border-border'
+          }`}
+        >
+          <CheckCircle2 size={10} className={r.ok ? 'opacity-100' : 'opacity-35'} />
+          {r.label}
+        </span>
+      ))}
     </div>
   );
 }
@@ -152,11 +179,13 @@ export default function LoginPage() {
     username: '',
     email: '',
     password: '',
+    confirmPassword: '',
     full_name: '',
     date_of_birth: '',
     hospital: '',
     acceptTerms: false
   });
+  const todayIso = new Date().toISOString().split('T')[0];
 
   // Forgot password form states
   const [forgotEmail, setForgotEmail] = useState('');
@@ -213,6 +242,12 @@ export default function LoginPage() {
         newErrors.password = 'Password needs 8+ characters with an uppercase letter, a number, and a symbol';
       }
 
+      if (!form.confirmPassword) {
+        newErrors.confirmPassword = 'Please confirm your password';
+      } else if (form.confirmPassword !== form.password) {
+        newErrors.confirmPassword = 'Passwords do not match';
+      }
+
       if (!form.acceptTerms) newErrors.acceptTerms = 'You must agree to the terms';
     }
 
@@ -240,7 +275,7 @@ export default function LoginPage() {
             navigate('/dashboard', { replace: true });
           }
         } else {
-          setErrors({ general: 'Incorrect username or password. Please try again.' });
+          setErrors({ general: 'Incorrect email/username or password. Please try again.' });
         }
       } else {
         // The backend username rules forbid '@' and enforce 3–30 chars — the
@@ -302,8 +337,16 @@ export default function LoginPage() {
     try {
       if (forgotStep === 1) {
         const res = await verifyIdentity(forgotEmail, forgotDob);
-        if (res.success) setForgotStep(2);
-        else setErrors({ forgot: res.message || 'Could not verify identity' });
+        if (res.success) {
+          if (res.reset_token) {
+            setForgotStep(2);
+          } else {
+            toast.success('Reset link & 6-digit code sent if your account matches.');
+            navigate(`/reset-password?email=${encodeURIComponent(forgotEmail.trim())}`);
+          }
+        } else {
+          setErrors({ forgot: res.message || 'Could not verify identity' });
+        }
       } else {
         if (forgotNewPw !== forgotConfirmPw) {
           setErrors({ forgot: 'Passwords do not match' });
@@ -649,80 +692,111 @@ export default function LoginPage() {
                       date of birth. */}
                   {mode === 'register' && selectedRole === 'doctor' && (
                     <>
-                      <AuthInput
-                        label="Full Name"
-                        icon={User}
-                        placeholder="Dr. Sarah Jenkins"
-                        value={form.full_name}
-                        onChange={setField('full_name')}
-                        error={errors.full_name}
-                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <AuthInput
+                          label="Full Name"
+                          icon={User}
+                          placeholder="e.g. Dr. Sarah Jenkins"
+                          value={form.full_name}
+                          onChange={setField('full_name')}
+                          error={errors.full_name}
+                        />
 
-                      <AuthInput
-                        label="Username"
-                        icon={AtSign}
-                        placeholder="dr_sarah"
-                        value={form.username}
-                        onChange={setField('username')}
-                        error={errors.username}
-                      />
+                        <AuthInput
+                          label="Username"
+                          icon={AtSign}
+                          placeholder="3–30 chars (letters, numbers, _ . -)"
+                          value={form.username}
+                          onChange={setField('username')}
+                          error={errors.username}
+                        />
+                      </div>
 
                       <AuthInput
                         label="Clinical Email"
                         icon={Mail}
                         type="email"
-                        placeholder="sarah@hospital.org"
+                        placeholder="name@hospital.org"
                         value={form.email}
                         onChange={setField('email')}
                         error={errors.email}
                       />
 
-                      <AuthInput
-                        label="Hospital / Institution"
-                        icon={Hospital}
-                        placeholder="City General Hospital"
-                        value={form.hospital}
-                        onChange={setField('hospital')}
-                        error={errors.hospital}
-                      />
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <AuthInput
+                          label="Hospital / Institution"
+                          icon={Hospital}
+                          placeholder="e.g. City General Hospital"
+                          value={form.hospital}
+                          onChange={setField('hospital')}
+                          error={errors.hospital}
+                        />
 
-                      <AuthInput
-                        label="Date of Birth"
-                        icon={CalendarDays}
-                        type="date"
-                        placeholder="YYYY-MM-DD"
-                        value={form.date_of_birth}
-                        onChange={setField('date_of_birth')}
-                        error={errors.date_of_birth}
-                      />
+                        <AuthInput
+                          label="Date of Birth"
+                          icon={CalendarDays}
+                          type="date"
+                          max={todayIso}
+                          placeholder="YYYY-MM-DD"
+                          value={form.date_of_birth}
+                          onChange={setField('date_of_birth')}
+                          error={errors.date_of_birth}
+                        />
+                      </div>
                       <p className="text-[11px] text-muted font-medium -mt-2">
-                        Only used to verify your identity if you forget your password.
+                        Date of birth is only used to verify your identity if you forget your password.
                       </p>
                     </>
                   )}
 
-                  {/* USERNAME FIELD (LOGIN MODE) */}
+                  {/* USERNAME / EMAIL FIELD (LOGIN MODE) */}
                   {mode === 'login' && (
                     <AuthInput
-                      label={selectedRole === 'admin' ? 'Admin Username' : 'Email or Username'}
+                      label={selectedRole === 'admin' ? 'Admin Email or Username' : 'Email or Username'}
                       icon={User}
-                      placeholder={selectedRole === 'admin' ? 'admin' : 'dr_sarah'}
+                      placeholder={selectedRole === 'admin' ? 'Enter admin username or email' : 'Enter your email or username'}
                       value={form.username}
                       onChange={setField('username')}
                       error={errors.username}
                     />
                   )}
 
-                  {/* PASSWORD FIELD */}
-                  <AuthInput
-                    label="Password"
-                    icon={Lock}
-                    type="password"
-                    placeholder="••••••••"
-                    value={form.password}
-                    onChange={setField('password')}
-                    error={errors.password}
-                  />
+                  {/* PASSWORD FIELD(S) */}
+                  {mode === 'register' && selectedRole === 'doctor' ? (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <AuthInput
+                          label="Password"
+                          icon={Lock}
+                          type="password"
+                          placeholder="Create password"
+                          value={form.password}
+                          onChange={setField('password')}
+                          error={errors.password}
+                        />
+                        <AuthInput
+                          label="Confirm Password"
+                          icon={LockKeyhole}
+                          type="password"
+                          placeholder="Re-enter password"
+                          value={form.confirmPassword}
+                          onChange={setField('confirmPassword')}
+                          error={errors.confirmPassword}
+                        />
+                      </div>
+                      <PasswordStrengthChips password={form.password} />
+                    </div>
+                  ) : (
+                    <AuthInput
+                      label="Password"
+                      icon={Lock}
+                      type="password"
+                      placeholder="Enter your password"
+                      value={form.password}
+                      onChange={setField('password')}
+                      error={errors.password}
+                    />
+                  )}
 
                   {/* FORGOT PASSWORD — doctor accounts only. The fixed admin
                       credential (admin/admin) is a deployment constant with

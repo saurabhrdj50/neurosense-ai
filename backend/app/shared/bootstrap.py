@@ -36,21 +36,8 @@ from app.shared.models.app_meta import AppMeta  # noqa: E402,F401
 
 # Fixed system-admin credential (edit in code only — never overridden by .env).
 FIXED_ADMIN_USERNAME = 'admin'
-FIXED_ADMIN_PASSWORD = 'admin'
-FIXED_ADMIN_EMAIL = 'admin@neurosense.ai'
-
-SAMPLE_PATIENTS = [
-    {'name': 'Ramesh Kumar', 'age': 68, 'sex': 'male', 'education_years': 16, 'stage': 'Cognitively Normal (CN)', 'notes': 'Regular check-up'},
-    {'name': 'Sunita Sharma', 'age': 72, 'sex': 'female', 'education_years': 12, 'stage': 'Cognitively Normal (CN)', 'notes': 'Family history of AD'},
-    {'name': 'Mohan Patel', 'age': 75, 'sex': 'male', 'education_years': 10, 'stage': 'Mild Cognitive Impairment (MCI)', 'notes': 'Occasional word-finding difficulty'},
-    {'name': 'Lakshmi Iyer', 'age': 70, 'sex': 'female', 'education_years': 14, 'stage': 'Mild Cognitive Impairment (MCI)', 'notes': 'Mild forgetfulness'},
-    {'name': 'Anand Deshmukh', 'age': 78, 'sex': 'male', 'education_years': 8, 'stage': 'Mild Cognitive Impairment (MCI)', 'notes': 'Repeats questions'},
-    {'name': 'Kamla Devi', 'age': 80, 'sex': 'female', 'education_years': 5, 'stage': 'Mild Cognitive Impairment (MCI)', 'notes': 'Difficulty managing finances'},
-    {'name': 'Rajendra Singh', 'age': 76, 'sex': 'male', 'education_years': 12, 'stage': 'Mild Cognitive Impairment (MCI)', 'notes': 'Needs help with daily tasks'},
-    {'name': 'Savita Joshi', 'age': 82, 'sex': 'female', 'education_years': 10, 'stage': 'Mild Cognitive Impairment (MCI)', 'notes': 'Gets lost in familiar places'},
-    {'name': 'Gopal Verma', 'age': 85, 'sex': 'male', 'education_years': 6, 'stage': "Alzheimer's Disease (AD)", 'notes': 'Significant memory loss'},
-    {'name': 'Pushpa Agarwal', 'age': 79, 'sex': 'female', 'education_years': 8, 'stage': "Alzheimer's Disease (AD)", 'notes': 'Cannot recognise family'},
-]
+FIXED_ADMIN_PASSWORD = 'admin@123'
+FIXED_ADMIN_EMAIL = 'saurabh4k62@gmail.com'
 
 
 def get_meta(key: str) -> Optional[str]:
@@ -172,6 +159,9 @@ def _ensure_new_columns() -> None:
             'verification_otp_hash': ('VARCHAR', 'NULL'),
             'verification_otp_expires': ('VARCHAR', 'NULL'),
             'verification_otp_attempts': ('INTEGER', '0'),
+            'reset_otp_hash': ('VARCHAR', 'NULL'),
+            'reset_otp_expires': ('VARCHAR', 'NULL'),
+            'reset_otp_attempts': ('INTEGER', '0'),
         },
     }
     try:
@@ -244,75 +234,6 @@ def _ensure_fixed_admin(db) -> None:
     db.commit()
 
 
-def _ensure_demo_doctor(db) -> None:
-    """Ensure a demo doctor account exists when demo data is requested."""
-    if not (_should_seed_demo_patients() or os.getenv('SEED_DEMO_DOCTOR', '').lower() in ('1', 'true', 'yes')):
-        return
-
-    from app.shared.security import hash_password
-    doctor = db.query(User).filter(User.username == 'doctor').first()
-    if doctor is None:
-        doctor = User(
-            username='doctor',
-            email='doctor@neurosense.ai',
-            password_hash=hash_password('Doctor@123'),
-            role='doctor',
-            full_name='Dr. Sarah Demo',
-            date_of_birth='1980-01-01',
-            hospital='Demo General Hospital',
-        )
-        db.add(doctor)
-        try:
-            db.flush()
-            doctor.storage_key = f"{doctor.id}_doctor"
-            db.commit()
-            logger.info("Provisioned demo doctor account 'doctor'")
-        except IntegrityError:
-            db.rollback()
-
-
-def _seed_demo_patients(db) -> None:
-    if get_meta('patients_seeded') == '1':
-        return
-
-    count = db.query(Patient).count()
-    if count > 0:
-        set_meta('patients_seeded', '1')
-        return
-
-    if not _should_seed_demo_patients():
-        return
-
-    doctor = db.query(User).filter(User.username == 'doctor').first()
-    doctor_id = doctor.id if doctor else None
-
-    now = utc_now_iso()
-    for i, p in enumerate(SAMPLE_PATIENTS):
-        db.add(Patient(
-            patient_id=f"PAT-{1001 + i}",
-            name=p['name'],
-            age=p['age'],
-            sex=p['sex'],
-            education_years=p['education_years'],
-            stage=p['stage'],
-            notes=p['notes'],
-            created_by=doctor_id,
-            created_at=now,
-        ))
-    try:
-        db.commit()
-        set_meta('patients_seeded', '1')
-        logger.info("Seeded %d demo patients", len(SAMPLE_PATIENTS))
-    except IntegrityError:
-        db.rollback()
-
-
-def _should_seed_demo_patients() -> bool:
-    import os
-    explicit = os.environ.get('SEED_DEMO_DATA')
-    return explicit is not None and explicit.lower() in ('1', 'true', 'yes')
-
-
 def _sanitize(username: str) -> str:
     return "".join(
         c if c.isalnum() or c in ('-', '_') else '_'
@@ -341,9 +262,7 @@ def bootstrap_database() -> None:
     db = get_sessionmaker()()
     try:
         _ensure_fixed_admin(db)
-        _ensure_demo_doctor(db)
         _backfill_storage_keys(db)
-        _seed_demo_patients(db)
     finally:
         db.close()
     _BOOTSTRAPPED = True

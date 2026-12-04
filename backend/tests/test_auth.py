@@ -35,6 +35,41 @@ class TestLogin:
         })
         assert resp.status_code == 400
 
+    def test_login_with_email_in_username_field(self, client):
+        """POST /login accepts an email address in the username field (case-insensitive)."""
+        resp = client.post('/api/auth/login', json={
+            'username': 'ADMIN@NEUROSENSE.AI',
+            'password': 'admin',
+        })
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data['success'] is True
+        assert data['user']['username'] == 'admin'
+        assert data['user']['role'] == 'admin'
+
+    def test_login_with_email_field(self, client):
+        """POST /login accepts an explicit email field for registered doctors."""
+        reg = client.post('/api/auth/register', json={
+            'username': 'emaillogindoc',
+            'email': 'emaillogindoc@hospital.com',
+            'password': 'SecurePass123!',
+            'full_name': 'Dr. Email Login',
+            'date_of_birth': '1985-04-12',
+            'hospital': 'General Hospital',
+        })
+        assert reg.status_code == 201
+
+        resp = client.post('/api/auth/login', json={
+            'email': 'emaillogindoc@hospital.com',
+            'password': 'SecurePass123!',
+        })
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data['success'] is True
+        assert data['user']['username'] == 'emaillogindoc'
+        assert data['user']['email'] == 'emaillogindoc@hospital.com'
+        assert data['user']['role'] == 'doctor'
+
 
 class TestRegister:
     def test_register_success(self, client):
@@ -249,7 +284,7 @@ class TestForgotPassword:
 
     def test_fresh_bootstrap_has_only_fixed_admin(self, tmp_path, monkeypatch):
         """A brand-new database ships with exactly one account: the fixed
-        admin (admin/admin). No default doctor — doctors self-register."""
+        admin. No default doctor — doctors self-register."""
         from app.config.settings import Config
         from app.shared import bootstrap, db_orm
 
@@ -263,6 +298,6 @@ class TestForgotPassword:
             assert repo.get_by_username('doctor') is None
             admin = repo.get_by_username('admin')
             assert admin is not None and admin.role == 'admin'
-            assert admin.check_password('admin')
+            assert admin.check_password(bootstrap.FIXED_ADMIN_PASSWORD)
         finally:
             db_orm.reset_engine()

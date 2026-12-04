@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CheckCircle2,
   Edit3,
@@ -10,6 +10,7 @@ import {
   Mic,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Trash2,
@@ -39,6 +40,16 @@ export default function AdminEnvPage() {
   const [testingSmtp, setTestingSmtp] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [pendingRestart, setPendingRestart] = useState(false)
+  const [confirmRestartOpen, setConfirmRestartOpen] = useState(false)
+  const [restarting, setRestarting] = useState(false)
+  const pollTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (pollTimerRef.current) clearTimeout(pollTimerRef.current)
+    }
+  }, [])
 
   const loadEnv = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true)
@@ -112,8 +123,9 @@ export default function AdminEnvPage() {
       toast.success(
         res.hot_reload
           ? `${cleanKey} saved and applied live.`
-          : `${cleanKey} saved to ${envFile}. Restart backend to apply.`
+          : `${cleanKey} saved to ${envFile}. Restart server to apply.`
       )
+      if (!res.hot_reload) setPendingRestart(true)
       setEditingItem(null)
       await loadEnv({ silent: true })
     } catch (err) {
@@ -129,6 +141,7 @@ export default function AdminEnvPage() {
     try {
       await adminApi.deleteEnvVar(deleteTarget.key)
       toast.success(`Removed ${deleteTarget.key} from ${envFile}`)
+      if (!deleteTarget.hot_reload) setPendingRestart(true)
       setDeleteTarget(null)
       await loadEnv({ silent: true })
     } catch (err) {
@@ -164,6 +177,39 @@ export default function AdminEnvPage() {
     }
   }
 
+  const pollUntilHealthy = useCallback((attempt = 0) => {
+    const MAX_ATTEMPTS = 40
+    pollTimerRef.current = setTimeout(async () => {
+      try {
+        await adminApi.getHealth()
+        setRestarting(false)
+        setPendingRestart(false)
+        toast.success('API server is back online!')
+        loadEnv({ silent: true })
+      } catch {
+        if (attempt + 1 < MAX_ATTEMPTS) {
+          pollUntilHealthy(attempt + 1)
+        } else {
+          setRestarting(false)
+          toast.error('Server is taking longer than expected to restart. Please refresh or check container logs.')
+        }
+      }
+    }, attempt === 0 ? 2000 : 1500)
+  }, [loadEnv])
+
+  const handleRestartServer = async () => {
+    setConfirmRestartOpen(false)
+    setRestarting(true)
+    try {
+      await adminApi.restartServer()
+      toast.loading('Restarting API server...', { id: 'server-restart', duration: 2500 })
+      pollUntilHealthy(0)
+    } catch (err) {
+      setRestarting(false)
+      toast.error(err?.message || 'Failed to initiate server restart')
+    }
+  }
+
   return (
     <div className="w-full space-y-5 font-sans">
       {/* Page Header */}
@@ -183,11 +229,25 @@ export default function AdminEnvPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setConfirmRestartOpen(true)}
+              disabled={restarting}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-colors disabled:opacity-50 ${
+                pendingRestart
+                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-500 hover:bg-amber-500/25'
+                  : 'border-border bg-surface hover:bg-surface-hover text-foreground'
+              }`}
+              title="Gracefully restart the API container to apply non-hot-reload environment changes"
+            >
+              <RotateCcw size={13} className={restarting ? 'animate-spin' : ''} />
+              {restarting ? 'Restarting...' : pendingRestart ? 'Restart Required' : 'Restart Server'}
+            </button>
             <button
               type="button"
               onClick={loadEnv}
-              disabled={loading}
+              disabled={loading || restarting}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-border bg-surface hover:bg-surface-hover text-foreground transition-colors"
             >
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
@@ -196,7 +256,8 @@ export default function AdminEnvPage() {
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:opacity-90 transition-opacity"
+              disabled={restarting}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary text-white hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Plus size={14} />
               Add Variable
@@ -497,6 +558,17 @@ export default function AdminEnvPage() {
         confirmVariant="danger"
         onConfirm={handleDelete}
         onClose={() => setDeleteTarget(null)}
+      />
+
+      {/* Restart Server Confirmation */}
+      <ConfirmModal
+        open={confirmRestartOpen}
+        title="Restart API Server?"
+        message="This gracefully restarts the backend container so environment changes take effect. Active analyses will be interrupted; the dashboard will reconnect automatically within a few seconds."
+        confirmLabel={restarting ? 'Restarting...' : 'Restart Server'}
+        confirmVariant="danger"
+        onConfirm={handleRestartServer}
+        onClose={() => setConfirmRestartOpen(false)}
       />
     </div>
   )

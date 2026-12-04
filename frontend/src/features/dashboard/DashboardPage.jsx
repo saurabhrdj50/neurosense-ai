@@ -309,9 +309,6 @@ export default function DashboardPage() {
             <Button variant="primary" size="md" icon={Plus} onClick={() => navigate('/patients', { state: { openAddModal: true } })}>
               Register First Patient
             </Button>
-            <Button variant="secondary" size="md" icon={Sparkles} onClick={() => navigate('/analysis', { state: { loadSample: true } })}>
-              Load Sample Case
-            </Button>
             <Button variant="ghost" size="md" icon={ArrowRight} onClick={() => navigate('/analysis')}>
               Start an Assessment
             </Button>

@@ -3,6 +3,7 @@ import logging
 from datetime import timedelta
 from typing import Optional, List, Dict, Any
 
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from app.shared.repository import BaseRepository
 from app.shared.security import hash_password, verify_password
@@ -48,8 +49,11 @@ class UserRepository(BaseRepository):
             return db.query(User).filter(User.username == username).first()
 
     def get_by_email(self, email: str) -> Optional[User]:
+        normalized = (email or '').strip().lower()
+        if not normalized:
+            return None
         with SessionLocal() as db:
-            return db.query(User).filter(User.email == email).first()
+            return db.query(User).filter(func.lower(User.email) == normalized).first()
 
     def get_by_email_and_dob(self, email: str, date_of_birth: str) -> Optional[User]:
         with SessionLocal() as db:
@@ -63,15 +67,18 @@ class UserRepository(BaseRepository):
     # ---------------------------------------------------------------------- #
 
     def authenticate(self, username: str, password: str) -> Optional[User]:
-        logger.debug("Authenticating user: %s", username)
+        identifier = (username or '').strip()
+        logger.debug("Authenticating user: %s", identifier)
 
-        user = self.get_by_username(username)
+        user = self.get_by_username(identifier)
+        if user is None and '@' in identifier:
+            user = self.get_by_email(identifier)
 
         if user is None:
             # Burn the same KDF time as a real check so unknown usernames are
             # not distinguishable from wrong passwords by response timing.
             verify_password(password, _DUMMY_HASH)
-            logger.warning("Login failed: user '%s' not found", username)
+            logger.warning("Login failed: user '%s' not found", identifier)
             return None
 
         # Check account lock (locked_until is stored as aware-UTC ISO string)
@@ -81,23 +88,23 @@ class UserRepository(BaseRepository):
             if locked_until_dt and now < locked_until_dt:
                 remaining = locked_until_dt - now
                 mins = int(remaining.total_seconds() / 60) + 1
-                logger.warning("Account '%s' is locked until %s", username, user.locked_until)
+                logger.warning("Account '%s' is locked until %s", user.username, user.locked_until)
                 raise ValueError(
                     f"Account temporarily locked due to too many failed attempts. "
                     f"Try again in {mins} minute(s)."
                 )
             else:
                 self._reset_failed_attempts(user.id)
-                user = self.get_by_username(username)  # refresh
+                user = self.get_by_id(user.id)  # refresh
 
         if not user.check_password(password):
             self._increment_failed_attempts(user.id)
-            logger.warning("Login failed: invalid password for '%s'", username)
+            logger.warning("Login failed: invalid password for '%s'", user.username)
             return None
 
         self._on_login_success(user.id)
-        logger.info("Login successful for user '%s'", username)
-        return self.get_by_username(username)  # Refresh after updates block
+        logger.info("Login successful for user '%s'", user.username)
+        return self.get_by_id(user.id)  # Refresh after updates block
 
     def _increment_failed_attempts(self, user_id: int) -> None:
         # Increment atomically at the SQL level: a read-modify-write from a
@@ -177,7 +184,65 @@ class UserRepository(BaseRepository):
             if user:
                 user.reset_token = None
                 user.reset_token_expires = None
+                user.reset_otp_hash = None
+                user.reset_otp_expires = None
+                user.reset_otp_attempts = 0
                 db.commit()
+
+    def store_reset_otp(self, user_id: int, email: str, otp: str, expires_iso: str) -> None:
+        otp_hash = self._hash_verification_otp(email, otp)
+        with SessionLocal() as db:
+            user = db.query(User).filter(User.id == user_id).first()
+            if user:
+                user.reset_otp_hash = otp_hash
+                user.reset_otp_expires = expires_iso
+                user.reset_otp_attempts = 0
+                db.commit()
+
+    def verify_reset_otp(self, email: str, otp: str, max_attempts: int = 5) -> tuple:
+        """Verify 6-digit password-reset OTP. Returns (status, user_or_None)."""
+        clean_email = (email or '').strip()
+        clean_otp = (otp or '').strip()
+        if not clean_email or not clean_otp:
+            return 'invalid', None
+
+        now = utc_now()
+        user_id = None
+        with SessionLocal() as db:
+            user = db.query(User).filter(User.email == clean_email).first()
+            if not user or not user.reset_otp_hash:
+                return 'invalid', None
+
+            if user.reset_otp_expires:
+                exp = parse_timestamp(user.reset_otp_expires)
+                if exp and exp < now:
+                    user.reset_otp_hash = None
+                    user.reset_otp_expires = None
+                    user.reset_otp_attempts = 0
+                    db.commit()
+                    return 'expired', None
+
+            attempts = int(user.reset_otp_attempts or 0)
+            if attempts >= max_attempts:
+                user.reset_otp_hash = None
+                user.reset_otp_expires = None
+                db.commit()
+                return 'locked', None
+
+            expected_hash = self._hash_verification_otp(user.email, clean_otp)
+            if expected_hash != user.reset_otp_hash:
+                user.reset_otp_attempts = attempts + 1
+                if user.reset_otp_attempts >= max_attempts:
+                    user.reset_otp_hash = None
+                    user.reset_otp_expires = None
+                    db.commit()
+                    return 'locked', None
+                db.commit()
+                return 'invalid', None
+
+            user_id = user.id
+
+        return 'ok', self.get_by_id(user_id)
 
     # ---------------------------------------------------------------------- #
     # Email verification (SHA-256 token flow)                                  #

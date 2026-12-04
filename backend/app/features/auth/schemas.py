@@ -75,14 +75,15 @@ class LoginSchema:
     def validate(data: Dict[str, Any]) -> Dict[str, Any]:
         errors: Dict[str, str] = {}
 
+        # Accept `username` (which may be a username or email) or `email`.
         # `or ''` guards against JSON null / missing form fields — a bare
         # .get(..., '').strip() raises AttributeError on None.
-        username = (data.get('username') or '').strip()
+        username = (data.get('username') or data.get('email') or '').strip()
         # Do NOT strip the password — spaces are valid characters
         password = data.get('password') or ''
 
         if not username:
-            errors['username'] = 'Username is required'
+            errors['username'] = 'Email or username is required'
         if not password:
             errors['password'] = 'Password is required'
 
@@ -192,16 +193,20 @@ class ForgotPasswordSchema:
 
 
 class ResetPasswordSchema:
-    """Validates Step 2: token + new password."""
+    """Validates Step 2: (token OR email + 6-digit otp) + new password."""
     @staticmethod
     def validate(data: Dict[str, Any]) -> Dict[str, Any]:
         errors: Dict[str, str] = {}
 
         token = (data.get('token') or '').strip()
+        email = (data.get('email') or '').strip()
+        otp = (data.get('otp') or '').strip()
         new_password = data.get('new_password') or ''
 
-        if not token:
-            errors['token'] = 'Reset token is required'
+        if not token and not (email and otp):
+            errors['token'] = 'Reset token or email + 6-digit code is required'
+        elif not token and (not otp.isdigit() or len(otp) != 6):
+            errors['otp'] = 'Reset code must be 6 digits'
 
         if not new_password:
             errors['new_password'] = 'New password is required'
@@ -214,4 +219,4 @@ class ResetPasswordSchema:
         if errors:
             raise ValueError(errors)
 
-        return {'token': token, 'new_password': new_password}
+        return {'token': token, 'email': email, 'otp': otp, 'new_password': new_password}

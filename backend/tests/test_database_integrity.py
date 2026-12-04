@@ -14,7 +14,6 @@ def _fresh_engine():
 class TestDatabaseIntegrity:
     def test_patients_are_not_reseeded_after_manual_deletion(self, tmp_path, monkeypatch):
         monkeypatch.setenv('APP_ENV', 'development')
-        monkeypatch.setenv('SEED_DEMO_DATA', 'true')
 
         from app.config.settings import Config
         from app.main import create_app
@@ -22,25 +21,26 @@ class TestDatabaseIntegrity:
         monkeypatch.setattr(Config, 'DB_PATH', str(db_path))
         _fresh_engine()
 
-        # Initialize app so schema (including app_meta) is created
+        # Initialize app so schema is created (no demo patients seeded)
         create_app()
 
         seeded_repo = PatientRepository(str(db_path))
-        assert len(seeded_repo.get_all()) == 10
+        assert len(seeded_repo.get_all()) == 0
+        seeded_repo.create(patient_id='PAT-1001', name='Test Patient', age=65)
+        assert len(seeded_repo.get_all()) == 1
 
         with db_orm.get_engine().begin() as conn:
             conn.execute(text('DELETE FROM patients'))
 
         _fresh_engine()
 
-        repo_after_delete = PatientRepository(str(db_path))
+        PatientRepository(str(db_path))
         with db_orm.get_engine().begin() as conn:
             count = conn.execute(text('SELECT COUNT(*) FROM patients')).scalar()
             assert count == 0
 
     def test_patient_delete_cleans_related_sessions_in_same_database(self, tmp_path, monkeypatch):
         monkeypatch.setenv('APP_ENV', 'development')
-        monkeypatch.setenv('SEED_DEMO_DATA', 'true')
 
         from app.config.settings import Config
         from app.main import create_app
@@ -92,7 +92,6 @@ class TestDatabaseIntegrity:
 
     def test_foreign_key_delete_cascade_at_db_level(self, tmp_path, monkeypatch):
         monkeypatch.setenv('APP_ENV', 'development')
-        monkeypatch.setenv('SEED_DEMO_DATA', 'true')
 
         from app.config.settings import Config
         from app.main import create_app

@@ -44,5 +44,6 @@ export const adminApi = {
   deleteEnvVar: (key) => apiClient.delete(`/api/admin/env/${encodeURIComponent(key)}`),
   testGroqKey: () => apiClient.post('/api/admin/env/test-groq', {}),
   testSmtp: () => apiClient.post('/api/admin/env/test-smtp', {}),
+  restartServer: () => apiClient.post('/api/admin/restart', {}),
   factoryReset: (payload) => apiClient.post('/api/admin/factory-reset', payload),
 };

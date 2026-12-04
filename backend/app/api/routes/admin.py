@@ -380,7 +380,6 @@ def test_smtp_env_settings(request: Request, user=Depends(require_admin)):
 class FactoryResetPayload(BaseModel):
     confirm_phrase: str
     admin_password: str
-    reseed_demo: bool = False
 
 
 @router.post('/factory-reset')
@@ -391,7 +390,7 @@ def factory_reset(request: Request, payload: FactoryResetPayload, user=Depends(r
     import shutil
     from app.config.settings import Config
     from app.features.admin.repository import AuditRepository
-    from app.shared.bootstrap import bump_data_version, bootstrap_database
+    from app.shared.bootstrap import bump_data_version
     from app.shared.db_orm import SessionLocal
     from app.shared.models.audit_log import AuditLog
     from app.shared.models.patient import Patient
@@ -431,9 +430,6 @@ def factory_reset(request: Request, payload: FactoryResetPayload, user=Depends(r
     if doctors_root.exists():
         shutil.rmtree(doctors_root, ignore_errors=True)
 
-    if payload.reseed_demo:
-        bootstrap_database()
-
     AuditRepository().log(
         action='SYSTEM_FACTORY_RESET',
         resource_type='system',
@@ -446,17 +442,15 @@ def factory_reset(request: Request, payload: FactoryResetPayload, user=Depends(r
             'deleted_doctors': deleted_doctors,
             'deleted_patients': deleted_patients,
             'deleted_sessions': deleted_sessions,
-            'reseed_demo': payload.reseed_demo,
         },
     )
     bump_data_version()
     logger.warning(
-        "Admin '%s' executed SYSTEM_FACTORY_RESET (doctors=%d, patients=%d, sessions=%d, reseed=%s)",
+        "Admin '%s' executed SYSTEM_FACTORY_RESET (doctors=%d, patients=%d, sessions=%d)",
         getattr(current_admin, 'username', 'admin'),
         deleted_doctors,
         deleted_patients,
         deleted_sessions,
-        payload.reseed_demo,
     )
     return {
         'success': True,
@@ -467,3 +461,53 @@ def factory_reset(request: Request, payload: FactoryResetPayload, user=Depends(r
             'sessions': deleted_sessions,
         },
     }
+
+
+def _schedule_process_restart(delay_seconds: float = 0.6) -> None:
+    """Send SIGTERM to the current process after flushing the HTTP response.
+
+    In Docker (`restart: unless-stopped`), exiting causes the container runtime
+    to cleanly restart the `api` service and reload persisted env overrides.
+    """
+    import os
+    import signal
+    import threading
+
+    def _terminate():
+        logger.warning("Executing scheduled API process restart (PID=%d)", os.getpid())
+        os.kill(os.getpid(), signal.SIGTERM)
+
+    timer = threading.Timer(delay_seconds, _terminate)
+    timer.daemon = True
+    timer.start()
+
+
+@router.post('/restart', status_code=202)
+@limiter.limit("2/minute")
+def restart_server(request: Request, user=Depends(require_admin)):
+    """Gracefully restart the API process so non-hot-reload env changes take effect."""
+    from app.features.admin.repository import AuditRepository
+
+    current_admin = get_current_user(request)
+    actor_name = getattr(current_admin, 'username', None) or 'admin'
+
+    AuditRepository().log(
+        action='SYSTEM_RESTART',
+        resource_type='system',
+        actor_id=getattr(current_admin, 'id', None),
+        actor_username=actor_name,
+        actor_role='admin',
+        resource_id='api',
+        resource_name='API Server Restart',
+        details={'initiated_by': actor_name},
+    )
+    logger.warning("Admin '%s' initiated API server restart", actor_name)
+
+    _schedule_process_restart(delay_seconds=0.6)
+    return JSONResponse(
+        {
+            'success': True,
+            'message': 'API server is restarting. Reconnecting automatically...',
+        },
+        status_code=202,
+    )

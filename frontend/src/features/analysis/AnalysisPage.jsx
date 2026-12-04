@@ -19,12 +19,7 @@ import { RiskStep } from './risk/RiskStep';
 import { ReviewStep } from './review/ReviewStep';
 import { analysisApi, runAnalysisWithProgress } from './api/analysisApi';
 import { patientsApi } from '../patients/api/patientsApi';
-import { useAuth } from '../../providers/AuthProvider';
 import { AnalysisLoader, useAnalysisProgress } from './AnalysisLoader';
-import {
-  SAMPLE_PATIENT, SAMPLE_PATIENT_TEXT, SAMPLE_SPEECH_TEXT,
-  buildSampleCognitive, loadSampleMriFile, loadSampleAudioFile,
-} from './sampleData';
 
 const STEPS = [
   { id: 'patient',   label: 'Patient Details',  icon: User,          required: true },
@@ -41,7 +36,6 @@ const perPatientDraftKey = (patientId) => `${DRAFT_STORAGE_KEY}_${patientId}`;
 export default function AnalysisPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user } = useAuth();
   const [step, setStep] = useState(0);
   // Final verification checkbox on the Review step — gates submission.
   const [confirmChecked, setConfirmChecked] = useState(false);
@@ -314,54 +308,6 @@ export default function AnalysisPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [step, saveDraft, handleSubmit, handleNextStep]);
 
-  /* ── Sample Case Loader ─────────────────────────────────────────────── */
-  const loadSampleClinicalCase = async () => {
-    const toastId = toast.loading('Preparing sample patient…');
-    try {
-      // Bundled illustrative MRI so the demo showcases the full pipeline,
-      // including Grad-CAM, without any real patient material.
-      const [mri, audio] = await Promise.all([
-        loadSampleMriFile(),
-        loadSampleAudioFile().catch(() => null),
-      ]);
-      const samplePatientId = user?.id
-        ? `SAMPLE-${String(user.id).padStart(3, '0')}`
-        : SAMPLE_PATIENT.patient_id;
-      setMriFile(mri);
-      setAudioFile(audio);
-      setPatient({ ...SAMPLE_PATIENT, patient_id: samplePatientId, handedness: 'Right' });
-      setPatientText(SAMPLE_PATIENT_TEXT);
-      // Fully derived cognitive profile — fields mirror CognitiveStep's own
-      // computation so the report is consistent even if the step is skipped.
-      setCognData(buildSampleCognitive());
-      // Keep transcript as fallback when no real sample audio file is present.
-      setSpeechText(audio ? '' : SAMPLE_SPEECH_TEXT);
-      // Risk values must be booleans matching RiskStep's toggle ids — the
-      // step UI cannot produce strings or numbers (a stale/foreign sample
-      // used 'moderate' / 6 here once).
-      setRisk({ hypertension: true, family_history: true, sleep_issues: true, physical_inactivity: false });
-      toast.success('Sample patient loaded — every step is pre-filled. Press Analyze to run it!', { id: toastId, duration: 5000 });
-    } catch (err) {
-      console.warn('Failed to load sample MRI asset:', err);
-      // Text-only fallback still demonstrates the full workflow.
-      setPatient(SAMPLE_PATIENT);
-      setPatientText(SAMPLE_PATIENT_TEXT);
-      setCognData(buildSampleCognitive());
-      setSpeechText(SAMPLE_SPEECH_TEXT);
-      setRisk({ hypertension: true, family_history: true, sleep_issues: true, physical_inactivity: false });
-      toast.error('Sample scan could not be loaded — loaded the text-only sample instead.', { id: toastId });
-    }
-  };
-
-  /* ── "Load Sample Case" deep link from the dashboard empty state ──────── */
-  const sampleLoadedRef = useRef(false);
-  useEffect(() => {
-    if (!location.state?.loadSample || sampleLoadedRef.current) return;
-    sampleLoadedRef.current = true;
-    loadSampleClinicalCase();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.state]);
-
   const handleSelectPatient = (p) => {
     setSelectedPatient(p);
     setPatient({
@@ -401,7 +347,6 @@ export default function AnalysisPage() {
             patientText={patientText}
             setPatientText={setPatientText}
             onSelectRoster={() => setRosterModalOpen(true)}
-            onLoadSample={loadSampleClinicalCase}
           />
         );
       case 1: return <MRIStep mriFile={mriFile} setMriFile={setMriFile} />;

@@ -147,3 +147,29 @@ class TestAdminIntegration:
             assert len(namelist) > 0
             # Ensure filenames match predicted pattern: patient_id_patient_name/session_session_id_report.pdf
             assert any(f"session_{session_id}_report.pdf" in name for name in namelist)
+
+    def test_restart_requires_auth(self, client):
+        """POST /api/admin/restart rejects unauthenticated callers."""
+        assert client.post('/api/admin/restart', json={}).status_code == 401
+
+    def test_restart_rejects_non_admin(self, doctor_client):
+        """POST /api/admin/restart rejects non-admin callers."""
+        assert doctor_client.post('/api/admin/restart', json={}).status_code == 403
+
+    def test_restart_schedules_graceful_shutdown(self, admin_client, monkeypatch):
+        """POST /api/admin/restart returns 202 and schedules a graceful process restart."""
+        from app.api.routes import admin as admin_routes
+
+        called = []
+        monkeypatch.setattr(
+            admin_routes,
+            '_schedule_process_restart',
+            lambda delay_seconds=0.6: called.append(delay_seconds),
+        )
+
+        resp = admin_client.post('/api/admin/restart', json={})
+        assert resp.status_code == 202
+        data = resp.json()
+        assert data['success'] is True
+        assert 'restarting' in data['message'].lower()
+        assert len(called) == 1

@@ -43,7 +43,7 @@ def _set_session_user(request: Request, user) -> None:
 
 
 async def _login_body(request: Request) -> Dict[str, Any]:
-    return await parse_json_or_form(request, ('username', 'password'))
+    return await parse_json_or_form(request, ('username', 'email', 'password'))
 
 
 async def _register_body(request: Request) -> Dict[str, Any]:
@@ -56,7 +56,7 @@ async def _forgot_body(request: Request) -> Dict[str, Any]:
 
 
 async def _reset_body(request: Request) -> Dict[str, Any]:
-    return await parse_json_or_form(request, ('token', 'new_password'))
+    return await parse_json_or_form(request, ('token', 'email', 'otp', 'new_password'))
 
 
 async def _verify_email_body(request: Request) -> Dict[str, Any]:
@@ -74,7 +74,7 @@ async def _resend_verification_body(request: Request) -> Dict[str, Any]:
 @router.post('/login')
 @limiter.limit("10/minute")
 def login(request: Request, data: Dict = Depends(_login_body)):
-    logger.debug("Login attempt for: %s", data.get('username'))
+    logger.debug("Login attempt for: %s", data.get('username') or data.get('email'))
 
     try:
         validated = LoginSchema.validate(data)
@@ -105,7 +105,7 @@ def login(request: Request, data: Dict = Depends(_login_body)):
         _set_session_user(request, user)
         return {'success': True, 'user': user.to_dict(), 'role': user.role}
 
-    return JSONResponse({'success': False, 'message': 'Invalid username or password'}, status_code=401)
+    return JSONResponse({'success': False, 'message': 'Invalid email/username or password'}, status_code=401)
 
 
 @router.post('/register', status_code=201)
@@ -253,16 +253,19 @@ def forgot_password(request: Request, data: Dict = Depends(_forgot_body)):
         return generic_response
 
     token = secrets.token_urlsafe(32)
+    otp = f"{secrets.randbelow(1_000_000):06d}"
     expires = (utc_now() + timedelta(hours=1)).isoformat()
+    otp_expires = (utc_now() + timedelta(minutes=15)).isoformat()
 
     user_repo.store_reset_token(user.id, token, expires)
-    logger.info("Password reset token issued for user id=%s", user.id)
+    user_repo.store_reset_otp(user.id, user.email, otp, otp_expires)
+    logger.info("Password reset token & OTP issued for user id=%s", user.id)
     from app.shared.email_service import is_smtp_configured, send_password_reset_email
     if is_smtp_configured():
         frontend_origin = _request_frontend_origin(request)
         threading.Thread(
             target=send_password_reset_email,
-            args=(user.email, user.username, token, frontend_origin),
+            args=(user.email, user.username, token, frontend_origin, otp),
             daemon=True,
             name=f"ResetEmail-{user.id}",
         ).start()
@@ -286,10 +289,18 @@ def reset_password(request: Request, data: Dict = Depends(_reset_body)):
         return JSONResponse({'success': False, 'message': str(e)}, status_code=400)
 
     user_repo = UserRepository()
-    user = user_repo.get_by_reset_token(validated['token'])
-
-    if not user:
-        return JSONResponse({'success': False, 'message': 'Invalid or expired token'}, status_code=400)
+    if validated['token']:
+        user = user_repo.get_by_reset_token(validated['token'])
+        if not user:
+            return JSONResponse({'success': False, 'message': 'Invalid or expired reset link/token'}, status_code=400)
+    else:
+        outcome, user = user_repo.verify_reset_otp(validated['email'], validated['otp'])
+        if outcome == 'expired':
+            return JSONResponse({'success': False, 'message': 'Reset code expired. Please request a new one.'}, status_code=400)
+        if outcome == 'locked':
+            return JSONResponse({'success': False, 'message': 'Too many wrong attempts. Please request a new reset email.'}, status_code=400)
+        if outcome != 'ok' or not user:
+            return JSONResponse({'success': False, 'message': 'Invalid reset code.'}, status_code=400)
 
     # Defense in depth: no reset token can ever belong to the fixed admin
     # (none is issued and startup clears any), but reject one anyway.
@@ -306,6 +317,16 @@ def reset_password(request: Request, data: Dict = Depends(_reset_body)):
         current = get_current_user(request)
         if current and getattr(current, 'id', None) == user.id:
             request.session.pop('user_id', None)
+
+        from app.shared.email_service import is_smtp_configured, send_password_changed_email
+        if user.email and is_smtp_configured():
+            frontend_origin = _request_frontend_origin(request)
+            threading.Thread(
+                target=send_password_changed_email,
+                args=(user.email, user.username, frontend_origin),
+                daemon=True,
+                name=f"PwChangedEmail-{user.id}",
+            ).start()
 
         return {'success': True, 'message': 'Password reset successfully'}
 

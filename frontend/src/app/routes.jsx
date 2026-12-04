@@ -7,8 +7,9 @@ import PageLoader from '../shared/components/ui/PageLoader'
 import ErrorBoundary from '../shared/components/common/ErrorBoundary'
 
 const LandingPage     = lazy(() => import('../features/landing/LandingPage'))
-const LoginPage       = lazy(() => import('../features/auth/LoginPage'))
-const VerifyEmailPage = lazy(() => import('../features/auth/VerifyEmailPage'))
+const LoginPage         = lazy(() => import('../features/auth/LoginPage'))
+const VerifyEmailPage   = lazy(() => import('../features/auth/VerifyEmailPage'))
+const ResetPasswordPage = lazy(() => import('../features/auth/ResetPasswordPage'))
 const DashboardPage   = lazy(() => import('../features/dashboard/DashboardPage'))
 const AnalysisPage    = lazy(() => import('../features/analysis/AnalysisPage'))
 const PatientsPage    = lazy(() => import('../features/patients/pages/PatientsPage'))
@@ -89,6 +90,7 @@ export default function AppRoutes() {
         <Route path="/" element={<PageTransition><LandingPage /></PageTransition>} />
         <Route path="/login" element={<PageTransition><LoginPage /></PageTransition>} />
         <Route path="/verify-email" element={<PageTransition><VerifyEmailPage /></PageTransition>} />
+        <Route path="/reset-password" element={<PageTransition><ResetPasswordPage /></PageTransition>} />
         <Route
           path="/admin"
           element={

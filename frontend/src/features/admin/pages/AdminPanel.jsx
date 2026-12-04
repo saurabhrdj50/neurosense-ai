@@ -52,7 +52,6 @@ export default function AdminPanel() {
   const [resetModalOpen, setResetModalOpen] = useState(false)
   const [resetPhrase, setResetPhrase] = useState('')
   const [resetPassword, setResetPassword] = useState('')
-  const [resetReseed, setResetReseed] = useState(false)
   const [resetting, setResetting] = useState(false)
 
   useEffect(() => {
@@ -924,7 +923,6 @@ export default function AdminPanel() {
             onClick={() => {
               setResetPhrase('')
               setResetPassword('')
-              setResetReseed(false)
               setResetModalOpen(true)
             }}
             className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors"
@@ -956,7 +954,6 @@ export default function AdminPanel() {
               const res = await adminApi.factoryReset({
                 confirm_phrase: resetPhrase.trim(),
                 admin_password: resetPassword,
-                reseed_demo: resetReseed,
               })
               toast.success(res?.message || 'System wiped cleanly.')
               setResetModalOpen(false)
@@ -1000,16 +997,6 @@ export default function AdminPanel() {
               required
             />
           </div>
-
-          <label className="flex items-center gap-2 text-xs text-foreground-muted cursor-pointer">
-            <input
-              type="checkbox"
-              checked={resetReseed}
-              onChange={(e) => setResetReseed(e.target.checked)}
-              className="rounded border-border text-rose-600 focus:ring-rose-500"
-            />
-            Re-seed demo sample patients after wiping
-          </label>
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <button

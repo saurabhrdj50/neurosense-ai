@@ -36,7 +36,8 @@ def app(tmp_path, monkeypatch):
     from app.config.settings import Config
     from app.shared import bootstrap, db_orm
 
-    monkeypatch.setenv('SEED_DEMO_DATA', 'true')
+    monkeypatch.setattr(bootstrap, 'FIXED_ADMIN_PASSWORD', 'admin')
+    monkeypatch.setattr(bootstrap, 'FIXED_ADMIN_EMAIL', 'admin@neurosense.ai')
 
     test_db_url = os.environ.get('TEST_DATABASE_URL')
     if test_db_url:
@@ -60,13 +61,22 @@ def app(tmp_path, monkeypatch):
     bootstrap.ensure_schema()
 
     from app.features.auth.repository import UserRepository
-    UserRepository().create(
+    doc_res = UserRepository().create(
         username='doctor',
         email='doctor@neurosense.ai',
         password='Doctor@123',
         role='doctor',
         full_name='Dr. Gupta',
         date_of_birth='1980-06-20',
+    )
+
+    from app.features.patients.repository import PatientRepository
+    PatientRepository().create(
+        patient_id='PAT-1001',
+        name='Ramesh Kumar',
+        age=68,
+        sex='male',
+        created_by=doc_res['user_id'],
     )
 
     bootstrap.bootstrap_database()

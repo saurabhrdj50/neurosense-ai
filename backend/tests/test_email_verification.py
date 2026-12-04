@@ -210,6 +210,9 @@ def test_email_service_formatting_and_retry(monkeypatch):
     attempts = {'count': 0}
 
     def flaky_deliver(cfg, msg):
+        # Ignore any in-flight background email threads from earlier tests.
+        if msg.get('To') != 'doc@hospital.org':
+            return
         attempts['count'] += 1
         if attempts['count'] == 1:
             raise smtplib.SMTPServerDisconnected('Connection unexpectedly closed')

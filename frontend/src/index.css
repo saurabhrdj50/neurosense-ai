@@ -170,10 +170,8 @@
   --table-row-hover:      30 41 59;
 }
 
-/* ─── Font Size Attributes ────────────────────────────────────────────── */
-[data-fontsize="compact"] { font-size: 14px; }
-[data-fontsize="comfortable"] { font-size: 16px; }
-[data-fontsize="large"] { font-size: 17px; }
+/* ─── Base Font Size ────────────────────────────────────────────────────── */
+html { font-size: 19px; }
 
 /* ─── Motion Preferences ────────────────────────────────────────────────── */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {

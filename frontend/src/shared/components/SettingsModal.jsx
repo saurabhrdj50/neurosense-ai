@@ -10,7 +10,7 @@ const TABS = [
 ]
 
 export default function SettingsModal({ isOpen, onClose }) {
-  const { theme, setTheme, fontSize, setFontSize } = useTheme()
+  const { theme, setTheme } = useTheme()
   const { user } = useAuth()
   const [activeTab, setActiveTab] = useState('profile')
 
@@ -146,36 +146,6 @@ export default function SettingsModal({ isOpen, onClose }) {
                         >
                           <Icon size={15} aria-hidden="true" />
                           <span>{opt.label}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Text Size */}
-                <div className="space-y-2">
-                  <label className="text-xs font-bold uppercase tracking-wider text-foreground-muted block">
-                    Text Size
-                  </label>
-                  <div className="grid grid-cols-3 gap-3">
-                    {[
-                      { id: 'compact', label: 'Compact' },
-                      { id: 'comfortable', label: 'Comfortable' },
-                      { id: 'large', label: 'Large' },
-                    ].map((item) => {
-                      const active = fontSize === item.id
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setFontSize(item.id)}
-                          className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
-                            active
-                              ? 'border-primary bg-primary text-primary-foreground shadow-2xs'
-                              : 'border-border bg-surface-secondary/50 text-foreground-muted hover:text-foreground'
-                          }`}
-                        >
-                          {item.label}
                         </button>
                       )
                     })}

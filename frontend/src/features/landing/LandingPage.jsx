@@ -161,7 +161,7 @@ function ConsoleMock() {
 
 /* ─── Feature data ───────────────────────────────────────────────────────── */
 const FEATURES = [
-  { icon: Stethoscope, title: 'Dual-Lens Reporting', desc: 'Instantly toggle between empathetic Patient & Family summaries and precision Clinician diagnostic telemetry with printable visit checklists.', tile: 'from-blue-500 to-indigo-600', glow: 'group-hover:shadow-blue-500/25' },
+  { icon: Stethoscope, title: 'Clinical Reporting', desc: 'Clear diagnostic summaries and precision clinical telemetry with printable visit checklists.', tile: 'from-blue-500 to-indigo-600', glow: 'group-hover:shadow-blue-500/25' },
   { icon: Brain, title: 'MRI Deep Neuroimaging', desc: 'ResNet classifier (CN / MCI / AD) over MRI slices with interactive Grad-CAM cortical activation overlays.', tile: 'from-indigo-500 to-indigo-700', glow: 'group-hover:shadow-indigo-500/25' },
   { icon: ClipboardList, title: 'Cognitive Screening Battery', desc: '15-question multi-domain assessment evaluating temporal orientation, memory recall, and executive calculation.', tile: 'from-emerald-500 to-teal-600', glow: 'group-hover:shadow-emerald-500/25' },
   { icon: Mic, title: 'Speech & Acoustic Biomarkers', desc: 'Multi-lingual audio recording with pause frequency, lexical density, and vocal jitter/shimmer extraction.', tile: 'from-sky-500 to-cyan-600', glow: 'group-hover:shadow-sky-500/25' },
@@ -188,7 +188,7 @@ const SECURITY = [
   { icon: KeyRound, title: 'Secure Authentication', desc: 'Role-based access tokens & encrypted sessions.' },
   { icon: DatabaseZap, title: 'Encrypted Storage', desc: 'AES-256 encryption at rest and TLS 1.3 in transit.' },
   { icon: UserCog, title: 'Role-Based Access', desc: 'Doctor & System Administrator permissions.' },
-  { icon: ScrollText, title: 'Audit Logging', desc: 'Complete access trail for institutional compliance.' },
+  { icon: ScrollText, title: 'Activity Logging', desc: 'Complete access trail for institutional compliance.' },
 ]
 
 const STATS = [

@@ -11,7 +11,7 @@ import SettingsModal from '../SettingsModal'
 
 const PAGE_TITLES = {
   '/admin/dashboard': { title: 'Admin Dashboard',      subtitle: 'System overview & telemetry' },
-  '/admin/panel':     { title: 'Management',           subtitle: 'Manage doctors, patients, assessments & audit logs' },
+  '/admin/panel':     { title: 'Management',           subtitle: 'Manage doctors, patients, assessments & activity logs' },
   '/admin/env':       { title: 'Env & API Keys',       subtitle: 'Manage .env secrets, Gmail SMTP & Groq failover keys' },
   '/dashboard':       { title: 'Clinical Overview',     subtitle: 'Cohort insights, priority cases & recent screenings' },
   '/analysis':        { title: 'New Assessment',        subtitle: 'Multimodal intake: MRI, cognitive, speech & risk' },

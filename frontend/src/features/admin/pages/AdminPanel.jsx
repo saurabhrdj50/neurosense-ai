@@ -199,7 +199,7 @@ export default function AdminPanel() {
     { id: 'doctors',     label: `Doctors (${doctors.length})`,   icon: UserCog },
     { id: 'patients',    label: `Patients (${totals.patients ?? filteredPatients.length})`, icon: Users },
     { id: 'assessments', label: `Assessments (${totals.analyses ?? analyses.length})`, icon: FileText },
-    { id: 'audit',       label: `Audit Trail (${totals.audit ?? auditLogs.length})`, icon: Shield },
+    { id: 'audit',       label: `Activity Log (${totals.audit ?? auditLogs.length})`, icon: Shield },
     { id: 'fusion',      label: 'Fusion & Formulas', icon: GitMerge },
   ]
 
@@ -587,7 +587,7 @@ export default function AdminPanel() {
         </div>
         <div>
           <h1 className="text-xl font-extrabold text-foreground tracking-tight font-heading">Management</h1>
-          <p className="text-xs font-medium text-foreground-muted mt-0.5">Manage doctors, patients, assessments &amp; audit logs</p>
+          <p className="text-xs font-medium text-foreground-muted mt-0.5">Manage doctors, patients, assessments &amp; activity logs</p>
         </div>
       </div>
 
@@ -890,7 +890,7 @@ export default function AdminPanel() {
             tableId="admin_audit"
             columns={auditColumns}
             data={auditLogs}
-            searchPlaceholder="Search audit log by action, actor, or resource..."
+            searchPlaceholder="Search activity log by action, actor, or resource..."
             selectable={false}
           />
         )}
@@ -915,7 +915,7 @@ export default function AdminPanel() {
               <AlertTriangle size={15} /> Danger Zone · Factory Reset
             </div>
             <p className="text-xs text-foreground-muted leading-relaxed">
-              Permanently delete all clinician accounts, patients, assessments, audit logs, and uploaded MRI/audio/PDF files to start fresh. Your fixed <span className="font-mono text-foreground">admin</span> account and <span className="font-mono text-foreground">.env</span> settings are preserved.
+              Permanently delete all clinician accounts, patients, assessments, activity logs, and uploaded MRI/audio/PDF files to start fresh. Your fixed <span className="font-mono text-foreground">admin</span> account and <span className="font-mono text-foreground">.env</span> settings are preserved.
             </p>
           </div>
           <button
@@ -967,7 +967,7 @@ export default function AdminPanel() {
           className="space-y-4"
         >
           <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-foreground leading-relaxed">
-            <strong className="text-rose-600 dark:text-rose-400">Irreversible Action:</strong> This permanently deletes every doctor, patient, assessment, audit log, and uploaded file. Only your <span className="font-mono">admin</span> account and <span className="font-mono">.env</span> keys remain.
+            <strong className="text-rose-600 dark:text-rose-400">Irreversible Action:</strong> This permanently deletes every doctor, patient, assessment, activity log, and uploaded file. Only your <span className="font-mono">admin</span> account and <span className="font-mono">.env</span> keys remain.
           </div>
 
           <div>

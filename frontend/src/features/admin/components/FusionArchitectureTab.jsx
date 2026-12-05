@@ -112,8 +112,10 @@ function configFromAnalysisResult(analysis) {
       : 75
 
   const speech = analysis.audio_transcription || {}
-  const hasSpeech = speech.dementia_probability != null
-  const nlpProb = hasSpeech ? Math.min(1, Math.max(0, Number(speech.dementia_probability))) : 0.5
+  const sent = analysis.sentiment || {}
+  const speechProb = speech.dementia_probability ?? sent.dementia_probability
+  const hasSpeech = speechProb != null
+  const nlpProb = hasSpeech ? Math.min(1, Math.max(0, Number(speechProb))) : 0.5
   const vocalScore = speech.acoustic_features?.vocal_risk_score
   const hasAcoustic = vocalScore != null
   const acousticRisk = hasAcoustic ? Math.min(1, Math.max(0, Number(vocalScore) / 100)) : 0.4
@@ -238,8 +240,40 @@ export default function FusionArchitectureTab({ sessions = [], initialAnalysis =
     }))
   }
 
+  const actualFusion = initialAnalysis?.fusion || null
+  const actualPatient = initialAnalysis?.patient_info || {}
+
   return (
     <div className="space-y-6">
+      {actualFusion && (
+        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="space-y-0.5">
+            <span className="font-extrabold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider block">
+              Linked to Current Report{actualPatient.name ? ` · ${actualPatient.name}` : ''}
+            </span>
+            <p className="text-foreground-muted">
+              Sliders below start from this patient’s actual test values.
+              {actualFusion.stage_probabilities && (
+                <span>
+                  {' '}Actual result: <strong className="text-foreground">Normal {actualFusion.stage_probabilities.CN}%</strong> ·{' '}
+                  <strong className="text-foreground">Mild Changes {actualFusion.stage_probabilities.MCI}%</strong> ·{' '}
+                  <strong className="text-foreground">Higher Concern {actualFusion.stage_probabilities.AD}%</strong>.
+                </span>
+              )}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedSessionId('')
+              setConfig(configFromAnalysisResult(initialAnalysis))
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface border border-border text-foreground font-bold hover:bg-surface-hover cursor-pointer shrink-0"
+          >
+            <RotateCcw size={12} /> Reset to Actual Report
+          </button>
+        </div>
+      )}
       {/* Header & Presets */}
       <Card className="p-5 rounded-2xl">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

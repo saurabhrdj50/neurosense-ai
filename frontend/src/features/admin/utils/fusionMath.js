@@ -12,7 +12,7 @@ export const DEFAULT_WEIGHTS = {
 
 export const MODALITY_LABELS = {
   mri: 'MRI (ResNet-18/50)',
-  cognitive: 'Cognitive (MMSE/MoCA/CDR)',
+  cognitive: 'Standard Memory Tests',
   sentiment: 'Speech (Tier-1 NLP + DSP)',
   risk: 'Clinical Risk Profile',
 }

@@ -53,10 +53,10 @@ export default defineConfig({
     }),
     // Bundle composition report — opt in with `VITE_ANALYZE=1 npm run build`.
     process.env.VITE_ANALYZE === '1' &&
-      visualizer({
-        filename: 'dist/stats.html',
-        gzipSize: true,
-      }),
+    visualizer({
+      filename: 'dist/stats.html',
+      gzipSize: true,
+    }),
   ].filter(Boolean),
   envDir: '../',
   build: {
@@ -97,6 +97,7 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    allowedHosts: ['.trycloudflare.com'],
     watch: {
       usePolling: true,
       interval: 300,

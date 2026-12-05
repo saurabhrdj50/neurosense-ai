@@ -4,7 +4,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import {
   User, Brain, MessageSquare, Mic, HeartPulse,
   ChevronRight, ChevronLeft, ShieldCheck,
-  Save, Check, ArrowLeft, Zap, AlertCircle
+  Save, Check, ArrowLeft, Zap, AlertCircle, Sparkles, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { requestAnalysisNotifyPermission, notifyAnalysisSuccess, notifyAnalysisFailure } from './notify';
@@ -56,6 +56,8 @@ export default function AnalysisPage() {
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [patientsLoading, setPatientsLoading] = useState(true);
   const [rosterModalOpen, setRosterModalOpen] = useState(false);
+  const [sampleModalOpen, setSampleModalOpen] = useState(false);
+  const [sampleLoading, setSampleLoading] = useState(false);
   const [leaveModalOpen, setLeaveModalOpen] = useState(false);
 
   const [patient, setPatient] = useState({ name: '', age: '', sex: 'M', patient_id: '', education_years: '', photo: null });
@@ -308,6 +310,78 @@ export default function AnalysisPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [step, saveDraft, handleSubmit, handleNextStep]);
 
+  const handleConfirmLoadSample = async () => {
+    setSampleLoading(true);
+    try {
+      const [mriRes, speechRes] = await Promise.all([
+        fetch('/sample/sample_mri_image.nii'),
+        fetch('/sample/sample_speech.mp3'),
+      ]);
+      if (!mriRes.ok) throw new Error('Could not load sample_mri_image.nii');
+      if (!speechRes.ok) throw new Error('Could not load sample_speech.mp3');
+
+      const [mriBlob, speechBlob] = await Promise.all([
+        mriRes.blob(),
+        speechRes.blob(),
+      ]);
+
+      const sampleMriFile = new File([mriBlob], 'sample_mri_image.nii', { type: 'application/octet-stream' });
+      const sampleSpeechFile = new File([speechBlob], 'sample_speech.mp3', { type: 'audio/mpeg' });
+
+      setSelectedPatient(null);
+      setPatient({
+        name: 'Arthur Pendelton',
+        age: '68',
+        sex: 'M',
+        patient_id: 'NS-SAMPLE-001',
+        education_years: '16',
+        photo: null,
+      });
+      setPatientText(
+        'Mild forgetfulness over the past 8 months (misplacing keys, repeating recent questions). Daily activities remain independent.'
+      );
+      setMriFile(sampleMriFile);
+      setCognData({
+        screening_breakdown: {
+          orient_date: 4,
+          orient_place: 4,
+          register_3words: 4,
+          delay_recall: 2,
+          digit_span_fwd: 3,
+          serial_7: 3,
+          animal_fluency: 3,
+          object_naming: 4,
+          sentence_compreh: 4,
+          multi_step_cmd: 3,
+          logical_reason: 3,
+          abstraction: 3,
+          months_reverse: 3,
+          problem_solve: 3,
+          auto_memory: 2,
+        },
+        composite_score: 80,
+        questions_completed: 15,
+      });
+      setAudioFile(sampleSpeechFile);
+      setSpeechText(
+        'I woke up at seven, made coffee, read the morning paper, and had toast before coming to the clinic. A woman is washing dishes while the sink overflows and two children are reaching for cookies.'
+      );
+      setRisk({
+        hypertension: true,
+        sleep_issues: true,
+        family_history: true,
+        physical_inactivity: false,
+      });
+
+      setSampleModalOpen(false);
+      toast.success('Sample case loaded — all 5 steps are ready to review or run!');
+    } catch (err) {
+      toast.error(err?.message || 'Failed to load sample files');
+    } finally {
+      setSampleLoading(false);
+    }
+  };
+
   const handleSelectPatient = (p) => {
     setSelectedPatient(p);
     setPatient({
@@ -347,6 +421,7 @@ export default function AnalysisPage() {
             patientText={patientText}
             setPatientText={setPatientText}
             onSelectRoster={() => setRosterModalOpen(true)}
+            onOpenSamplePreview={() => setSampleModalOpen(true)}
           />
         );
       case 1: return <MRIStep mriFile={mriFile} setMriFile={setMriFile} />;
@@ -421,6 +496,90 @@ export default function AnalysisPage() {
               ))}
             </div>
           )}
+        </div>
+      </Modal>
+
+      {/* ── Sample Case Preview Dialog ──────────────────────────────────── */}
+      <Modal open={sampleModalOpen} onClose={() => !sampleLoading && setSampleModalOpen(false)} title="Sample Case Preview" maxWidth={560}>
+        <div className="space-y-4 pt-1 text-xs">
+          <p className="text-foreground-muted leading-relaxed">
+            Review the sample data below before loading it into all 5 steps of this assessment:
+          </p>
+
+          <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+            <div className="p-3 rounded-xl bg-surface-secondary/70 border border-border space-y-1">
+              <span className="font-bold text-foreground block">1. Patient Details</span>
+              <p className="text-foreground-muted">
+                <strong>Arthur Pendelton</strong> · 68 yrs · Male · ID: <span className="font-mono">NS-SAMPLE-001</span> · 16 yrs education
+              </p>
+              <p className="text-foreground-muted italic">
+                “Mild forgetfulness over the past 8 months (misplacing keys, repeating recent questions). Daily activities remain independent.”
+              </p>
+            </div>
+
+            <div className="p-3 rounded-xl bg-surface-secondary/70 border border-border flex items-center justify-between gap-3">
+              <div className="space-y-0.5 min-w-0">
+                <span className="font-bold text-foreground block">2. Brain Scan (MRI)</span>
+                <p className="text-foreground-muted font-mono truncate">sample_mri_image.nii (3D ADNI brain scan)</p>
+              </div>
+              <a
+                href="/sample/sample_mri_image.nii"
+                download="sample_mri_image.nii"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-foreground font-bold hover:bg-surface-hover shrink-0"
+              >
+                <Download size={13} />
+                <span>Download</span>
+              </a>
+            </div>
+
+            <div className="p-3 rounded-xl bg-surface-secondary/70 border border-border space-y-1">
+              <span className="font-bold text-foreground block">3. Memory &amp; Thinking Test</span>
+              <p className="text-foreground-muted">
+                15 / 15 questions pre-filled (sample score: <strong>80 / 100</strong>, mild recall dip).
+              </p>
+            </div>
+
+            <div className="p-3 rounded-xl bg-surface-secondary/70 border border-border flex items-center justify-between gap-3">
+              <div className="space-y-1 min-w-0">
+                <span className="font-bold text-foreground block">4. Voice &amp; Speech</span>
+                <p className="text-foreground-muted font-mono truncate">sample_speech.mp3</p>
+                <p className="text-foreground-muted italic">
+                  “I woke up at seven, made coffee, read the morning paper…”
+                </p>
+              </div>
+              <a
+                href="/sample/sample_speech.mp3"
+                download="sample_speech.mp3"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface border border-border text-foreground font-bold hover:bg-surface-hover shrink-0"
+              >
+                <Download size={13} />
+                <span>Download</span>
+              </a>
+            </div>
+
+            <div className="p-3 rounded-xl bg-surface-secondary/70 border border-border space-y-1">
+              <span className="font-bold text-foreground block">5. Health &amp; Risk Factors</span>
+              <p className="text-foreground-muted">
+                Selected: High Blood Pressure, Poor Sleep / Snoring, Family History of Memory Loss.
+              </p>
+            </div>
+          </div>
+
+          {(patient.name || mriFile || Object.keys(cognData).length > 0 || audioFile || Object.keys(risk).length > 0) && (
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
+              <AlertCircle size={15} className="shrink-0" />
+              <span>Loading the sample will replace your current entered form data.</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+            <Button variant="outline" size="sm" onClick={() => setSampleModalOpen(false)} disabled={sampleLoading}>
+              Cancel
+            </Button>
+            <Button variant="primary" size="sm" icon={Sparkles} onClick={handleConfirmLoadSample} loading={sampleLoading}>
+              {sampleLoading ? 'Loading Sample…' : 'Confirm & Load Sample'}
+            </Button>
+          </div>
         </div>
       </Modal>
 

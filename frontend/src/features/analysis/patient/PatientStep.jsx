@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { LabeledInput } from '../SharedComponents'
-import { UserCheck, Mic, MicOff, Check, Plus, ShieldAlert, User, FileText, Camera, Trash2 } from 'lucide-react'
+import { UserCheck, Mic, MicOff, Check, Plus, ShieldAlert, User, FileText, Camera, Trash2, Sparkles } from 'lucide-react'
 import { useAuth } from '../../../providers/AuthProvider'
 import toast from 'react-hot-toast'
 
@@ -25,7 +25,7 @@ const ETHNICITIES = [
   'Other / Mixed Ancestry'
 ]
 
-export function PatientStep({ patient, setPatient, patientText, setPatientText, onSelectRoster }) {
+export function PatientStep({ patient, setPatient, patientText, setPatientText, onSelectRoster, onOpenSamplePreview }) {
   const { user } = useAuth()
   const patSet = (k) => (e) => setPatient(p => ({ ...p, [k]: e.target.value }))
   const [isListening, setIsListening] = useState(false)
@@ -195,6 +195,16 @@ export function PatientStep({ patient, setPatient, patientText, setPatientText, 
           </div>
 
           <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
+            {onOpenSamplePreview && (
+              <button
+                type="button"
+                onClick={onOpenSamplePreview}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/15 transition-colors min-h-[42px] cursor-pointer shadow-2xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <Sparkles size={17} />
+                <span>Load Sample Case</span>
+              </button>
+            )}
             {onSelectRoster && (
               <button
                 type="button"

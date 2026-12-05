@@ -1,6 +1,6 @@
 /**
- * @fileoverview Global theme context providing light/dark theme switching,
- * font-size preference, and reduce-motion support.
+ * @fileoverview Global theme context providing light/dark theme switching
+ * and reduce-motion support.
  */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 
@@ -40,14 +40,12 @@ function applyThemeToDocument(theme) {
 }
 
 /**
- * Provides theme, font-size, and motion preferences to the entire component
- * tree.
+ * Provides theme and motion preferences to the entire component tree.
  *
  * - Theme values are persisted to `localStorage` under the key `neurosense_theme`.
  * - With no stored preference the theme follows the `prefers-color-scheme`
  *   media query, including live updates while the app is open.
  * - Applies the `dark` / `light` class and `data-theme` attribute to `<html>`.
- * - Applies `data-fontsize` attribute for CSS cascade overrides.
  * - Applies `.reduce-motion` class to disable animations for users who prefer it.
  *
  * @param {object}          props
@@ -56,15 +54,6 @@ function applyThemeToDocument(theme) {
  */
 export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(getInitialTheme)
-
-  // FontSize: 'compact' | 'comfortable' | 'large'
-  const [fontSize, setFontSize] = useState(() => {
-    try {
-      return localStorage.getItem('neurosense_fontsize') || 'comfortable'
-    } catch {
-      return 'comfortable'
-    }
-  })
 
   // Motion: 'full' | 'reduced'
   const [motion, setMotion] = useState(() => {
@@ -95,16 +84,6 @@ export function ThemeProvider({ children }) {
       return () => clearTimeout(t)
     }
   }, [theme])
-
-  useEffect(() => {
-    const root = document.documentElement
-    root.setAttribute('data-fontsize', fontSize)
-    try {
-      localStorage.setItem('neurosense_fontsize', fontSize)
-    } catch {
-      // ignore
-    }
-  }, [fontSize])
 
   useEffect(() => {
     const root = document.documentElement
@@ -143,8 +122,6 @@ export function ThemeProvider({ children }) {
         effectiveTheme: theme,
         setTheme,
         toggleTheme,
-        fontSize,
-        setFontSize,
         motion,
         setMotion,
         isDark,
@@ -159,7 +136,6 @@ export function ThemeProvider({ children }) {
  * Convenience hook to consume the ThemeContext.
  *
  * @returns {{ theme: string, effectiveTheme: string, setTheme: function,
- *   toggleTheme: function, fontSize: string, setFontSize: function,
- *   motion: string, setMotion: function, isDark: boolean }}
+ *   toggleTheme: function, motion: string, setMotion: function, isDark: boolean }}
  */
 export const useTheme = () => useContext(ThemeContext)

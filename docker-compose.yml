@@ -72,7 +72,7 @@ services:
       USE_CELERY: ${USE_CELERY:-false}
       STORAGE_BACKEND: local
       TRUST_PROXY: "true"
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,https://neurosense-ai.duckdns.org}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,https://neurosense.duckdns.org}
     volumes:
       - ./backend/app/models:/app/app/models:ro
       - neuro_uploads:/app/app/uploads

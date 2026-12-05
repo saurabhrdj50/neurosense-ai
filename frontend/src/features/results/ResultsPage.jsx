@@ -5,7 +5,7 @@ import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
   Brain, Printer, Plus, RefreshCw,
   FileCheck, CheckSquare, Square, ChevronRight, ChevronDown, User, Sparkles, Search, Calendar, FileText,
-  HeartHandshake, Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen, GitMerge
+  Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen, GitMerge, Mic
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getAnalysisResults, setAnalysisResults } from '../../context/ResultsStore';
@@ -228,21 +228,13 @@ export default function ResultsPage() {
 
   /* Interactive Recommendation Checklist State */
   const [checkedActions, setCheckedActions] = useState({});
-
-  /* Dual-Lens Perspective: 'patient' (Patient & Family) | 'clinician' (Clinician Detailed) */
-  const [lens, setLens] = useState(() => {
-    try {
-      const saved = localStorage.getItem('neurosense_results_lens');
-      if (saved === 'patient' || saved === 'clinician') return saved;
-    } catch { /* ignore */ }
-    return isDoctor ? 'clinician' : 'patient';
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('neurosense_results_lens', lens);
-    } catch { /* ignore */ }
-  }, [lens]);
+  const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
+  const [showRawSpeech, setShowRawSpeech] = useState(false);
+  const tabsSectionRef = useRef(null);
+  const openFusionTab = useCallback(() => {
+    setActiveTab('fusion');
+    tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
 
   /* Interactive Doctor Discussion Checklist State with Local Persistence */
   const checklistStorageKey = `neurosense_checklist_${results?.session_id || 'default'}`;
@@ -921,23 +913,62 @@ export default function ResultsPage() {
     { key: 'notes', label: 'Clinical Notes NLP', present: !!clinicalNotes && Object.keys(clinicalNotes).length > 0 },
   ];
 
-  /* Evidence Summary Table Data — one row per analysis modality */
+  const getModalityOutcome = (mod) => {
+    if (mod === 'mri' && mri?.stage) {
+      if (/non|normal|cn/i.test(mri.stage)) return 'Normal';
+      if (/mci|very\s*mild|mild/i.test(mri.stage)) return 'Mild Changes';
+      return 'Higher Concern';
+    }
+    if (mod === 'cognitive' && cognitive?.composite_score != null) {
+      const s = Number(cognitive.composite_score);
+      if (s >= 75) return 'Normal';
+      if (s >= 45) return 'Mild Changes';
+      return 'Higher Concern';
+    }
+    if (mod === 'sentiment' || mod === 'speech' || mod === 'audio') {
+      const prob = audioTx?.dementia_probability ?? sentiment?.dementia_probability;
+      if (prob != null) {
+        if (Number(prob) < 0.35) return 'Normal';
+        if (Number(prob) < 0.65) return 'Mild Changes';
+        return 'Higher Concern';
+      }
+      if (sentiment?.label) return sentiment.label;
+    }
+    const rLevel = risk?.risk_category || risk?.risk_level || risk?.risk_label;
+    const rScore = risk?.overall_risk_score ?? risk?.risk_score;
+    if (mod === 'risk' && (rLevel || rScore != null)) {
+      if (rLevel) return /low/i.test(rLevel) ? 'Low Risk' : /mod/i.test(rLevel) ? 'Moderate Risk' : 'High Risk';
+      const r = Number(rScore);
+      return r < 35 ? 'Low Risk' : r < 65 ? 'Moderate Risk' : 'High Risk';
+    }
+    return null;
+  };
+
+  const getStatusBadgeVariant = (status = '') => {
+    if (/higher concern|high risk|error/i.test(status)) return 'danger';
+    if (/mild|moderate/i.test(status)) return 'warning';
+    if (/normal|low risk/i.test(status)) return 'success';
+    return 'neutral';
+  };
+
+  /* Evidence Summary Card Data — one card per analysis modality */
+  const mriOutcomeLabel = mri.stage ? (getModalityOutcome('mri') || mri.stage) : null;
   const mriFinding = mri.stage
-    ? `MRI classifier label: ${mri.stage} · reported score ${(Number(mri.confidence) || 0).toFixed(1)}%`
+    ? `Brain scan result: ${mriOutcomeLabel} (${Math.round(Number(mri.confidence) || 0)}% certainty)`
     : (results.mri_error ? `Failed: ${String(results.mri_error).slice(0, 80)}` : 'Not Available');
   const mriInterpretation = mri.decision_summary
-    || (mri.stage ? 'Backend-mapped classifier output; training class mapping is unverified.' : 'No MRI scan provided.');
+    || (mri.stage ? 'Automated review of brain structure from the uploaded MRI scan.' : 'No MRI scan provided.');
 
   /* Questionnaire composite is rule-based and is not an MMSE/MoCA administration. */
   const cogAnswered = cognitive.questions_completed ?? cognitive.tests_completed ?? 0;
   const cogTotal = cognitive.total_questions ?? 15;
   const hasCog = cognitive.composite_score != null;
   const cogFinding = hasCog
-    ? `${cognitive.composite_score}/100 rule-based composite (${cogAnswered} of ${cogTotal} items answered)`
+    ? `Memory score: ${cognitive.composite_score}/100 (${cogAnswered} of ${cogTotal} questions answered)`
     : (results.cognitive_error ? 'Screening failed' : 'Screening not done');
   const cogInterpretation = hasCog
-    ? 'Questionnaire score only; this workflow does not administer or calculate MMSE/MoCA.'
-    : 'The questionnaire screening was not completed.';
+    ? 'Score from the 15-question memory and thinking check.'
+    : 'The memory and thinking test was not completed.';
 
   const speechMetricParts = [];
   if (sentiment.lexical_density) speechMetricParts.push(`Lexical density: ${sentiment.lexical_density}`);
@@ -952,40 +983,60 @@ export default function ResultsPage() {
     || (transcriptWords > 0 ? 'Transcript received; only successfully extracted audio summaries are shown.' : 'No speech input provided.');
 
   const riskFinding = (risk.overall_risk_score != null)
-    ? `Risk ${risk.overall_risk_score}/100 · ${risk.risk_category || risk.risk_label || ''} · ${risk.factors_assessed ?? (risk.contributing_factors?.length || 0)} factors`
+    ? `Risk score: ${risk.overall_risk_score}/100 · ${risk.factors_assessed ?? (risk.contributing_factors?.length || 0)} factors checked`
     : (results.risk_error ? 'Assessment failed' : 'Not Available');
   const topRiskFactors = (risk.contributing_factors || []).slice(0, 3);
   const riskInterpretation = (risk.overall_risk_score != null)
-    ? `${topRiskFactors.length ? `Contributing factors: ${topRiskFactors.join(', ')}.` : 'Submitted health factors scored.'} Local rule-based score; not a validated clinical instrument.`
+    ? (topRiskFactors.length ? `Main factors noted: ${topRiskFactors.join(', ')}.` : 'Submitted health and lifestyle factors were checked.')
     : 'No risk data provided.';
 
   const evidenceSummaryRows = [
     {
-      modality: 'MRI classifier',
+      key: 'mri',
+      modality: 'Brain Scan (MRI)',
+      accentBorder: 'border-l-4 border-l-indigo-500',
+      badgeBg: 'bg-indigo-500/10 text-indigo-500',
+      Icon: Brain,
       finding: mriFinding,
       interpretation: mriInterpretation,
-      status: results.mri_error ? 'Error' : mri.stage ? 'Output available' : 'N/A',
+      status: results.mri_error ? 'Error' : (getModalityOutcome('mri') || (mri.stage ? 'Output available' : 'N/A')),
     },
     {
-      modality: 'Cognitive questionnaire',
+      key: 'cognitive',
+      modality: 'Memory & Thinking Test',
+      accentBorder: 'border-l-4 border-l-amber-500',
+      badgeBg: 'bg-amber-500/10 text-amber-500',
+      Icon: FileCheck,
       finding: cogFinding,
       interpretation: cogInterpretation,
-      status: results.cognitive_error ? 'Error' : hasCog ? 'Scored' : 'N/A',
+      status: results.cognitive_error ? 'Error' : (getModalityOutcome('cognitive') || (hasCog ? 'Scored' : 'N/A')),
     },
     {
-      modality: 'Speech test',
+      key: 'speech',
+      modality: 'Voice & Speech Check',
+      accentBorder: 'border-l-4 border-l-purple-500',
+      badgeBg: 'bg-purple-500/10 text-purple-500',
+      Icon: Mic,
       finding: speechFinding,
       interpretation: speechInterpretation,
-      status: results.audio_error ? 'Error' : (transcriptWords > 0 || speechMetricParts.length > 0) ? 'Analyzed' : 'N/A',
+      status: results.audio_error ? 'Error' : (getModalityOutcome('speech') || ((transcriptWords > 0 || speechMetricParts.length > 0) ? 'Analyzed' : 'N/A')),
     },
     {
-      modality: 'Health risks',
+      key: 'risk',
+      modality: 'Health & Risk Factors',
+      accentBorder: 'border-l-4 border-l-rose-500',
+      badgeBg: 'bg-rose-500/10 text-rose-500',
+      Icon: HeartPulse,
       finding: riskFinding,
       interpretation: riskInterpretation,
-      status: results.risk_error ? 'Error' : (risk.risk_category || risk.risk_label || (risk.overall_risk_score != null ? 'Scored' : 'N/A')),
+      status: results.risk_error ? 'Error' : (getModalityOutcome('risk') || (risk.overall_risk_score != null ? 'Scored' : 'N/A')),
     },
     ...(clinicalNotes && Object.keys(clinicalNotes).length > 0 ? [{
-      modality: "Doctor's notes",
+      key: 'notes',
+      modality: "Doctor's Notes",
+      accentBorder: 'border-l-4 border-l-teal-500',
+      badgeBg: 'bg-teal-500/10 text-teal-500',
+      Icon: BookOpen,
       finding: clinicalNotes.sentiment_label || clinicalNotes.dominant_emotion || 'Analyzed',
       interpretation: clinicalNotes.summary || clinicalNotes.clinical_summary || 'Extra notes from the doctor (does not replace the speech test).',
       status: 'Analyzed',
@@ -994,12 +1045,12 @@ export default function ResultsPage() {
 
   /* Show only the modality weights returned by the fusion engine. */
   const MODALITY_META = {
-    mri:       { label: 'MRI structural classifier', category: 'Brain scan', color: 'bg-rose-500' },
-    cognitive: { label: 'Cognitive screening score', category: 'Questionnaire', color: 'bg-amber-500' },
-    sentiment: { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
-    speech:    { label: 'Speech NLP & language biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
-    audio:     { label: 'Speech acoustic biomarkers', category: 'Speech & Language', color: 'bg-purple-500' },
-    risk:      { label: 'Clinical risk-factor profile', category: 'Risk factors', color: 'bg-indigo-500' },
+    mri:       { label: 'MRI structural classifier', simpleLabel: 'Brain Scan (MRI)', category: 'Brain scan', color: 'bg-rose-500' },
+    cognitive: { label: 'Cognitive screening score', simpleLabel: 'Memory Test', category: 'Questionnaire', color: 'bg-amber-500' },
+    sentiment: { label: 'Speech NLP & language biomarkers', simpleLabel: 'Voice & Speech', category: 'Speech & Language', color: 'bg-purple-500' },
+    speech:    { label: 'Speech NLP & language biomarkers', simpleLabel: 'Voice & Speech', category: 'Speech & Language', color: 'bg-purple-500' },
+    audio:     { label: 'Speech acoustic biomarkers', simpleLabel: 'Voice & Speech', category: 'Speech & Language', color: 'bg-purple-500' },
+    risk:      { label: 'Clinical risk-factor profile', simpleLabel: 'Risk Factors', category: 'Risk factors', color: 'bg-indigo-500' },
   };
   const keyClinicalFindings = Object.entries(fusion.modality_contributions || {})
     .sort((a, b) => b[1] - a[1])
@@ -1045,7 +1096,7 @@ export default function ResultsPage() {
     { id: 'summary', label: 'Summary', icon: FileCheck },
     { id: 'details', label: 'Test Details', icon: Brain },
     { id: 'why', label: 'Why This Result', icon: Sparkles },
-    { id: 'fusion', label: 'Fusion & Formulas', icon: GitMerge },
+    { id: 'fusion', label: 'How Fusion Works', icon: GitMerge },
   ];
 
   return (
@@ -1181,23 +1232,40 @@ export default function ResultsPage() {
         </div>
       </div>
 
-      {/* ── HERO SECTION: DUAL-LENS PRESENTATION ──────────────────────────── */}
-      {lens === 'patient' ? (
-        <section
-          aria-label="Patient Cognitive Health Summary"
-          className="p-6 sm:p-8 rounded-2xl border bg-surface border-border shadow-xs space-y-6"
-        >
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-6 border-b border-border">
-            <div className="space-y-3 flex-1">
+      {/* ── HERO SECTION ─────────────────────────────────────────────────── */}
+      <section
+        aria-label="Assessment Summary"
+        className={`p-6 sm:p-8 rounded-2xl border-2 bg-surface shadow-sm space-y-5 border-t-4 ${
+          stageConf.risk === 'High Risk'
+            ? 'border-border border-t-rose-500'
+            : stageConf.badgeVariant === 'warning'
+            ? 'border-border border-t-amber-500'
+            : 'border-border border-t-emerald-500'
+        }`}
+      >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-border pb-5">
+            <div className="space-y-2.5 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
                 {location.state?.fromAssessment && <CompletionMark />}
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20 flex items-center gap-1.5">
-                  <ShieldCheck size={13} /> Cognitive Health Summary
+                <span className="text-xs font-bold uppercase tracking-wider text-indigo-500 bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20 flex items-center gap-1">
+                  <ShieldCheck size={12} /> Overall Result
                 </span>
+                <Badge variant={stageConf.badgeVariant}>
+                  {stageConf.risk || riskLevel}
+                </Badge>
                 {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-surface-secondary text-foreground-muted border border-border">
-                    {fusion.modality_agreement} consistency across tests
-                  </span>
+                  <>
+                    <Badge variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : fusion.modality_agreement === 'Moderate' ? 'warning' : 'danger'}>
+                      Tests Agree: {fusion.modality_agreement}
+                    </Badge>
+                    <button
+                      type="button"
+                      onClick={openFusionTab}
+                      className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                    >
+                      See how combined →
+                    </button>
+                  </>
                 )}
               </div>
 
@@ -1205,156 +1273,53 @@ export default function ResultsPage() {
                 {simpleStage.simple}
               </h1>
 
-              <p className="font-body text-base text-foreground-muted leading-relaxed max-w-2xl">
+              <p className="text-sm font-medium text-foreground-muted leading-relaxed max-w-2xl">
                 {simpleStage.meaning}
               </p>
 
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-xs sm:text-sm font-bold">
-                <span>Recommended Next Step:</span>
-                <span className="text-foreground font-semibold">{simpleStage.nextStep}</span>
-              </div>
-            </div>
-
-            {/* Supportive Summary Stats */}
-            <div className="flex sm:flex-col gap-3 shrink-0">
-              <div className="p-4 rounded-xl bg-surface-secondary border border-border text-center min-w-[140px]">
-                <span className="text-[11px] font-bold uppercase text-foreground-muted block mb-1">
-                  Evaluations Completed
-                </span>
-                <span className="text-2xl font-black font-mono text-foreground">
-                  {modalityCoverage.filter((m) => m.present).length} / 5
-                </span>
-                <span className="text-[10px] text-foreground-muted block mt-0.5">Clinical Checks</span>
-              </div>
-
-              <div className="p-4 rounded-xl bg-surface-secondary border border-border text-center min-w-[140px]">
-                <span className="text-[11px] font-bold uppercase text-foreground-muted block mb-1">
-                  Agreement Level
-                </span>
-                <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 block">
-                  {fusion.modality_agreement || 'High'} Concordance
-                </span>
-                <span className="text-[10px] text-foreground-muted block mt-0.5">Multi-Test Harmony</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Reassurance Callout Box */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 text-foreground flex items-start gap-3.5">
-            <ShieldCheck size={22} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            <div className="text-xs sm:text-sm leading-relaxed space-y-1.5">
-              <p className="font-bold text-foreground">
-                A Note on Understanding This Screening:
-              </p>
-              <p className="text-foreground-muted leading-relaxed">
-                Cognitive vitality fluctuates naturally with everyday factors including sleep depth, nutritional hydration, physical vitality, and temporary stress. This AI-assisted evaluation is designed to help you and your family partner effectively with your doctor to explore personalized wellness habits and early support.
-              </p>
-            </div>
-          </div>
-
-          {/* Test Modality Completion Pills */}
-          <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-foreground-muted block mb-2">
-              Evaluations included in this summary:
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              {modalityCoverage.map((m) => {
-                const simpleName = SIMPLE_MODALITY_NAMES[m.key]?.simple || m.label;
-                return (
-                  <span
-                    key={m.key}
-                    title={`${m.label}: ${SIMPLE_MODALITY_NAMES[m.key]?.what || ''} — ${m.present ? 'Included' : 'Not completed'}`}
-                    className={`text-xs font-bold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 transition-colors ${
-                      m.present
-                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
-                        : 'bg-surface text-foreground-muted border-border'
-                    }`}
-                  >
-                    {m.present ? <CheckCircle size={13} className="text-emerald-500" /> : <Square size={13} />}
-                    {m.present ? `✓ ${simpleName}` : simpleName}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Sanitized error warnings if any module failed */}
-          <SanitizedErrorAlert
-            errors={analysisErrors}
-            retryingModality={retryingModality}
-            onRetry={handleRetryModality}
-            canRetry={canRetry}
-          />
-        </section>
-      ) : (
-        /* ── HERO: CLINICIAN DETAILED LENS ── */
-        <section
-          aria-label="Clinician Diagnostic Telemetry"
-          className="p-6 sm:p-8 rounded-2xl border bg-surface border-border shadow-xs space-y-5"
-        >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-border pb-5">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                {location.state?.fromAssessment && <CompletionMark />}
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-500 bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20 flex items-center gap-1">
-                  <Stethoscope size={12} /> Clinical Decision Support (CDS)
-                </span>
-                <Badge variant={stageConf.badgeVariant}>
-                  {stageConf.risk || riskLevel}
-                </Badge>
-              </div>
-
-              <h1 className="font-heading text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground leading-tight">
-                {stage}
-              </h1>
-
-              <p className="text-sm font-semibold text-foreground-muted">
-                Multimodal Fusion: {fusion.method || 'Hierarchical Weighted Consensus'} · Posterior score: {(Number(conf) || 0).toFixed(1)}% (Softmax, uncalibrated)
-              </p>
-
-              <div className="flex items-center gap-3 pt-1">
-                {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-foreground">Concordance:</span>
-                    <Badge variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : 'warning'}>
-                      {fusion.modality_agreement}
-                    </Badge>
-                    <AgreementMeter agreement={fusion.modality_agreement} />
-                  </div>
-                )}
-                {fusion.epistemic_uncertainty != null && (
-                  <span className="text-xs font-mono font-medium text-foreground-muted">
-                    σ² = {fusion.epistemic_uncertainty}
-                  </span>
-                )}
-              </div>
-
               {fusion.stage_probabilities && (
-                <div className="flex items-center gap-2 flex-wrap pt-1 text-xs font-mono">
-                  <span className="text-foreground-muted font-sans font-semibold">Stage Probabilities:</span>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">
-                    CN {fusion.stage_probabilities.CN}%
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold">
-                    MCI {fusion.stage_probabilities.MCI}%
-                  </span>
-                  <span className="px-2 py-0.5 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold">
-                    AD {fusion.stage_probabilities.AD}%
-                  </span>
+                <div className="grid grid-cols-3 gap-2.5 pt-2 max-w-xl">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                    <div className="flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                      <span>Normal</span>
+                      <span className="font-mono">{fusion.stage_probabilities.CN}%</span>
+                    </div>
+                    <div className="w-full bg-border rounded-full h-1.5 mt-1.5 overflow-hidden">
+                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, Number(fusion.stage_probabilities.CN) || 0)}%` }} />
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
+                    <div className="flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-400">
+                      <span>Mild Changes</span>
+                      <span className="font-mono">{fusion.stage_probabilities.MCI}%</span>
+                    </div>
+                    <div className="w-full bg-border rounded-full h-1.5 mt-1.5 overflow-hidden">
+                      <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.min(100, Number(fusion.stage_probabilities.MCI) || 0)}%` }} />
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
+                    <div className="flex items-center justify-between text-xs font-bold text-rose-600 dark:text-rose-400">
+                      <span>Higher Concern</span>
+                      <span className="font-mono">{fusion.stage_probabilities.AD}%</span>
+                    </div>
+                    <div className="w-full bg-border rounded-full h-1.5 mt-1.5 overflow-hidden">
+                      <div className="h-full bg-rose-500 rounded-full" style={{ width: `${Math.min(100, Number(fusion.stage_probabilities.AD) || 0)}%` }} />
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
 
             <div className="flex items-center gap-5 bg-background/50 p-4 rounded-xl border border-border shrink-0">
               <div className="text-center px-3">
-                <span className="text-xs font-bold uppercase text-foreground-muted block">Model Posterior</span>
+                <span className="text-xs font-bold uppercase text-foreground-muted block">Overall Certainty</span>
                 <span className="text-3xl font-black font-mono text-indigo-500">
-                  {(Number(conf) || 0).toFixed(1)}%
+                  {Math.round(Number(conf) || 0)}%
                 </span>
               </div>
               <div className="h-12 w-px bg-border" />
               <div className="text-center px-3">
-                <span className="text-xs font-bold uppercase text-foreground-muted block">Risk Stratum</span>
+                <span className="text-xs font-bold uppercase text-foreground-muted block">Risk Score</span>
                 <span className={`text-3xl font-black font-mono ${stageConf.risk === 'High Risk' ? 'text-rose-500' : 'text-emerald-500'}`}>
                   {stageConf.score}/100
                 </span>
@@ -1362,15 +1327,8 @@ export default function ResultsPage() {
             </div>
           </div>
 
-          <div className="pt-1">
-            <h3 className="text-xs font-extrabold text-foreground uppercase tracking-wider mb-2">
-              Clinical Interpretation Summary
-            </h3>
-            <p className="text-sm font-medium text-foreground-muted leading-relaxed">
-              {fusion.summary || `Multimodal Fusion: ${stage} with a reported score of ${(Number(conf) || 0).toFixed(1)}%. Integrated across available clinical modalities.`}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-2 mt-3">
+          <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               {modalityCoverage.map((m) => (
                 <span
                   key={m.key}
@@ -1385,6 +1343,9 @@ export default function ResultsPage() {
                 </span>
               ))}
             </div>
+            <span className="text-xs font-semibold text-foreground-muted">
+              Next step: <strong className="text-foreground">{simpleStage.nextStep}</strong>
+            </span>
           </div>
 
           {/* Sanitized error warnings */}
@@ -1395,393 +1356,184 @@ export default function ResultsPage() {
             canRetry={canRetry}
           />
         </section>
-      )}
 
       {/* ── Main Tabbed Diagnostic Workstation ────────────────────────────── */}
-      <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
+      <div ref={tabsSectionRef} className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
         <div className="px-5 pt-3 pb-2 sm:pb-0 border-b border-border bg-background/50 flex flex-wrap items-center justify-between gap-3 no-print">
           <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="underline" />
-
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-surface-secondary border border-border shrink-0 mb-1 sm:mb-2" role="group" aria-label="Perspective View Switcher">
-            <button
-              type="button"
-              aria-pressed={lens === 'clinician'}
-              onClick={() => setLens('clinician')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                lens === 'clinician'
-                  ? 'bg-primary text-primary-foreground shadow-2xs'
-                  : 'text-foreground-muted hover:text-foreground'
-              }`}
-            >
-              <Stethoscope size={12} />
-              <span>Doctor View</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={lens === 'patient'}
-              onClick={() => setLens('patient')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                lens === 'patient'
-                  ? 'bg-primary text-primary-foreground shadow-2xs'
-                  : 'text-foreground-muted hover:text-foreground'
-              }`}
-            >
-              <HeartHandshake size={12} />
-              <span>Patient View</span>
-            </button>
-          </div>
         </div>
 
         <div className="p-6">
           <ErrorBoundary title="Diagnostic Section Error">
             <Suspense fallback={<PanelLoader />}>
 
-              {/* ── Summary Tab (Dual-Lens aware) ───────────────────────── */}
+              {/* ── Summary Tab ────────────────────────────────────────── */}
               {activeTab === 'summary' && (
-                lens === 'patient' ? (
-                  <div className="space-y-8 font-sans">
-                    {/* 0. Plain-English Explainable AI & Counterfactuals */}
-                    <PlainEnglishXAI results={results} fusion={fusion} mri={mri} />
+                  <div className="space-y-6">
 
-                    {/* 1. At-A-Glance Assessment Highlights (4 friendly cards) */}
-                    <section aria-label="What we looked at">
-                      <div className="flex items-center justify-between mb-4">
-                        <div>
-                          <h3 className="font-heading text-lg font-bold text-foreground">
-                            What We Evaluated
-                          </h3>
-                          <p className="text-xs font-medium text-foreground-muted mt-0.5">
-                            Everyday breakdown of the completed checks
-                          </p>
-                        </div>
-                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                          {modalityCoverage.filter((m) => m.present).length} Checks Completed
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {/* Card 1: Memory */}
-                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0">
-                              <Sparkles size={18} />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-foreground">Memory & Recall Exercises</h4>
-                              <p className="text-[11px] text-foreground-muted font-medium">15 guided recall & orientation questions</p>
-                            </div>
-                          </div>
-                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
-                            {hasCog
-                              ? `Completed ${cogAnswered} items. Patterns show how you remember short lists and track time. Mild variation was observed, while general orientation remains strong.`
-                              : 'Memory screening questionnaire was not completed for this session.'}
-                          </p>
-                        </div>
-
-                        {/* Card 2: Voice & Speech */}
-                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0">
-                              <HeartPulse size={18} />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-foreground">Voice Acoustics & Speech Flow</h4>
-                              <p className="text-[11px] text-foreground-muted font-medium">Vocal rhythm, hesitation, and expression</p>
-                            </div>
-                          </div>
-                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
-                            {transcriptWords > 0
-                              ? `Analyzed ${transcriptWords} words spoken. Natural voice tempo, clarity, and phrasing were measured. Language patterns were coherent and communicative.`
-                              : (sentiment.clinical_summary || 'Voice recording was evaluated for vocal pause cadence and clarity.')}
-                          </p>
-                        </div>
-
-                        {/* Card 3: Brain Scan */}
-                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
-                              <Brain size={18} />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-foreground">Brain Scan Review (MRI)</h4>
-                              <p className="text-[11px] text-foreground-muted font-medium">High-resolution structural imaging</p>
-                            </div>
-                          </div>
-                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
-                            {mri.stage
-                              ? `Brain scan reviewed for memory centers like the temporal lobe. Deep learning analysis noted patterns corresponding to ${mri.stage}.`
-                              : 'No brain MRI scan was uploaded for this assessment session.'}
-                          </p>
-                        </div>
-
-                        {/* Card 4: Health & Lifestyle */}
-                        <div className="p-5 rounded-2xl border border-border bg-surface hover:border-border-strong transition-all space-y-2.5 shadow-xs">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                              <ShieldCheck size={18} />
-                            </div>
-                            <div>
-                              <h4 className="text-sm font-bold text-foreground">Health & Cardiovascular Profile</h4>
-                              <p className="text-[11px] text-foreground-muted font-medium">Sleep, blood pressure, and family factors</p>
-                            </div>
-                          </div>
-                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
-                            {risk.overall_risk_score != null
-                              ? `Scored ${risk.factors_assessed || 18} lifestyle indicators. Modifiable factors such as blood pressure regulation, deep sleep, and routine physical activity support long-term brain resilience.`
-                              : 'Health risk questionnaire not provided.'}
-                          </p>
-                        </div>
-                      </div>
-                    </section>
-
-                    {/* 2. Interactive "Questions to Ask Your Doctor" Checklist */}
-                    <section aria-label="Questions for Your Doctor" className="p-5 sm:p-6 rounded-2xl border border-primary/20 bg-primary/5 space-y-4 shadow-xs">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    {/* Step 1: Each Test Result (4 color-coded cards) */}
+                    <section aria-label="Each Test Result" className="rounded-2xl border border-border overflow-hidden bg-surface">
+                      <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 font-bold">
-                            <ListChecks size={18} />
-                          </div>
-                          <div>
-                            <h3 className="font-heading text-base font-bold text-foreground">
-                              Questions to Ask Your Neurologist or Physician
-                            </h3>
-                            <p className="text-xs text-foreground-muted">
-                              Check off questions as you prepare for your next clinic appointment.
-                            </p>
-                          </div>
+                          <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-extrabold">Step 1</span>
+                          <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
+                            Each Test Result
+                          </h3>
                         </div>
-
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          icon={Printer}
-                          onClick={handlePrintDoctorQuestions}
-                          className="shrink-0 bg-surface text-primary border-primary/30 hover:bg-primary/10 font-bold min-h-[36px]"
-                        >
-                          Print Checklist for My Visit
-                        </Button>
+                        <span className="text-xs font-semibold text-foreground-muted">Individual test breakdown</span>
                       </div>
 
-                      <div className="space-y-2 pt-1">
-                        {DOCTOR_QUESTIONS.map((q) => {
-                          const isChecked = !!checkedQuestions[q.id];
+                      <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {evidenceSummaryRows.map((row) => {
+                          const RowIcon = row.Icon || Brain;
                           return (
-                            <div
-                              key={q.id}
-                              onClick={() => toggleQuestion(q.id)}
-                              className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer select-none ${
-                                isChecked
-                                  ? 'bg-emerald-500/10 border-emerald-500/30 text-foreground'
-                                  : 'bg-surface border-border text-foreground hover:border-primary/40'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                className="mt-0.5 text-primary focus:outline-none"
-                                aria-label={isChecked ? `Uncheck question` : `Check question`}
-                              >
-                                {isChecked ? <CheckSquare size={18} className="text-emerald-500" /> : <Square size={18} />}
-                              </button>
-                              <div className="flex-1 text-xs sm:text-sm leading-relaxed">
-                                <span className="font-bold text-primary mr-1.5 text-[11px] uppercase tracking-wider">[{q.category}]</span>
-                                <span className={isChecked ? 'line-through text-foreground-muted' : 'font-medium text-foreground'}>
-                                  {q.text}
-                                </span>
+                            <div key={row.key || row.modality} className={`p-4 rounded-xl border border-border bg-background/60 ${row.accentBorder || ''} space-y-2 hover:border-border-strong transition-colors`}>
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${row.badgeBg || 'bg-primary/10 text-primary'}`}>
+                                    <RowIcon size={15} />
+                                  </span>
+                                  <span className="font-bold text-foreground text-sm">{row.modality}</span>
+                                </div>
+                                <Badge variant={getStatusBadgeVariant(row.status)}>
+                                  {row.status}
+                                </Badge>
                               </div>
+                              <p className="text-xs font-mono font-semibold text-foreground">{row.finding}</p>
+                              <p className="text-xs text-foreground-muted leading-relaxed">{row.interpretation}</p>
                             </div>
                           );
                         })}
                       </div>
-
-                      {/* Family Notes Box */}
-                      <div className="pt-2">
-                        <label className="text-xs font-bold text-foreground block mb-1.5">
-                          Personal Notes to Bring to the Doctor:
-                        </label>
-                        <textarea
-                          value={doctorNotes}
-                          onChange={(e) => setDoctorNotes(e.target.value)}
-                          placeholder="Write any symptoms, medication changes, or specific questions you want to discuss with the doctor..."
-                          className="w-full p-3 rounded-xl border border-border bg-surface text-xs font-medium text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-primary min-h-[70px]"
-                        />
-                      </div>
                     </section>
 
-                    {/* 3. Daily Living & Brain Health Habits */}
-                    <section aria-label="Everyday Brain Health Guide">
-                      <h3 className="font-heading text-lg font-bold text-foreground mb-3">
-                        Supportive Habits for Daily Living & Brain Health
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="p-5 rounded-2xl border border-border bg-surface space-y-2 shadow-xs">
-                          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-sm">
-                            1
+                    {/* Step 2: How the final result was calculated (Hybrid Two-Tier Fusion) */}
+                    {(fusion.method || (fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0)) && (
+                      <section aria-label="How the final result was calculated" className="rounded-2xl border border-border overflow-hidden bg-surface-secondary/25">
+                        <div className="px-5 py-3.5 bg-surface-secondary/60 border-b border-border flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 text-xs font-extrabold">Step 2</span>
+                            <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
+                              How the Final Result Was Calculated
+                            </h3>
                           </div>
-                          <h4 className="text-sm font-bold text-foreground">Routine & Memory Anchors</h4>
-                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
-                            Keep everyday items (keys, glasses, phones) in designated trays. Use a visible wall calendar or phone reminders for appointments and medications.
-                          </p>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={openFusionTab}
+                              className="text-xs font-bold text-indigo-500 hover:underline cursor-pointer"
+                            >
+                              Open Interactive Simulator →
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setShowTechnicalDetails((v) => !v)}
+                              className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                            >
+                              {showTechnicalDetails ? 'Hide Technical Details' : 'Show Technical Details'}
+                            </button>
+                          </div>
                         </div>
 
-                        <div className="p-5 rounded-2xl border border-border bg-surface space-y-2 shadow-xs">
-                          <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center font-bold text-sm">
-                            2
-                          </div>
-                          <h4 className="text-sm font-bold text-foreground">Nutrition & Gentle Exercise</h4>
-                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
-                            The MIND and Mediterranean diets (berries, leafy greens, olive oil, fish) nourish brain cells. A daily 20–30 minute brisk walk supports cerebral blood flow.
-                          </p>
-                        </div>
-
-                        <div className="p-5 rounded-2xl border border-border bg-surface space-y-2 shadow-xs">
-                          <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-500 flex items-center justify-center font-bold text-sm">
-                            3
-                          </div>
-                          <h4 className="text-sm font-bold text-foreground">Social & Mental Vitality</h4>
-                          <p className="text-xs text-foreground-muted leading-relaxed font-medium">
-                            Engage in conversational storytelling, music, reading, or puzzles. Regular social interaction strengthens cognitive reserve and elevates mood.
-                          </p>
-                        </div>
-                      </div>
-                    </section>
-
-                    {/* 4. Empathetic Guide to Medical Terms */}
-                    <section aria-label="Medical Terms Explained">
-                      <div className="p-5 sm:p-6 rounded-2xl border border-border bg-surface space-y-3.5 shadow-xs">
-                        <div className="flex items-center gap-2">
-                          <BookOpen size={16} className="text-primary" />
-                          <h3 className="font-heading text-sm font-bold text-foreground uppercase tracking-wider">
-                            Understanding Common Terms in This Report
-                          </h3>
-                        </div>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-                          {GLOSSARY_TERMS.map((g) => (
-                            <div key={g.term} className="p-3.5 rounded-xl bg-surface-secondary border border-border/80 space-y-1">
-                              <span className="text-xs font-bold text-foreground block">{g.term}</span>
-                              <p className="text-[11px] text-foreground-muted leading-relaxed font-medium">
-                                {g.simple}
+                        <div className="p-5 space-y-4">
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div className="p-3 rounded-lg bg-surface border border-border space-y-1">
+                              <span className="font-bold text-foreground block">1. Voice &amp; Words Combined</span>
+                              <p className="text-foreground-muted leading-relaxed">
+                                Voice sound and spoken words are combined first into one Speech score.
                               </p>
                             </div>
-                          ))}
-                        </div>
-                      </div>
-                    </section>
-                  </div>
-                ) : (
-                  /* ── CLINICIAN DETAILED SUMMARY VIEW ── */
-                  <div className="space-y-6">
-
-                    {/* 1. What we found — all test results in one simple table */}
-                    <section aria-label="What we found">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
-                          What we found
-                        </h3>
-                        <span className="text-sm font-semibold text-foreground-muted">All test results in one place</span>
-                      </div>
-
-                      <div className="overflow-x-auto rounded-xl border border-border">
-                        <table className="w-full text-left text-[15px] border-collapse select-text">
-                          <thead className="bg-background/50 border-b border-border text-foreground-muted text-[15px] font-bold uppercase tracking-wider">
-                            <tr>
-                              <th scope="col" className="py-3.5 px-4 w-1/4">Test</th>
-                              <th scope="col" className="py-3.5 px-4 w-1/3">What we saw</th>
-                              <th scope="col" className="py-3.5 px-4">What it means</th>
-                              <th scope="col" className="py-3.5 px-4 w-32 text-right">Result</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-border font-medium">
-                            {evidenceSummaryRows.map((row, idx) => (
-                              <tr key={idx} className="hover:bg-surface-hover transition-colors">
-                                <td className="py-3.5 px-4 font-bold text-foreground text-[15px]">
-                                  {row.modality}
-                                </td>
-                                <td className="py-3.5 px-4 font-mono text-[15px] text-foreground font-semibold">
-                                  {row.finding}
-                                </td>
-                                <td className="py-3.5 px-4 text-foreground-muted text-[15px] font-medium leading-relaxed">
-                                  {row.interpretation}
-                                </td>
-                                <td className="py-3.5 px-4 text-right">
-                                  <Badge variant={row.status === 'High Risk' || row.status === 'Error' ? 'danger' : row.status === 'Mild Risk' ? 'warning' : row.status === 'Normal' ? 'success' : 'neutral'}>
-                                    {row.status}
-                                  </Badge>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </section>
-
-                    {/* 2. How the answer was made (fusion contributions) */}
-                    {(fusion.method || (fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0)) && (
-                      <section aria-label="How the answer was made">
-                        <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider mb-3">
-                          How the answer was made
-                        </h3>
-                        <div className="p-4 rounded-xl border border-border bg-background/50 space-y-3">
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            {fusion.method && (
-                              <span
-                                title={fusion.method}
-                                className="font-bold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
-                              >
-                                Combined {(fusion.active_modalities || []).length || 'several'} tests
-                              </span>
-                            )}
-                            {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
-                              <div className="flex items-center gap-2">
-                                <Badge variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : fusion.modality_agreement === 'Moderate' ? 'warning' : 'danger'}>
-                                  Tests agree: {fusion.modality_agreement}
-                                </Badge>
-                                <AgreementMeter agreement={fusion.modality_agreement} />
-                              </div>
-                            )}
-                            {fusion.epistemic_uncertainty != null && (
-                              <span className="font-mono text-foreground-muted">uncertainty σ² = {fusion.epistemic_uncertainty}</span>
-                            )}
+                            <div className="p-3 rounded-lg bg-surface border border-border space-y-1">
+                              <span className="font-bold text-foreground block">2. Clearer Tests Count More</span>
+                              <p className="text-foreground-muted leading-relaxed">
+                                Base weights (MRI 40%, Memory 25%, Speech 20%, Risk 15%) adjust by clarity and re-balance to 100%.
+                              </p>
+                            </div>
+                            <div className="p-3 rounded-lg bg-surface border border-border space-y-1">
+                              <span className="font-bold text-foreground block">3. Borderline Signals Kept</span>
+                              <p className="text-foreground-muted leading-relaxed">
+                                Full percentages from each test are added together so mild signals are never rounded away.
+                              </p>
+                            </div>
                           </div>
 
                           {fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0 && (
-                            <div className="space-y-2">
+                            <div className="space-y-2.5">
                               {Object.entries(fusion.modality_contributions)
                                 .sort((a, b) => b[1] - a[1])
-                                .map(([mod, pct]) => (
-                                  <div key={mod} className="space-y-1">
-                                    <div className="flex items-center justify-between text-xs">
-                                      <span className="font-bold text-foreground capitalize">{mod}</span>
-                                      <span className="font-mono font-bold text-indigo-400">{Number(pct).toFixed(1)}%</span>
+                                .map(([mod, pct]) => {
+                                  const meta = MODALITY_META[mod];
+                                  const outcome = getModalityOutcome(mod);
+                                  return (
+                                    <div key={mod} className="space-y-1">
+                                      <div className="flex items-center justify-between text-xs gap-2">
+                                        <span className="font-bold text-foreground">
+                                          {meta?.simpleLabel || mod}
+                                          {outcome && (
+                                            <span className="font-semibold text-foreground-muted"> → pointed to {outcome}</span>
+                                          )}
+                                        </span>
+                                        <span className="font-mono font-bold text-indigo-400 shrink-0">{Math.round(Number(pct) || 0)}% weight</span>
+                                      </div>
+                                      <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
+                                        <div className={`h-full rounded-full ${meta?.color || 'bg-indigo-500'}`} style={{ width: `${Math.min(100, Number(pct) || 0)}%` }} />
+                                      </div>
                                     </div>
-                                    <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
-                                      <div className={`h-full rounded-full ${MODALITY_META[mod]?.color || 'bg-indigo-500'}`} style={{ width: `${Math.min(100, Number(pct) || 0)}%` }} />
-                                    </div>
-                                  </div>
-                                ))}
+                                  );
+                                })}
                             </div>
+                          )}
+
+                          {fusion.missing_modalities?.length > 0 && (
+                            <p className="text-xs text-foreground-muted font-medium bg-surface px-3 py-2 rounded-lg border border-border">
+                              {fusion.missing_modalities.map((m) => MODALITY_META[m]?.simpleLabel || m).join(', ')}{' '}
+                              {fusion.missing_modalities.length === 1 ? 'was' : 'were'} not uploaded, so the remaining tests were re-balanced to add up to 100%.
+                            </p>
                           )}
 
                           <div className="flex flex-wrap gap-1.5">
                             {(fusion.active_modalities || []).map((m) => (
-                              <span key={`a-${m}`} className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 capitalize">
-                                ✓ {m}
+                              <span key={`a-${m}`} className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                ✓ {MODALITY_META[m]?.simpleLabel || m}
                               </span>
                             ))}
                             {(fusion.missing_modalities || []).map((m) => (
-                              <span key={`m-${m}`} className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface text-foreground-muted border border-border capitalize">
-                                ○ {m}: not done
+                              <span key={`m-${m}`} className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface text-foreground-muted border border-border">
+                                ○ {MODALITY_META[m]?.simpleLabel || m}: skipped
                               </span>
                             ))}
                           </div>
 
-                          {fusion.evidence_summary?.length > 0 && (
-                            <ul className="space-y-1">
-                              {fusion.evidence_summary.map((e, i) => (
-                                <li key={i} className="flex items-start gap-1.5 text-xs text-foreground-muted font-medium">
-                                  <ChevronRight size={12} className="text-indigo-400 shrink-0 mt-0.5" /> {e}
-                                </li>
-                              ))}
-                            </ul>
+                          {showTechnicalDetails && (
+                            <div className="p-3 rounded-lg bg-surface border border-border space-y-2 text-xs">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {fusion.method && (
+                                  <span className="font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                    Method: {fusion.method}
+                                  </span>
+                                )}
+                                <span className="font-mono px-2 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border">
+                                  Stage: {stage}
+                                </span>
+                                {fusion.epistemic_uncertainty != null && (
+                                  <span className="font-mono px-2 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border">
+                                    σ² = {fusion.epistemic_uncertainty}
+                                  </span>
+                                )}
+                              </div>
+                              {fusion.summary && (
+                                <p className="text-foreground-muted leading-relaxed">{fusion.summary}</p>
+                              )}
+                              {fusion.evidence_summary?.length > 0 && (
+                                <ul className="space-y-1">
+                                  {fusion.evidence_summary.map((e, i) => (
+                                    <li key={i} className="flex items-start gap-1.5 text-foreground-muted font-medium">
+                                      <ChevronRight size={12} className="text-indigo-400 shrink-0 mt-0.5" /> {e}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
                           )}
 
                           {fusion.uncertainty_factors?.length > 0 && (
@@ -1796,29 +1548,40 @@ export default function ResultsPage() {
                       </section>
                     )}
 
-                    {/* 3. What the person said (speech test) */}
+                    {/* Step 3: What the person said (speech test) */}
                     {audioTx?.text && (
-                      <section aria-label="What the person said">
-                        <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider mb-3">
-                          What the person said
-                        </h3>
-                        <div className="p-4 rounded-xl border border-border bg-background/50 space-y-2.5">
+                      <section aria-label="What the person said" className="rounded-2xl border border-border overflow-hidden bg-surface">
+                        <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center gap-2.5">
+                          <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-500 text-xs font-extrabold">Step 3</span>
+                          <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
+                            What the Person Said
+                          </h3>
+                        </div>
+                        <div className="p-5 space-y-2.5">
                           <p className="text-sm text-foreground leading-relaxed font-medium">
                             “{audioTx.text.slice(0, 420)}{audioTx.text.length > 420 ? '…' : ''}”
                           </p>
                           <div className="flex flex-wrap gap-1.5 text-[11px] font-mono font-bold">
-                            {audioTx.method && <span className="px-2 py-0.5 rounded-md bg-surface text-foreground-muted border border-border">{audioTx.method}</span>}
+                            {audioTx.method && <span className="px-2 py-0.5 rounded-md bg-surface-secondary text-foreground-muted border border-border">{audioTx.method}</span>}
                           </div>
                         </div>
                       </section>
                     )}
 
-                    {/* 4. What to do next — tap to tick off */}
-                    <section aria-label="What to do next">
-                      <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider mb-3">
-                        What to do next
-                      </h3>
-                      <div className="space-y-2">
+                    {/* Step 4: What to do next — tap to tick off */}
+                    <section aria-label="What to do next" className="rounded-2xl border border-border overflow-hidden bg-surface">
+                      <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold">
+                            {audioTx?.text ? 'Step 4' : 'Step 3'}
+                          </span>
+                          <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
+                            What to Do Next
+                          </h3>
+                        </div>
+                        <span className="text-xs font-semibold text-foreground-muted">Tap any item to mark done</span>
+                      </div>
+                      <div className="p-5 space-y-2">
                         {actionableNextSteps.map((step) => {
                           const isDone = !!checkedActions[step.id];
                           return (
@@ -1862,43 +1625,54 @@ export default function ResultsPage() {
                     </section>
 
                   </div>
-                )
               )}
 
-              {/* ── Test Details Tab (all 3 test groups in one place) ────── */}
+              {/* ── Test Details Tab (4 separately bounded cards) ───────── */}
               {activeTab === 'details' && (
-                <div className="space-y-8">
+                <div className="space-y-6">
                   {Object.keys(mri).length > 0 && (
-                    <div className="space-y-3">
-                      <div>
-                        <h3 className="text-sm font-extrabold text-foreground">1. Brain scan (MRI)</h3>
-                        <p className="text-xs text-foreground-muted font-medium">Photo of the brain showing shrinkage</p>
+                    <section className="rounded-2xl border border-border border-l-4 border-l-indigo-500 overflow-hidden bg-surface">
+                      <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-foreground">1. Brain Scan (MRI)</h3>
+                          <p className="text-xs text-foreground-muted font-medium">3D brain scan review and highlighted areas</p>
+                        </div>
+                        {getModalityOutcome('mri') && (
+                          <Badge variant={getStatusBadgeVariant(getModalityOutcome('mri'))}>{getModalityOutcome('mri')}</Badge>
+                        )}
                       </div>
-                      <MRIResults mri={mri} />
-                    </div>
+                      <div className="p-5">
+                        <MRIResults mri={mri} />
+                      </div>
+                    </section>
                   )}
 
                   {Object.keys(cognitive).length > 0 && (
-                    <div className="space-y-4">
-                      <div>
-                        <h3 className="text-sm font-extrabold text-foreground">2. Memory & speech tests</h3>
-                        <p className="text-xs text-foreground-muted font-medium">15 short questions + listening to how clearly the person speaks</p>
+                    <section className="rounded-2xl border border-border border-l-4 border-l-amber-500 overflow-hidden bg-surface">
+                      <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-foreground">2. Memory &amp; Thinking Test</h3>
+                          <p className="text-xs text-foreground-muted font-medium">15 short questions across memory, attention, and language</p>
+                        </div>
+                        {getModalityOutcome('cognitive') && (
+                          <Badge variant={getStatusBadgeVariant(getModalityOutcome('cognitive'))}>{getModalityOutcome('cognitive')}</Badge>
+                        )}
                       </div>
-                      <div>
+                      <div className="p-5 space-y-3">
                         {(cognitive.impairment_level || cognitive.risk_label) && (
-                          <div className="flex flex-wrap gap-1.5 mb-3">
+                          <div className="flex flex-wrap gap-1.5">
                             {cognitive.impairment_level && cognitive.impairment_level !== 'Not Assessed' && (
                               <span className={`text-[11px] font-bold px-2.5 py-1 rounded-lg border ${cognitive.impairment_level === 'Normal' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' : cognitive.impairment_level === 'Mild' ? 'bg-amber-500/10 text-amber-500 border-amber-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'}`}>
                                 {cognitive.impairment_level} impairment
                               </span>
                             )}
                             {cognitive.risk_label && cognitive.risk_label !== 'Not Assessed' && (
-                              <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-surface text-foreground-muted border border-border">
+                              <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-surface-secondary text-foreground-muted border border-border">
                                 {cognitive.risk_label}
                               </span>
                             )}
                             {cognitive.total_questions ? (
-                              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-surface text-foreground-muted border border-border">
+                              <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-surface-secondary text-foreground-muted border border-border">
                                 {cognitive.questions_completed ?? cognitive.tests_completed ?? 0}/{cognitive.total_questions} questions answered
                               </span>
                             ) : null}
@@ -1906,9 +1680,34 @@ export default function ResultsPage() {
                         )}
                         <CognitiveResults cognitive={cognitive} />
                       </div>
-                      <div>
-                        {audioTx && (audioTx.acoustic_features || audioTx.linguistic_biomarkers) ? (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                    </section>
+                  )}
+
+                  {(Object.keys(sentiment).length > 0 || !!audioTx?.text) && (
+                    <section className="rounded-2xl border border-border border-l-4 border-l-purple-500 overflow-hidden bg-surface">
+                      <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-foreground">3. Voice &amp; Speech Check</h3>
+                          <p className="text-xs text-foreground-muted font-medium">Voice tone, pauses, and spoken word analysis</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {getModalityOutcome('speech') && (
+                            <Badge variant={getStatusBadgeVariant(getModalityOutcome('speech'))}>{getModalityOutcome('speech')}</Badge>
+                          )}
+                          {audioTx && (audioTx.acoustic_features || audioTx.linguistic_biomarkers) && (
+                            <button
+                              type="button"
+                              onClick={() => setShowRawSpeech((v) => !v)}
+                              className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                            >
+                              {showRawSpeech ? 'Hide Raw Numbers' : 'Show Raw Numbers'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="p-5">
+                        {showRawSpeech && audioTx && (audioTx.acoustic_features || audioTx.linguistic_biomarkers) ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
                             {audioTx.acoustic_features && Object.keys(audioTx.acoustic_features).length > 0 && (
                               <div className="p-3.5 rounded-xl bg-background border border-border/80 space-y-2">
                                 <span className="text-[10px] font-bold text-foreground-muted uppercase tracking-wider block">Sound measurements</span>
@@ -1937,16 +1736,22 @@ export default function ResultsPage() {
                         ) : null}
                         <SpeechResults sentiment={sentiment} transcription={audioTx} />
                       </div>
-                    </div>
+                    </section>
                   )}
 
                   {Object.keys(risk).length > 0 && (
-                    <div className="space-y-3">
-                      <div>
-                        <h3 className="text-sm font-extrabold text-foreground">3. Health risks</h3>
-                        <p className="text-xs text-foreground-muted font-medium">Blood pressure, sleep, lifestyle and family factors (18 checks)</p>
+                    <section className="rounded-2xl border border-border border-l-4 border-l-rose-500 overflow-hidden bg-surface">
+                      <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-foreground">4. Health &amp; Risk Factors</h3>
+                          <p className="text-xs text-foreground-muted font-medium">Blood pressure, sleep, lifestyle and family factors (18 checks)</p>
+                        </div>
+                        {getModalityOutcome('risk') && (
+                          <Badge variant={getStatusBadgeVariant(getModalityOutcome('risk'))}>{getModalityOutcome('risk')}</Badge>
+                        )}
                       </div>
-                      <RiskResults risk={risk} />
+                      <div className="p-5 space-y-4">
+                        <RiskResults risk={risk} />
                       {(risk.category_scores && Object.keys(risk.category_scores).length > 0) || risk.modifiable_risk != null ? (
                         <div className="p-4 rounded-xl border border-border bg-background/50 space-y-3">
                           <h4 className="text-xs font-bold text-foreground uppercase tracking-wider">Risk breakdown</h4>
@@ -1988,10 +1793,11 @@ export default function ResultsPage() {
                           )}
                         </div>
                       ) : null}
-                    </div>
+                      </div>
+                    </section>
                   )}
 
-                  {Object.keys(mri).length === 0 && Object.keys(cognitive).length === 0 && Object.keys(risk).length === 0 && (
+                  {Object.keys(mri).length === 0 && Object.keys(cognitive).length === 0 && Object.keys(sentiment).length === 0 && !audioTx?.text && Object.keys(risk).length === 0 && (
                     <div className="py-10 text-center text-xs text-foreground-muted border border-dashed border-border rounded-2xl">
                       No test details in this report yet.
                     </div>
@@ -1999,52 +1805,51 @@ export default function ResultsPage() {
                 </div>
               )}
 
-              {/* ── Why This Result Tab (simple reasons + full AI proof) ─── */}
+              {/* ── Why This Result Tab (simple reasons + visual AI proof) ─── */}
               {activeTab === 'why' && (
-                <div className="space-y-8">
-                  <PlainEnglishXAI results={results} fusion={fusion} mri={mri} />
-
-                  <div className="space-y-3">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-foreground">How evidence was weighted</h3>
-                      <p className="text-xs text-foreground-muted font-medium">These are normalized rule-based modality weights, not feature-level attributions.</p>
-                    </div>
-                    {keyClinicalFindings.length === 0 ? (
-                      <p className="p-4 rounded-xl border border-border bg-background/50 text-xs text-foreground-muted">No fusion weights were returned for this result.</p>
-                    ) : keyClinicalFindings.map((item, idx) => (
-                      <div key={idx} className="p-4 rounded-xl border border-border bg-background/50 space-y-2">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-foreground">{item.label}</span>
-                          <span className="font-mono font-bold text-indigo-400">{item.value}% weight</span>
-                        </div>
-                        <div className="w-full bg-border rounded-full h-2 overflow-hidden">
-                          <div className={`h-full ${item.color} rounded-full`} style={{ width: `${item.value}%` }} />
-                        </div>
-                        <p className="text-[11px] text-foreground-muted">
-                          Source: {item.category}. This is a modality weight, not a patient-specific feature impact.
-                        </p>
+                <div className="space-y-6">
+                  <section className="rounded-2xl border border-border overflow-hidden bg-surface">
+                    <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center gap-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-xs font-extrabold">Part 1</span>
+                      <div>
+                        <h3 className="text-sm font-extrabold text-foreground">Simple Reasons Behind This Result</h3>
+                        <p className="text-xs text-foreground-muted font-medium">Why the AI gave this answer and what could change it</p>
                       </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-3">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-foreground">Diagnostic Proof & Explainability</h3>
-                      <p className="text-xs text-foreground-muted font-medium">Grad-CAM visual attention, multimodal attribution, and step-by-step reasoning.</p>
                     </div>
-                    <XAIPanel
-                      aiExplanation={aiExplanation}
-                      mri={mri}
-                      fusion={fusion}
-                      results={results}
-                    />
-                  </div>
+                    <div className="p-5">
+                      <PlainEnglishXAI results={results} fusion={fusion} mri={mri} />
+                    </div>
+                  </section>
+
+                  <section className="rounded-2xl border border-border overflow-hidden bg-surface">
+                    <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center gap-2.5">
+                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 text-xs font-extrabold">Part 2</span>
+                      <div>
+                        <h3 className="text-sm font-extrabold text-foreground">Visual AI Proof</h3>
+                        <p className="text-xs text-foreground-muted font-medium">Where the AI looked in the brain scan and which factors mattered most</p>
+                      </div>
+                    </div>
+                    <div className="p-5">
+                      <XAIPanel
+                        aiExplanation={aiExplanation}
+                        mri={mri}
+                        fusion={fusion}
+                        results={results}
+                      />
+                    </div>
+                  </section>
                 </div>
               )}
 
-              {/* ── Fusion & Formulas Tab (interactive model fusion & math) ─ */}
+              {/* ── How Fusion Works Tab ─────────────────────────────────── */}
               {activeTab === 'fusion' && (
-                <FusionArchitectureTab initialAnalysis={results} />
+                <div className="space-y-5">
+                  <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-foreground-muted leading-relaxed">
+                    <strong className="text-foreground font-bold">Interactive Fusion Simulator:</strong>{' '}
+                    See how Hybrid Two-Tier Calibrated Fusion combines Brain Scan (MRI), Memory Test, Voice &amp; Speech, and Risk Factors—and try adjusting scores or weights below.
+                  </div>
+                  <FusionArchitectureTab initialAnalysis={results} />
+                </div>
               )}
 
             </Suspense>

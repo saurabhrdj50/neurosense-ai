@@ -4,7 +4,7 @@ import { motion as Motion, AnimatePresence } from 'framer-motion';
 import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
   Brain, Printer, Plus, RefreshCw,
-  FileCheck, CheckSquare, Square, ChevronRight, ChevronDown, User, Sparkles, Search, Calendar, FileText,
+  FileCheck, Square, ChevronRight, ChevronDown, User, Sparkles, Search, Calendar, FileText,
   Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, Mic
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -222,8 +222,7 @@ export default function ResultsPage() {
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const downloadRef = useRef(null);
 
-  /* Interactive Recommendation Checklist State */
-  const [checkedActions, setCheckedActions] = useState({});
+  /* Interactive Controls State */
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [showRawSpeech, setShowRawSpeech] = useState(false);
   const [detailFilter, setDetailFilter] = useState('all');
@@ -557,10 +556,6 @@ export default function ResultsPage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const toggleAction = (id) => {
-    setCheckedActions((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
   if (loading) return <ResultsPageSkeleton />;
 
   /* ── 1. LIST VIEW MODE (Default View showing Past Analysis History) ─────── */
@@ -787,7 +782,6 @@ export default function ResultsPage() {
   const risk = results.risk_profile || {};
   const fusion = results.final_stage || {};
   const patient = results.patient_info || {};
-  const recommendations = results.recommendations || {};
   const aiExplanation = results.ai_explanation || null;
   const audioTx = results.audio_transcription || null;
 
@@ -948,31 +942,6 @@ export default function ResultsPage() {
     audio:     { label: 'Speech acoustic biomarkers', simpleLabel: 'Voice & Speech', category: 'Speech & Language', color: 'bg-purple-500' },
     risk:      { label: 'Clinical risk-factor profile', simpleLabel: 'Risk Factors', category: 'Risk factors', color: 'bg-indigo-500' },
   };
-
-  /* Backend-personalized recommendations drive the checklist */
-  const medRecs = recommendations.medical_recommendations || {};
-  const backendReferrals = Array.isArray(medRecs.referrals) ? medRecs.referrals : [];
-  const backendTips = Array.isArray(recommendations.lifestyle_recommendations?.tips)
-    ? recommendations.lifestyle_recommendations.tips
-    : (Array.isArray(recommendations.lifestyle_recommendations) ? recommendations.lifestyle_recommendations : []);
-  const urgencyToPriority = (u = '') => /urgent|important/i.test(u) ? 'High' : /recommended/i.test(u) ? 'Medium' : 'Routine';
-  const actionableNextSteps = (backendReferrals.length > 0 || backendTips.length > 0 || medRecs.follow_up)
-    ? [
-        ...backendReferrals.slice(0, 4).map((r, i) => ({
-          id: `referral-${i}`,
-          text: `${r.specialist || 'Specialist'} — ${r.reason || 'clinical evaluation'}${r.note ? ` (${r.note})` : ''}`,
-          priority: urgencyToPriority(r.urgency),
-          reasonTag: r.reason_tag || null,
-        })),
-        ...(medRecs.follow_up ? [{ id: 'followup', text: `Follow-up schedule: ${medRecs.follow_up}${medRecs.urgency_level ? ` (urgency: ${medRecs.urgency_level})` : ''}`, priority: 'Medium', reasonTag: 'Follow-Up Cadence' }] : []),
-        ...backendTips.slice(0, 3).map((t, i) => ({
-          id: `lifestyle-${i}`,
-          text: typeof t === 'string' ? t : `${t.category ? `[${t.category}] ` : ''}${t.tip || t.text || JSON.stringify(t)}`,
-          priority: t?.priority === 'high' ? 'High' : 'Routine',
-          reasonTag: typeof t === 'object' ? (t?.reason_tag || null) : null,
-        })),
-      ]
-    : [];
 
   const TABS = [
     { id: 'summary', label: 'Summary', icon: FileCheck },
@@ -1296,66 +1265,6 @@ export default function ResultsPage() {
                               {row.interpretation && (
                                 <p className="text-xs text-foreground-muted leading-relaxed">{row.interpretation}</p>
                               )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </section>
-
-                    {/* Step 2: What to Do Next — tap to tick off */}
-                    <section aria-label="What to do next" className="rounded-2xl border border-border overflow-hidden bg-surface">
-                      <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold">
-                            Step 2
-                          </span>
-                          <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
-                            What to Do Next
-                          </h3>
-                        </div>
-                        <span className="text-xs font-semibold text-foreground-muted">Tap any item to mark done</span>
-                      </div>
-                      <div className="p-5 space-y-2">
-                        {actionableNextSteps.length === 0 ? (
-                          <p className="text-xs text-foreground-muted">
-                            No personalized recommendations were generated for this assessment.
-                          </p>
-                        ) : actionableNextSteps.map((step) => {
-                          const isDone = !!checkedActions[step.id];
-                          return (
-                            <div
-                              key={step.id}
-                              onClick={() => toggleAction(step.id)}
-                              className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer select-none ${
-                                isDone
-                                  ? 'bg-emerald-500/5 border-emerald-500/30 text-foreground-muted'
-                                  : 'bg-background/50 border-border text-foreground hover:border-indigo-500/40'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                className="mt-0.5 text-indigo-400 hover:text-indigo-300 focus:outline-none"
-                                aria-label={isDone ? `Uncheck ${step.text}` : `Check ${step.text}`}
-                              >
-                                {isDone ? <CheckSquare size={18} className="text-emerald-400" /> : <Square size={18} />}
-                              </button>
-                              <div className="flex-1 text-sm leading-relaxed space-y-1">
-                                <span className={isDone ? 'line-through text-foreground-muted' : 'font-medium'}>
-                                  {step.text}
-                                </span>
-                                {step.reasonTag && (
-                                  <div>
-                                    <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                                      Why: {step.reasonTag}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                              <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md ${
-                                step.priority === 'High' ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20' : 'bg-surface text-foreground-muted border border-border'
-                              }`}>
-                                {step.priority}
-                              </span>
                             </div>
                           );
                         })}

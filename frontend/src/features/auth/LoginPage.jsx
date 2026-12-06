@@ -507,6 +507,12 @@ export default function LoginPage() {
                         const newRole = selectedRole === 'doctor' ? 'admin' : 'doctor';
                         setSelectedRole(newRole);
                         if (newRole === 'admin') setMode('login');
+                        setForm((prev) => ({
+                          ...prev,
+                          username: '',
+                          password: '',
+                          confirmPassword: ''
+                        }));
                         setErrors({});
                       }}
                       className="text-xs font-semibold text-primary hover:underline transition-colors"

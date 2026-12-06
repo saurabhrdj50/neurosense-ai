@@ -16,10 +16,10 @@ from app.ml.stages import STAGE_ORDER, STAGE_INDEX, risk_to_stage_index, cog_to_
 # Base prior weights — sum to 1.0. Speech evidence votes through 'sentiment'
 # (the Speech NLP channel); display-only sentiment objects never vote.
 DEFAULT_WEIGHTS = {
-    'mri':       0.40,
-    'cognitive': 0.25,
-    'sentiment': 0.20,
-    'risk':      0.15,
+    'mri':       0.35,
+    'cognitive': 0.20,
+    'sentiment': 0.35,
+    'risk':      0.10,
 }
 
 _EPS = 1e-9

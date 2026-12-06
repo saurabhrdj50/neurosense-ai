@@ -82,6 +82,9 @@ CONTENT_SIGNATURES = {
     'nifti': [
         b'\x1f\x8b',            # gzip (.nii.gz)
     ],
+    'npz': [
+        b'PK\x03\x04',          # ZIP archive (.npz)
+    ],
 }
 
 

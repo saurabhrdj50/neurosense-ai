@@ -162,6 +162,40 @@ def create_2_5d_samples(normalized: np.ndarray, selected_slices: np.ndarray) -> 
     return volume
 
 
+def is_npz_file(path: str) -> bool:
+    """Detect a NumPy .npz archive by extension or ZIP magic bytes."""
+    if str(path).lower().endswith('.npz'):
+        return True
+    try:
+        with open(path, 'rb') as f:
+            return f.read(4) == b'PK\x03\x04'
+    except OSError:
+        return False
+
+
+def load_npz_samples(path: str) -> np.ndarray:
+    """Load preprocessed (N, 224, 224, 3) float32 2.5D MRI slices from a .npz file."""
+    with np.load(path) as archive:
+        if 'images' in archive:
+            arr = archive['images']
+        elif 'data' in archive:
+            arr = archive['data']
+        else:
+            raise ValueError(f"NPZ archive must contain 'images' or 'data' array (found: {archive.files}).")
+
+    arr = np.asarray(arr, dtype=np.float32)
+    if arr.ndim != 4 or arr.shape[-1] != 3 or arr.shape[0] == 0:
+        raise ValueError(f"Expected NPZ array of shape (N, H, W, 3), got {arr.shape}.")
+
+    if arr.shape[1] != TARGET_SIZE or arr.shape[2] != TARGET_SIZE:
+        resized = [
+            np.stack([resize_preserve_aspect(arr[i, :, :, c]) for c in range(3)], axis=-1)
+            for i in range(arr.shape[0])
+        ]
+        arr = np.asarray(resized, dtype=np.float32)
+    return arr
+
+
 def preprocess_volume(path: str):
     data = load_volume(path)
     mask = estimate_brain_mask(data)
@@ -176,13 +210,18 @@ def render_volume_preview(path: str, size: int = 256) -> np.ndarray:
     Render a single uint8 axial slice (the middle informative one) for
     Grad-CAM heatmap overlays.
     """
-    data = load_volume(path)
-    mask = estimate_brain_mask(data)
-    normalized = zscore_brain(data, mask)
-    selected_slices = select_informative_slices(mask)
+    if is_npz_file(path):
+        samples = load_npz_samples(path)
+        center_sample = samples[len(samples) // 2]
+        slice_2d = resize_preserve_aspect(center_sample[:, :, 1], size)
+    else:
+        data = load_volume(path)
+        mask = estimate_brain_mask(data)
+        normalized = zscore_brain(data, mask)
+        selected_slices = select_informative_slices(mask)
 
-    center_index = int(selected_slices[len(selected_slices) // 2])
-    slice_2d = resize_preserve_aspect(normalized[:, :, center_index], size)
+        center_index = int(selected_slices[len(selected_slices) // 2])
+        slice_2d = resize_preserve_aspect(normalized[:, :, center_index], size)
 
     mn, mx = float(slice_2d.min()), float(slice_2d.max())
     if mx - mn > 1e-6:

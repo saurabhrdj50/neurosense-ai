@@ -128,7 +128,14 @@ class MRIClassifier:
         if self.model is None or not self.is_available:
             return self._error_result()
 
-        if self._is_nifti_file(image_path):
+        if self._is_npz_file(image_path):
+            from .nifti import load_npz_samples
+            samples = load_npz_samples(image_path)
+            # samples is (num_slices, 224, 224, 3) -> permute to (num_slices, 3, 224, 224)
+            tensor = torch.from_numpy(samples).permute(0, 3, 1, 2).float().to(self.device)
+            logits = self.model(tensor)
+            probs = torch.softmax(logits, dim=1).mean(dim=0)
+        elif self._is_nifti_file(image_path):
             from .nifti import preprocess_volume
             samples, _ = preprocess_volume(image_path)
             # samples is (num_slices, 224, 224, 3) -> permute to (num_slices, 3, 224, 224)
@@ -164,7 +171,7 @@ class MRIClassifier:
         if result.get('success') is not False and self.model is not None:
             preview_path = image_path
             cleanup_path = None
-            if self._is_nifti_file(image_path):
+            if self._is_nifti_file(image_path) or self._is_npz_file(image_path):
                 cleanup_path = self._write_preview_png(image_path)
                 if cleanup_path:
                     preview_path = cleanup_path
@@ -208,6 +215,11 @@ class MRIClassifier:
             'recommendations': ['Add a trained model file and rerun the analysis.'],
             'probabilities': {},
         }
+
+    @staticmethod
+    def _is_npz_file(path: str) -> bool:
+        from .nifti import is_npz_file
+        return is_npz_file(path)
 
     @staticmethod
     def _is_nifti_file(path: str) -> bool:

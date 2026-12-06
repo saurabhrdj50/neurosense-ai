@@ -118,10 +118,11 @@ export function MRIStep({ mriFile, setMriFile }) {
         accept={{
           'image/*': ['.jpg', '.jpeg', '.png', '.tif', '.tiff'],
           'application/x-nifti': ['.nii', '.nii.gz'],
-          'application/octet-stream': ['.nii', '.nii.gz']
+          'application/x-npz': ['.npz'],
+          'application/octet-stream': ['.nii', '.nii.gz', '.npz']
         }}
         label="Upload Structural MRI Scan"
-        hint="Supports NIfTI (.nii / .nii.gz), JPG, PNG, and TIFF"
+        hint="Supports NIfTI (.nii / .nii.gz), Preprocessed (.npz), JPG, PNG, and TIFF"
         file={mriFile}
         onFile={handleFileSelect}
         onClear={handleClear}

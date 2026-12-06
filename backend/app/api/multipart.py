@@ -45,7 +45,7 @@ def _allowed_file(fn: Optional[str]) -> bool:
     fn_lower = fn.lower()
     if fn_lower.endswith('.nii.gz'):
         return True
-    return '.' in fn and fn_lower.rsplit('.', 1)[1] in {'png', 'jpg', 'jpeg', 'gif', 'bmp', 'tiff', 'nii'}
+    return '.' in fn and fn_lower.rsplit('.', 1)[1] in {'png', 'jpg', 'jpeg', 'gif', 'bmp', 'tiff', 'nii', 'npz'}
 
 
 def _allowed_audio(fn: Optional[str]) -> bool:
@@ -60,7 +60,12 @@ def _valid_mri_upload(file_storage) -> bool:
         return False
     from app.shared.storage import sniff_content_category
     low = file_storage.filename.lower()
-    category = 'nifti' if (low.endswith('.nii.gz') or low.endswith('.nii')) else 'image'
+    if low.endswith('.nii.gz') or low.endswith('.nii'):
+        category = 'nifti'
+    elif low.endswith('.npz'):
+        category = 'npz'
+    else:
+        category = 'image'
     return sniff_content_category(file_storage, category)
 
 

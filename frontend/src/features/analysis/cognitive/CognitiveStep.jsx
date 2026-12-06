@@ -10,17 +10,17 @@ import {
 
 /* ── Cognitive domains covered by the screening profile ─────────────── */
 const DOMAIN_CONFIG = {
-  orientation:        { label: 'Orientation',        color: 'text-indigo-600 dark:text-indigo-400',  bg: 'bg-indigo-50 dark:bg-indigo-950',      border: 'border-indigo-200 dark:border-indigo-900', bar: 'from-indigo-400 to-indigo-600' },
-  immediate_memory:   { label: 'Immediate Memory',   color: 'text-purple-600 dark:text-purple-400',  bg: 'bg-purple-50 dark:bg-purple-950',      border: 'border-purple-200 dark:border-purple-900', bar: 'from-purple-400 to-purple-600' },
-  delayed_memory:     { label: 'Delayed Memory',     color: 'text-fuchsia-600 dark:text-fuchsia-400',bg: 'bg-fuchsia-50 dark:bg-fuchsia-950',    border: 'border-fuchsia-200 dark:border-fuchsia-900', bar: 'from-fuchsia-400 to-fuchsia-600' },
-  working_memory:     { label: 'Working Memory',     color: 'text-cyan-600 dark:text-cyan-400',      bg: 'bg-cyan-50 dark:bg-cyan-950',          border: 'border-cyan-200 dark:border-cyan-900', bar: 'from-cyan-400 to-cyan-600' },
-  attention:          { label: 'Attention',          color: 'text-emerald-600 dark:text-emerald-400',bg: 'bg-emerald-50 dark:bg-emerald-950',    border: 'border-emerald-200 dark:border-emerald-900', bar: 'from-emerald-400 to-emerald-600' },
-  verbal_fluency:     { label: 'Verbal Fluency',     color: 'text-teal-600 dark:text-teal-400',      bg: 'bg-teal-50 dark:bg-teal-950',          border: 'border-teal-200 dark:border-teal-900', bar: 'from-teal-400 to-teal-600' },
-  language:           { label: 'Language',           color: 'text-rose-600 dark:text-rose-400',      bg: 'bg-rose-50 dark:bg-rose-950',          border: 'border-rose-200 dark:border-rose-900', bar: 'from-rose-400 to-rose-600' },
-  executive_function: { label: 'Executive Function', color: 'text-orange-600 dark:text-orange-400',  bg: 'bg-orange-50 dark:bg-orange-950',      border: 'border-orange-200 dark:border-orange-900', bar: 'from-orange-400 to-orange-600' },
-  reasoning:          { label: 'Reasoning',          color: 'text-blue-600 dark:text-blue-400',      bg: 'bg-blue-50 dark:bg-blue-950',          border: 'border-blue-200 dark:border-blue-900', bar: 'from-blue-400 to-blue-600' },
-  problem_solving:    { label: 'Problem Solving',    color: 'text-amber-600 dark:text-amber-400',    bg: 'bg-amber-50 dark:bg-amber-950',        border: 'border-amber-200 dark:border-amber-900', bar: 'from-amber-400 to-amber-600' },
-  episodic_memory:    { label: 'Episodic Memory',    color: 'text-pink-600 dark:text-pink-400',      bg: 'bg-pink-50 dark:bg-pink-950',          border: 'border-pink-200 dark:border-pink-900', bar: 'from-pink-400 to-pink-600' },
+  orientation: { label: 'Orientation', color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-50 dark:bg-indigo-950', border: 'border-indigo-200 dark:border-indigo-900', bar: 'from-indigo-400 to-indigo-600' },
+  immediate_memory: { label: 'Immediate Memory', color: 'text-purple-600 dark:text-purple-400', bg: 'bg-purple-50 dark:bg-purple-950', border: 'border-purple-200 dark:border-purple-900', bar: 'from-purple-400 to-purple-600' },
+  delayed_memory: { label: 'Delayed Memory', color: 'text-fuchsia-600 dark:text-fuchsia-400', bg: 'bg-fuchsia-50 dark:bg-fuchsia-950', border: 'border-fuchsia-200 dark:border-fuchsia-900', bar: 'from-fuchsia-400 to-fuchsia-600' },
+  working_memory: { label: 'Working Memory', color: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-50 dark:bg-cyan-950', border: 'border-cyan-200 dark:border-cyan-900', bar: 'from-cyan-400 to-cyan-600' },
+  attention: { label: 'Attention', color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950', border: 'border-emerald-200 dark:border-emerald-900', bar: 'from-emerald-400 to-emerald-600' },
+  verbal_fluency: { label: 'Verbal Fluency', color: 'text-teal-600 dark:text-teal-400', bg: 'bg-teal-50 dark:bg-teal-950', border: 'border-teal-200 dark:border-teal-900', bar: 'from-teal-400 to-teal-600' },
+  language: { label: 'Language', color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-50 dark:bg-rose-950', border: 'border-rose-200 dark:border-rose-900', bar: 'from-rose-400 to-rose-600' },
+  executive_function: { label: 'Executive Function', color: 'text-orange-600 dark:text-orange-400', bg: 'bg-orange-50 dark:bg-orange-950', border: 'border-orange-200 dark:border-orange-900', bar: 'from-orange-400 to-orange-600' },
+  reasoning: { label: 'Reasoning', color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-950', border: 'border-blue-200 dark:border-blue-900', bar: 'from-blue-400 to-blue-600' },
+  problem_solving: { label: 'Problem Solving', color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950', border: 'border-amber-200 dark:border-amber-900', bar: 'from-amber-400 to-amber-600' },
+  episodic_memory: { label: 'Episodic Memory', color: 'text-pink-600 dark:text-pink-400', bg: 'bg-pink-50 dark:bg-pink-950', border: 'border-pink-200 dark:border-pink-900', bar: 'from-pink-400 to-pink-600' },
 }
 
 /* ── 15-question multi-domain cognitive screening battery ───────────── */
@@ -187,46 +187,28 @@ export function CognitiveStep({ cognData, setCognData }) {
     }
     if (score >= 80) {
       return {
-        stage: 'Normal Cognition',
+        stage: 'Cognitively Normal (CN)',
         color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
         badgeBg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
         iconColor: 'text-emerald-500',
         message: 'Screening profile indicates healthy functioning across cognitive domains'
       }
     }
-    if (score >= 70) {
+    if (score >= 30) {
       return {
-        stage: 'Subtle Decline',
-        color: 'text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
-        badgeBg: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
-        iconColor: 'text-cyan-500',
-        message: 'Slight variations noted; consistent with mild age-associated changes'
-      }
-    }
-    if (score >= 50) {
-      return {
-        stage: 'Mild Memory Loss (MCI)',
+        stage: 'Mild Cognitive Impairment (MCI)',
         color: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20',
         badgeBg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
         iconColor: 'text-amber-500',
         message: 'Screening profile aligns with mild cognitive impairment criteria'
       }
     }
-    if (score >= 30) {
-      return {
-        stage: 'Moderate Decline',
-        color: 'text-orange-600 dark:text-orange-400 bg-orange-500/10 border-orange-500/20',
-        badgeBg: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
-        iconColor: 'text-orange-500',
-        message: 'Moderate cognitive deficit across several domains'
-      }
-    }
     return {
-      stage: 'Significant Impairment',
+      stage: "Alzheimer's Disease (AD)",
       color: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20',
       badgeBg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
       iconColor: 'text-rose-500',
-      message: 'Substantial decline noted; clinical consultation recommended'
+      message: 'Substantial cognitive decline noted across domains; clinical consultation recommended'
     }
   }
 
@@ -280,7 +262,7 @@ export function CognitiveStep({ cognData, setCognData }) {
     // cognData object while calling setCognData inside caused an infinite
     // render loop (stage object identity never matched), freezing the UI
     // so points could not be selected.
-    }, [cognData.screening_breakdown, setCognData])
+  }, [cognData.screening_breakdown, setCognData])
 
   const currentQ = GUIDED_QUESTIONS[currentQIndex]
   const isCurrentAnswered = Object.prototype.hasOwnProperty.call(breakdown, currentQ.id)
@@ -738,13 +720,12 @@ export function CognitiveStep({ cognData, setCognData }) {
                 type="button"
                 onClick={() => { setCurrentQIndex(index); setRevealWords(false) }}
                 aria-label={`Question ${index + 1}: ${question.label}${answered ? ', scored' : ', not scored'}`}
-                className={`min-h-[34px] min-w-[34px] p-1 rounded-lg text-xs font-extrabold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                  currentQIndex === index
+                className={`min-h-[34px] min-w-[34px] p-1 rounded-lg text-xs font-extrabold border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${currentQIndex === index
                     ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                     : answered
-                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
-                    : 'bg-background text-foreground-muted border-border hover:bg-surface-hover'
-                }`}
+                      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                      : 'bg-background text-foreground-muted border-border hover:bg-surface-hover'
+                  }`}
               >
                 {answered ? <CheckCircle2 size={15} className="mx-auto" /> : index + 1}
               </button>
@@ -873,11 +854,10 @@ export function CognitiveStep({ cognData, setCognData }) {
                         type="button"
                         onClick={() => scoreAndAdvance(currentQ.id, score)}
                         aria-pressed={active}
-                        className={`min-h-[48px] min-w-[48px] px-3 rounded-xl text-sm font-extrabold border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                          active
+                        className={`min-h-[48px] min-w-[48px] px-3 rounded-xl text-sm font-extrabold border transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active
                             ? 'bg-primary text-primary-foreground border-primary shadow-sm'
                             : 'bg-background text-foreground border-border hover:border-primary hover:text-primary'
-                        }`}
+                          }`}
                       >
                         {score}
                       </button>

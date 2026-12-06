@@ -1,5 +1,7 @@
 from typing import Dict, Any
 
+from app.ml.stages import STAGE_ORDER, cog_to_stage_index, score_to_stage_probs
+
 
 # 15-item multi-domain cognitive screening battery (frontend question IDs)
 SCREENING_META = {
@@ -32,6 +34,22 @@ DOMAIN_LABELS = {
     'reasoning':          'Reasoning',
     'problem_solving':    'Problem Solving',
     'episodic_memory':    'Episodic Memory',
+}
+
+# Clinical domain weights for 3-class (CN / MCI / AD) stage prediction:
+# delayed recall and orientation are earliest markers of MCI -> AD progression.
+DOMAIN_WEIGHTS = {
+    'delayed_memory':     1.6,
+    'orientation':        1.4,
+    'immediate_memory':   1.3,
+    'executive_function': 1.2,
+    'episodic_memory':    1.2,
+    'working_memory':     1.1,
+    'attention':          1.1,
+    'verbal_fluency':     1.0,
+    'language':           1.0,
+    'reasoning':          1.0,
+    'problem_solving':    1.0,
 }
 
 # Reverse mapping: domain -> its screening question IDs
@@ -161,11 +179,33 @@ class CognitiveEvaluator:
             elif profile.get('immediate_memory'):
                 memory_recall = profile['immediate_memory']['score']
 
+        # 3-class (CN / MCI / AD) prediction using domain-weighted score and
+        # completion-scaled confidence so partial batteries stay conservative.
+        if tests_completed > 0:
+            stage_score = self._weighted_domain_score(profile) if profile else float(composite_score)
+            completion_ratio = (tests_completed / len(SCREENING_META)) if profile else 1.0
+            stage_index = cog_to_stage_index(stage_score)
+            stage = STAGE_ORDER[stage_index]
+            stage_probabilities = score_to_stage_probs(
+                stage_score,
+                centers=(90.0, 55.0, 15.0),
+                sigma=22.0,
+                completion_ratio=completion_ratio,
+            )
+        else:
+            stage_index = None
+            stage = None
+            stage_probabilities = None
+
         return {
             # --- Frontend-facing fields ---
             'composite_score': composite_score,
             'impairment_level': impairment_level,
             'memory_recall': memory_recall,
+            # --- 3-class (CN / MCI / AD) prediction ---
+            'stage': stage,
+            'stage_index': stage_index,
+            'stage_probabilities': stage_probabilities,
             # --- Cognitive screening profile (multi-domain) ---
             'profile': profile,
             'domains': domains,
@@ -242,3 +282,14 @@ class CognitiveEvaluator:
             domain: {'score': info['score'], 'max': info['max'], 'pct': info['pct']}
             for domain, info in profile.items()
         }
+
+    @staticmethod
+    def _weighted_domain_score(profile: Dict[str, Any]) -> float:
+        """Compute a clinically weighted 0-100 score across answered domains."""
+        weighted_sum = 0.0
+        total_weight = 0.0
+        for domain, info in profile.items():
+            w = DOMAIN_WEIGHTS.get(domain, 1.0)
+            weighted_sum += float(info['pct']) * w
+            total_weight += w
+        return round(weighted_sum / total_weight, 1) if total_weight > 0 else 0.0

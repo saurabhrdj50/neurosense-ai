@@ -39,7 +39,29 @@ export function RiskResults({ risk }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
           <DataRow label="Risk category" value={categoryLabel} color={categoryColor} />
+          {risk.stage && (
+            <DataRow
+              label="3-Class Prior"
+              value={risk.stage}
+              color={risk.stage_index === 0 ? '#10b981' : risk.stage_index === 1 ? '#f59e0b' : '#ef4444'}
+            />
+          )}
         </div>
+
+        {risk.stage_probabilities && (
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { key: 'CN', label: 'CN', cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+              { key: 'MCI', label: 'MCI', cls: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20' },
+              { key: 'AD', label: 'AD', cls: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20' },
+            ].map(item => (
+              <div key={item.key} className={`rounded-xl border px-3 py-2 text-center ${item.cls}`}>
+                <div className="text-[11px] font-bold uppercase tracking-wider">{item.label}</div>
+                <div className="text-sm font-extrabold">{risk.stage_probabilities[item.key] ?? 0}%</div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {risk.contributing_factors?.length > 0 && (
           <div className="mt-4 space-y-2.5">

@@ -124,7 +124,11 @@ class MultimodalFusion:
                 if cog_idx is None:
                     cog_idx = self._cog_to_stage_index(cog_score)
                 cog_conf = abs(cog_score - (cog_idx * 33.3)) / 100.0
-                probs = _gaussian_stage_probs(cog_score, centers=(90.0, 55.0, 15.0), sigma=22.0)
+                raw_cog_probs = cognitive_result.get('stage_probabilities')
+                if isinstance(raw_cog_probs, dict) and all(k in raw_cog_probs for k in ('CN', 'MCI', 'AD')):
+                    probs = _normalize_probs([raw_cog_probs['CN'], raw_cog_probs['MCI'], raw_cog_probs['AD']])
+                else:
+                    probs = _gaussian_stage_probs(cog_score, centers=(90.0, 55.0, 15.0), sigma=22.0)
                 modalities['cognitive'] = {
                     'stage_index': int(cog_idx),
                     'confidence': max(0.3, min(cog_conf + 0.4, 0.9)),
@@ -138,8 +142,14 @@ class MultimodalFusion:
             risk_assessed = (factors_assessed > 0) if factors_assessed is not None else (risk_result.get('overall_risk_score', 0) > 0)
             if risk_assessed:
                 risk_val = float(risk_result['overall_risk_score'])
-                risk_idx = self._risk_to_stage_index(risk_val)
-                probs = _gaussian_stage_probs(risk_val, centers=(7.0, 37.0, 80.0), sigma=24.0)
+                risk_idx = risk_result.get('stage_index')
+                if risk_idx is None:
+                    risk_idx = self._risk_to_stage_index(risk_val)
+                raw_risk_probs = risk_result.get('stage_probabilities')
+                if isinstance(raw_risk_probs, dict) and all(k in raw_risk_probs for k in ('CN', 'MCI', 'AD')):
+                    probs = _normalize_probs([raw_risk_probs['CN'], raw_risk_probs['MCI'], raw_risk_probs['AD']])
+                else:
+                    probs = _gaussian_stage_probs(risk_val, centers=(7.0, 37.0, 80.0), sigma=24.0)
                 modalities['risk'] = {
                     'stage_index': int(risk_idx),
                     'confidence': min(max(risk_val / 100.0, 0.0), 1.0),

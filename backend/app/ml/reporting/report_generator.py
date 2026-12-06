@@ -393,8 +393,13 @@ class ClinicalReportGenerator:
             # Cognitive
             [
                 Paragraph("<b>2. Cognitive Assessment</b>", self.styles['TableTextBold']),
-                Paragraph("Questionnaire composite<br/>Questions answered", self.styles['TableText']),
-                Paragraph(f"{cog.get('composite_score', 'Not available')}/100<br/>{cog.get('questions_completed', 'Not available')} / {cog.get('total_questions', 'Not available')}", self.styles['TableText']),
+                Paragraph("Questionnaire composite<br/>Questions answered<br/>3-Class Stage", self.styles['TableText']),
+                Paragraph(
+                    f"{cog.get('composite_score', 'Not available')}/100<br/>"
+                    f"{cog.get('questions_completed', 'Not available')} / {cog.get('total_questions', 'Not available')}<br/>"
+                    f"{cog.get('stage') or 'Not available'}",
+                    self.styles['TableText']
+                ),
                 Paragraph("Rule-based screening score; not an MMSE/MoCA administration or diagnosis.", self.styles['TableText'])
             ],
             # Speech
@@ -412,8 +417,13 @@ class ClinicalReportGenerator:
             # Clinical Risk
             [
                 Paragraph("<b>4. Clinical Risk Profile</b>", self.styles['TableTextBold']),
-                Paragraph("Rule-based factor score<br/>Factors selected", self.styles['TableText']),
-                Paragraph(f"{risk.get('overall_risk_score', 'Not available')}/100<br/>{risk.get('factors_assessed', len(risk.get('contributing_factors', [])))}", self.styles['TableText']),
+                Paragraph("Rule-based factor score<br/>Factors selected<br/>3-Class Prior", self.styles['TableText']),
+                Paragraph(
+                    f"{risk.get('overall_risk_score', 'Not available')}/100<br/>"
+                    f"{risk.get('factors_assessed', len(risk.get('contributing_factors', [])))}<br/>"
+                    f"{risk.get('stage') or 'Not available'}",
+                    self.styles['TableText']
+                ),
                 Paragraph("Local heuristic; not a Lancet or Hachinski instrument.", self.styles['TableText'])
             ],
         ]

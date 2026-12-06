@@ -39,12 +39,34 @@ export function CognitiveResults({ cognitive }) {
       <div className="grid grid-cols-2 gap-4">
         <DataRow label="Composite Score" value={cognitive.composite_score} />
         <DataRow label="Rule-based screening band" value={cognitive.impairment_level} color={cognitive.impairment_level === 'Normal' ? '#22c55e' : cognitive.impairment_level === 'Moderate' ? '#f59e0b' : '#ef4444'} />
+        {cognitive.stage && (
+          <DataRow
+            label="3-Class Stage"
+            value={cognitive.stage}
+            color={cognitive.stage_index === 0 ? '#22c55e' : cognitive.stage_index === 1 ? '#f59e0b' : '#ef4444'}
+          />
+        )}
         {cognitive.total_questions ? (
           <DataRow label="Questions Completed" value={`${cognitive.questions_completed || 0} / ${cognitive.total_questions}`} />
         ) : (
           <DataRow label="Memory Recall" value={cognitive.memory_recall} />
         )}
       </div>
+
+      {cognitive.stage_probabilities && (
+        <div className="grid grid-cols-3 gap-2 pt-2">
+          {[
+            { key: 'CN', label: 'CN', cls: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+            { key: 'MCI', label: 'MCI', cls: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20' },
+            { key: 'AD', label: 'AD', cls: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20' },
+          ].map(item => (
+            <div key={item.key} className={`rounded-xl border px-3 py-2 text-center ${item.cls}`}>
+              <div className="text-[11px] font-bold uppercase tracking-wider">{item.label}</div>
+              <div className="text-sm font-extrabold">{cognitive.stage_probabilities[item.key] ?? 0}%</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {domainEntries.length > 0 && (
         <div className="space-y-2 pt-2">

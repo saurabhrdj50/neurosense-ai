@@ -1,5 +1,6 @@
 from typing import Dict, Any
 
+from app.ml.stages import STAGE_ORDER, risk_to_stage_index, score_to_stage_probs
 from .factors import FACTOR_CONFIG
 
 # Factors that are modifiable (lifestyle/medical management)
@@ -135,6 +136,9 @@ class RiskProfiler:
                 'overall_risk_score': 0,
                 'risk_category': 'No Data',
                 'risk_label': 'No Data',
+                'stage': None,
+                'stage_index': None,
+                'stage_probabilities': None,
                 'contributing_factors': [],
                 'factors_assessed': 0,
                 'category_scores': {},
@@ -163,11 +167,29 @@ class RiskProfiler:
         else:
             risk_category = 'Minimal Risk'
 
+        # 3-class (CN / MCI / AD) hazard prior: risk factors indicate
+        # susceptibility rather than active dementia, so AD probability from
+        # risk alone is capped at 0.55 and confidence scales with factors checked.
+        stage_index = risk_to_stage_index(overall)
+        stage = STAGE_ORDER[stage_index]
+        completion_ratio = min(1.0, len(factor_details) / 6.0)
+        stage_probabilities = score_to_stage_probs(
+            overall,
+            centers=(10.0, 42.0, 88.0),
+            sigma=26.0,
+            completion_ratio=completion_ratio,
+            max_ad_prob=0.55,
+        )
+
         return {
             # --- Frontend-facing fields ---
             'overall_risk_score': overall,
             'risk_category': risk_category,
             'contributing_factors': contributing_factors,
+            # --- 3-class (CN / MCI / AD) prediction ---
+            'stage': stage,
+            'stage_index': stage_index,
+            'stage_probabilities': stage_probabilities,
             # --- Test-facing fields ---
             'factors_assessed': len(factor_details),
             'category_scores': cat_summary,

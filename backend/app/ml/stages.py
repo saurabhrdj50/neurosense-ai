@@ -89,3 +89,41 @@ def cog_to_stage_index(composite: float) -> int:
         return 1
     else:
         return 2
+
+
+def score_to_stage_probs(
+    score: float,
+    centers=(90.0, 55.0, 15.0),
+    sigma: float = 22.0,
+    completion_ratio: float = 1.0,
+    max_ad_prob: float | None = None,
+) -> dict[str, float]:
+    """Convert a 0-100 score into calibrated 3-class percentages {CN, MCI, AD}.
+
+    When ``completion_ratio < 1.0``, probabilities are tempered toward uniform
+    (33.3%) so partial assessments do not produce over-confident predictions.
+    """
+    import math
+
+    eps = 1e-9
+    raw = [max(eps, math.exp(-0.5 * ((score - c) / sigma) ** 2)) for c in centers]
+    total = sum(raw)
+    probs = [v / total for v in raw]
+
+    if max_ad_prob is not None and probs[2] > max_ad_prob:
+        excess = probs[2] - max_ad_prob
+        probs[2] = max_ad_prob
+        other_sum = probs[0] + probs[1]
+        if other_sum > 0:
+            probs[0] += excess * (probs[0] / other_sum)
+            probs[1] += excess * (probs[1] / other_sum)
+
+    ratio = max(0.0, min(float(completion_ratio), 1.0))
+    if ratio < 1.0:
+        uniform = 1.0 / 3.0
+        probs = [ratio * p + (1.0 - ratio) * uniform for p in probs]
+
+    cn = round(probs[0] * 100.0, 1)
+    mci = round(probs[1] * 100.0, 1)
+    ad = round(100.0 - cn - mci, 1)
+    return {'CN': cn, 'MCI': mci, 'AD': ad}

@@ -138,3 +138,44 @@ class TestRiskProfiler:
             'diabetes': True
         })
         assert result['modifiable_risk'] > result['non_modifiable_risk']
+
+    def test_risk_3class_prediction_and_ad_cap(self):
+        from app.ml.risk.profiler import RiskProfiler
+        profiler = RiskProfiler()
+        high_risk = profiler.assess({
+            'apoe4_status': True,
+            'family_history': True,
+            'hypertension': True,
+            'diabetes': True,
+            'smoking': True,
+            'physical_inactivity': True,
+            'memory_complaints': True,
+        })
+        assert high_risk['stage'] in ('Cognitively Normal (CN)', 'Mild Cognitive Impairment (MCI)', "Alzheimer's Disease (AD)")
+        assert high_risk['stage_index'] in (0, 1, 2)
+        probs = high_risk['stage_probabilities']
+        assert set(probs.keys()) == {'CN', 'MCI', 'AD'}
+        assert abs(sum(probs.values()) - 100.0) <= 0.2
+        assert probs['AD'] <= 55.0
+
+    def test_cognitive_3class_and_partial_completion(self):
+        from app.ml.cognitive.evaluator import CognitiveEvaluator, SCREENING_META
+        ev = CognitiveEvaluator()
+
+        full_high = ev.evaluate({'screening_breakdown': {qid: 4 for qid in SCREENING_META}})
+        partial_high = ev.evaluate({'screening_breakdown': {'orient_date': 4, 'orient_place': 4}})
+
+        assert full_high['stage'] == 'Cognitively Normal (CN)'
+        assert full_high['stage_index'] == 0
+        assert abs(sum(full_high['stage_probabilities'].values()) - 100.0) <= 0.2
+        # Partial completion should be less confident in CN than full completion
+        assert partial_high['stage_probabilities']['CN'] < full_high['stage_probabilities']['CN']
+
+        # Memory/orientation impairment should pull stage probabilities down more than object_naming alone
+        low_memory = {qid: 4 for qid in SCREENING_META}
+        low_memory['delay_recall'] = 0
+        res_mem = ev.evaluate({'screening_breakdown': low_memory})
+        low_naming = {qid: 4 for qid in SCREENING_META}
+        low_naming['object_naming'] = 0
+        res_name = ev.evaluate({'screening_breakdown': low_naming})
+        assert res_mem['stage_probabilities']['CN'] < res_name['stage_probabilities']['CN']

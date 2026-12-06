@@ -792,7 +792,6 @@ export default function ResultsPage() {
   const audioTx = results.audio_transcription || null;
 
   const stage = fusion.stage || mri.stage || 'Cognitive Assessment Completed';
-  const conf = fusion.confidence || mri.confidence || 0;
   const stageConf = STAGE_CONFIG[stage] ?? STAGE_CONFIG['Unknown'];
   const riskLevel = getRiskLevel(stage);
 

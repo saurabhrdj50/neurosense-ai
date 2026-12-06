@@ -2,7 +2,7 @@
  * @fileoverview Data table component.
  * Supports sorting, column visibility toggle, pagination, search filtering, and exports.
  */
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Search, ChevronDown, ChevronUp, Download,
   Layers, Info, Trash, ChevronLeft, ChevronRight

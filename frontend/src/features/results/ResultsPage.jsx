@@ -5,7 +5,7 @@ import {
   AlertTriangle, CheckCircle, ArrowLeft, Download, Clock,
   Brain, Printer, Plus, RefreshCw,
   FileCheck, CheckSquare, Square, ChevronRight, ChevronDown, User, Sparkles, Search, Calendar, FileText,
-  Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, BookOpen, GitMerge, Mic
+  Stethoscope, ShieldCheck, ListChecks, HelpCircle, Info, HeartPulse, Shield, Mic
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getAnalysisResults, setAnalysisResults } from '../../context/ResultsStore';
@@ -27,7 +27,6 @@ const CognitiveResults = lazy(() => import('./cognitive/CognitiveResults').then(
 const SpeechResults = lazy(() => import('./speech/SpeechResults').then((m) => ({ default: m.SpeechResults })));
 const RiskResults = lazy(() => import('./risk/RiskResults').then((m) => ({ default: m.RiskResults })));
 const XAIPanel = lazy(() => import('./fusion/XAIPanel'));
-const FusionArchitectureTab = lazy(() => import('../admin/components/FusionArchitectureTab'));
 
 function PanelLoader() {
   return (
@@ -227,11 +226,7 @@ export default function ResultsPage() {
   const [checkedActions, setCheckedActions] = useState({});
   const [showTechnicalDetails, setShowTechnicalDetails] = useState(false);
   const [showRawSpeech, setShowRawSpeech] = useState(false);
-  const tabsSectionRef = useRef(null);
-  const openFusionTab = useCallback(() => {
-    setActiveTab('fusion');
-    tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, []);
+  const [detailFilter, setDetailFilter] = useState('all');
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -412,35 +407,76 @@ export default function ResultsPage() {
     }
   };
 
+  const buildResultsCsv = (payload, meta = {}) => {
+    const pInfo = payload?.patient_info || payload?.patient || {};
+    const mriData = payload?.mri || {};
+    const cogData = payload?.cognitive || {};
+    const speechTx = payload?.audio_transcription || {};
+    const riskData = payload?.risk_profile || payload?.risk || {};
+    const fusionData = payload?.final_stage || payload?.fusion || {};
+    const probs = fusionData?.stage_probabilities || {};
+    const contributions = fusionData?.modality_contributions || {};
+
+    const stageVal = fusionData?.stage || payload?.stage || meta.stage || 'Unknown';
+    const simpleKeyVal = getSimpleStageKey(stageVal);
+    const predictedLabel = (SIMPLE_STAGE_INFO[simpleKeyVal] || SIMPLE_STAGE_INFO.pending).simple;
+    const stageMeta = STAGE_CONFIG[stageVal] ?? STAGE_CONFIG['Unknown'];
+    const riskLevelVal = stageMeta.risk || getRiskLevel(stageVal);
+    const riskScoreVal = stageMeta.score ?? riskData.overall_risk_score ?? 'N/A';
+    const dateVal = meta.date || (payload?.created_at ? new Date(payload.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A');
+    const speechWords = speechTx?.text ? speechTx.text.trim().split(/\s+/).filter(Boolean).length : 0;
+
+    const csvEscape = (v) => `"${String(v ?? 'N/A').replace(/"/g, '""')}"`;
+
+    const headers = [
+      'Patient ID', 'Name', 'Age', 'Sex', 'Date',
+      'Predicted Class', 'Normal (CN) %', 'Mild (MCI) %', 'Dementia (AD) %',
+      'Risk Score', 'Risk Level', 'Tests Agree',
+      'Brain Scan', 'Brain Scan Confidence %', 'Memory Test Score',
+      'Speech Words', 'Health Risk Score',
+      'MRI Weight %', 'Memory Weight %', 'Speech Weight %', 'Risk Weight %',
+      'Session ID',
+    ];
+    const row = [
+      csvEscape(meta.patientId || pInfo.patient_id || 'N/A'),
+      csvEscape(meta.patientName || pInfo.name || 'Anonymous'),
+      pInfo.age ?? 'N/A',
+      csvEscape(pInfo.sex || 'N/A'),
+      csvEscape(dateVal),
+      csvEscape(predictedLabel),
+      probs.CN ?? 'N/A',
+      probs.MCI ?? 'N/A',
+      probs.AD ?? 'N/A',
+      `${riskScoreVal}/100`,
+      csvEscape(riskLevelVal),
+      csvEscape(fusionData.modality_agreement || 'N/A'),
+      csvEscape(mriData.stage || 'N/A'),
+      mriData.confidence != null ? `${Math.round(Number(mriData.confidence))}%` : 'N/A',
+      cogData.composite_score != null ? `${cogData.composite_score}/100` : 'N/A',
+      speechWords > 0 ? speechWords : 'N/A',
+      riskData.overall_risk_score != null ? `${riskData.overall_risk_score}/100` : 'N/A',
+      contributions.mri ?? 'N/A',
+      contributions.cognitive ?? 'N/A',
+      contributions.sentiment ?? contributions.speech ?? contributions.audio ?? 'N/A',
+      contributions.risk ?? 'N/A',
+      csvEscape(meta.sessionId || payload?.session_id || 'N/A'),
+    ];
+    return [headers, row].map((r) => r.join(',')).join('\n');
+  };
+
   const handleDownloadRowCsv = async (item) => {
     if (!item || downloadingRowId) return;
     setDownloadingRowId(item.session_id || 'row');
     try {
       const resolved = await resolveItemPayload(item);
-      const pInfo = resolved?.patient_info || resolved?.patient || {};
-      const mriData = resolved?.mri || {};
-      const cogData = resolved?.cognitive || {};
-      const riskData = resolved?.risk_profile || resolved?.risk || {};
-      const fusionData = resolved?.fusion || resolved?.final_stage || {};
-      const stageVal = fusionData?.stage || resolved?.stage || item.stage || 'Unknown';
-      const confVal = Number(fusionData?.confidence ?? resolved?.overall_confidence ?? item.confidence ?? 0).toFixed(1);
-      const dateVal = item.timestamp ? new Date(item.timestamp).toLocaleDateString() : 'N/A';
-
-      const csvRows = [
-        ['Patient ID', 'Name', 'Date', 'Stage', 'Reported Score', 'MRI Stage', 'Cognitive Score', 'Risk Category', 'Session ID'],
-        [
-          item.patient_id || pInfo.patient_id || 'N/A',
-          `"${String(item.patient_name || pInfo.name || 'Unknown').replace(/"/g, '""')}"`,
-          `"${dateVal}"`,
-          `"${String(stageVal).replace(/"/g, '""')}"`,
-          `${confVal}%`,
-          `"${String(mriData.stage || 'N/A').replace(/"/g, '""')}"`,
-          cogData.composite_score ?? 'N/A',
-          `"${String(riskData.risk_category || riskData.risk_label || 'N/A').replace(/"/g, '""')}"`,
-          item.session_id || 'N/A',
-        ],
-      ];
-      const blob = new Blob([csvRows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const csvText = buildResultsCsv(resolved || {}, {
+        patientId: item.patient_id,
+        patientName: item.patient_name,
+        stage: item.stage,
+        sessionId: item.session_id,
+        date: item.timestamp ? new Date(item.timestamp).toLocaleDateString() : 'N/A',
+      });
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -484,36 +520,7 @@ export default function ResultsPage() {
   const handleExportCsv = () => {
     if (!results) return;
     try {
-      const contributions = fusion.modality_contributions || {};
-      const csvData = [
-        ['Patient ID', 'Name', 'Age', 'Sex', 'Backend Stage Label (Mapping Unverified)', 'Reported Score (Uncalibrated)', 'Rule-Based Risk Score', 'Date',
-         'MRI Output Label (Mapping Unverified)', 'MRI Reported Score', 'Cognitive Composite (Rule-Based)', 'Screening Band (Heuristic)',
-         'Risk Category', 'Factors Assessed', 'Fusion Method', 'Modality Agreement',
-         'MRI Weight %', 'Cognitive Weight %', 'Speech Weight %', 'Risk Weight %', 'Session ID'],
-        [
-          patient.patient_id || 'N/A',
-          `"${patient.name || 'Anonymous'}"`,
-          patient.age || 'N/A',
-          patient.sex || 'N/A',
-          `"${stage}"`,
-          `${(Number(conf) || 0).toFixed(1)}%`,
-          risk.overall_risk_score ?? 'N/A',
-          analysisDate,
-          `"${mri.stage || 'N/A'}"`,
-          mri.confidence != null ? `${Number(mri.confidence).toFixed(1)}%` : 'N/A',
-          cognitive.composite_score ?? 'N/A',
-          `"${cognitive.impairment_level || 'N/A'}"`,
-          `"${risk.risk_category || risk.risk_label || 'N/A'}"`,
-          risk.factors_assessed ?? (risk.contributing_factors?.length || 0),
-          `"${fusion.method || 'N/A'}"`,
-          `"${fusion.modality_agreement || 'N/A'}"`,
-          contributions.mri ?? 'N/A',
-          contributions.cognitive ?? 'N/A',
-          contributions.sentiment ?? contributions.audio ?? 'N/A',
-          contributions.risk ?? 'N/A',
-          results.session_id || 'N/A'
-        ]
-      ].map(e => e.join(',')).join('\n');
+      const csvData = buildResultsCsv(results, { date: analysisDate });
 
       const blob = new Blob([csvData], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -523,6 +530,7 @@ export default function ResultsPage() {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
       toast.success('CSV dataset exported successfully!');
     } catch (err) {
       const raw = String(err?.message || 'Export failed');
@@ -782,7 +790,6 @@ export default function ResultsPage() {
   const recommendations = results.recommendations || {};
   const aiExplanation = results.ai_explanation || null;
   const audioTx = results.audio_transcription || null;
-  const clinicalNotes = results.clinical_notes_nlp || null;
 
   const stage = fusion.stage || mri.stage || 'Cognitive Assessment Completed';
   const conf = fusion.confidence || mri.confidence || 0;
@@ -814,11 +821,10 @@ export default function ResultsPage() {
 
   /* Which inputs were present in the submitted assessment (not necessarily fused). */
   const modalityCoverage = [
-    { key: 'mri', label: 'Brain MRI', present: Object.keys(mri).length > 0 && mri.stage !== 'Error' },
-    { key: 'cognitive', label: 'Cognitive Battery', present: Object.keys(cognitive).length > 0 && cognitive.composite_score != null },
-    { key: 'speech', label: 'Speech & Voice', present: Object.keys(sentiment).length > 0 || !!audioTx?.text },
-    { key: 'risk', label: 'Risk Profile', present: Object.keys(risk).length > 0 && risk.overall_risk_score != null },
-    { key: 'notes', label: 'Clinical Notes NLP', present: !!clinicalNotes && Object.keys(clinicalNotes).length > 0 },
+    { key: 'mri', label: 'Brain Scan', present: Object.keys(mri).length > 0 && mri.stage !== 'Error' },
+    { key: 'cognitive', label: 'Memory Test', present: Object.keys(cognitive).length > 0 && cognitive.composite_score != null },
+    { key: 'speech', label: 'Speech', present: Object.keys(sentiment).length > 0 || !!audioTx?.text },
+    { key: 'risk', label: 'Health Risks', present: Object.keys(risk).length > 0 && risk.overall_risk_score != null },
   ];
 
   const getModalityOutcome = (mod) => {
@@ -859,59 +865,52 @@ export default function ResultsPage() {
     return 'neutral';
   };
 
-  /* Evidence Summary Card Data — one card per analysis modality */
-  const mriOutcomeLabel = mri.stage ? (getModalityOutcome('mri') || mri.stage) : null;
+  /* Evidence Summary Card Data — one minimal card per completed modality */
   const mriFinding = mri.stage
-    ? `Brain scan result: ${mriOutcomeLabel} (${Math.round(Number(mri.confidence) || 0)}% certainty)`
-    : (results.mri_error ? `Failed: ${String(results.mri_error).slice(0, 80)}` : 'Not Available');
-  const mriInterpretation = mri.decision_summary
-    || (mri.stage ? 'Automated review of brain structure from the uploaded MRI scan.' : 'No MRI scan provided.');
+    ? `${Math.round(Number(mri.confidence) || 0)}% confidence`
+    : (results.mri_error ? `Failed: ${String(results.mri_error).slice(0, 80)}` : 'Not provided');
+  const mriInterpretation = mri.decision_summary || null;
 
   /* Questionnaire composite is rule-based and is not an MMSE/MoCA administration. */
   const cogAnswered = cognitive.questions_completed ?? cognitive.tests_completed ?? 0;
   const cogTotal = cognitive.total_questions ?? 15;
   const hasCog = cognitive.composite_score != null;
   const cogFinding = hasCog
-    ? `Memory score: ${cognitive.composite_score}/100 (${cogAnswered} of ${cogTotal} questions answered)`
-    : (results.cognitive_error ? 'Screening failed' : 'Screening not done');
-  const cogInterpretation = hasCog
-    ? 'Score from the 15-question memory and thinking check.'
-    : 'The memory and thinking test was not completed.';
+    ? `${cognitive.composite_score} / 100 · ${cogAnswered}/${cogTotal} answered`
+    : (results.cognitive_error ? 'Screening failed' : 'Not completed');
+  const cogInterpretation = null;
 
   const speechMetricParts = [];
-  if (sentiment.lexical_density) speechMetricParts.push(`Lexical density: ${sentiment.lexical_density}`);
   if (sentiment.filler_word_count != null) speechMetricParts.push(`${sentiment.filler_word_count} filler words`);
-  if (sentiment.pause_frequency) speechMetricParts.push(`Pause category: ${sentiment.pause_frequency}`);
-  if (sentiment.pitch_variation) speechMetricParts.push(`Pitch variation: ${sentiment.pitch_variation}`);
+  if (sentiment.pause_frequency) speechMetricParts.push(`Pauses: ${sentiment.pause_frequency}`);
   const transcriptWords = audioTx?.text ? audioTx.text.trim().split(/\s+/).filter(Boolean).length : 0;
   const speechFinding = transcriptWords > 0
-    ? `Transcribed ${transcriptWords} words${speechMetricParts.length ? ` · ${speechMetricParts.slice(0, 2).join(' · ')}` : ''}`
-    : (speechMetricParts.length ? speechMetricParts.join(' · ') : (sentiment.clinical_summary || (results.audio_error ? 'Transcription failed' : 'Not Available')));
-  const speechInterpretation = sentiment.clinical_summary
-    || (transcriptWords > 0 ? 'Transcript received; only successfully extracted audio summaries are shown.' : 'No speech input provided.');
+    ? `${transcriptWords} words spoken${speechMetricParts.length ? ` · ${speechMetricParts[0]}` : ''}`
+    : (speechMetricParts.length ? speechMetricParts.join(' · ') : (results.audio_error ? 'Transcription failed' : 'Not provided'));
+  const speechInterpretation = sentiment.clinical_summary || null;
 
   const riskFinding = (risk.overall_risk_score != null)
-    ? `Risk score: ${risk.overall_risk_score}/100 · ${risk.factors_assessed ?? (risk.contributing_factors?.length || 0)} factors checked`
-    : (results.risk_error ? 'Assessment failed' : 'Not Available');
+    ? `${risk.overall_risk_score} / 100 risk score`
+    : (results.risk_error ? 'Assessment failed' : 'Not provided');
   const topRiskFactors = (risk.contributing_factors || []).slice(0, 3);
-  const riskInterpretation = (risk.overall_risk_score != null)
-    ? (topRiskFactors.length ? `Main factors noted: ${topRiskFactors.join(', ')}.` : 'Submitted health and lifestyle factors were checked.')
-    : 'No risk data provided.';
+  const riskInterpretation = (risk.overall_risk_score != null && topRiskFactors.length > 0)
+    ? `Factors: ${topRiskFactors.join(', ')}`
+    : null;
 
   const evidenceSummaryRows = [
     {
       key: 'mri',
-      modality: 'Brain Scan (MRI)',
+      modality: 'Brain Scan',
       accentBorder: 'border-l-4 border-l-indigo-500',
       badgeBg: 'bg-indigo-500/10 text-indigo-500',
       Icon: Brain,
       finding: mriFinding,
       interpretation: mriInterpretation,
-      status: results.mri_error ? 'Error' : (getModalityOutcome('mri') || (mri.stage ? 'Output available' : 'N/A')),
+      status: results.mri_error ? 'Error' : (getModalityOutcome('mri') || (mri.stage ? 'Available' : 'N/A')),
     },
     {
       key: 'cognitive',
-      modality: 'Memory & Thinking Test',
+      modality: 'Memory Test',
       accentBorder: 'border-l-4 border-l-amber-500',
       badgeBg: 'bg-amber-500/10 text-amber-500',
       Icon: FileCheck,
@@ -921,7 +920,7 @@ export default function ResultsPage() {
     },
     {
       key: 'speech',
-      modality: 'Voice & Speech Check',
+      modality: 'Speech',
       accentBorder: 'border-l-4 border-l-purple-500',
       badgeBg: 'bg-purple-500/10 text-purple-500',
       Icon: Mic,
@@ -931,7 +930,7 @@ export default function ResultsPage() {
     },
     {
       key: 'risk',
-      modality: 'Health & Risk Factors',
+      modality: 'Health Risks',
       accentBorder: 'border-l-4 border-l-rose-500',
       badgeBg: 'bg-rose-500/10 text-rose-500',
       Icon: HeartPulse,
@@ -939,16 +938,6 @@ export default function ResultsPage() {
       interpretation: riskInterpretation,
       status: results.risk_error ? 'Error' : (getModalityOutcome('risk') || (risk.overall_risk_score != null ? 'Scored' : 'N/A')),
     },
-    ...(clinicalNotes && Object.keys(clinicalNotes).length > 0 ? [{
-      key: 'notes',
-      modality: "Doctor's Notes",
-      accentBorder: 'border-l-4 border-l-teal-500',
-      badgeBg: 'bg-teal-500/10 text-teal-500',
-      Icon: BookOpen,
-      finding: clinicalNotes.sentiment_label || clinicalNotes.dominant_emotion || 'Analyzed',
-      interpretation: clinicalNotes.summary || clinicalNotes.clinical_summary || 'Extra notes from the doctor (does not replace the speech test).',
-      status: 'Analyzed',
-    }] : []),
   ];
 
   /* Show only the modality weights returned by the fusion engine. */
@@ -961,14 +950,14 @@ export default function ResultsPage() {
     risk:      { label: 'Clinical risk-factor profile', simpleLabel: 'Risk Factors', category: 'Risk factors', color: 'bg-indigo-500' },
   };
 
-  /* Backend-personalized recommendations drive the checklist (fallback: generic) */
+  /* Backend-personalized recommendations drive the checklist */
   const medRecs = recommendations.medical_recommendations || {};
   const backendReferrals = Array.isArray(medRecs.referrals) ? medRecs.referrals : [];
   const backendTips = Array.isArray(recommendations.lifestyle_recommendations?.tips)
     ? recommendations.lifestyle_recommendations.tips
     : (Array.isArray(recommendations.lifestyle_recommendations) ? recommendations.lifestyle_recommendations : []);
   const urgencyToPriority = (u = '') => /urgent|important/i.test(u) ? 'High' : /recommended/i.test(u) ? 'Medium' : 'Routine';
-  const actionableNextSteps = (backendReferrals.length > 0 || backendTips.length > 0)
+  const actionableNextSteps = (backendReferrals.length > 0 || backendTips.length > 0 || medRecs.follow_up)
     ? [
         ...backendReferrals.slice(0, 4).map((r, i) => ({
           id: `referral-${i}`,
@@ -984,19 +973,12 @@ export default function ResultsPage() {
           reasonTag: typeof t === 'object' ? (t?.reason_tag || null) : null,
         })),
       ]
-    : [
-        { id: 'referral', text: 'Refer patient to Memory Specialist for detailed evaluation.', priority: 'High' },
-        { id: 'mri_repeat', text: 'Schedule a follow-up brain MRI scan in 6 months to monitor changes.', priority: 'High' },
-        { id: 'moca_full', text: 'Complete a full memory test and daily activity questionnaire.', priority: 'Medium' },
-        { id: 'risk_mod', text: 'Review health factors (blood pressure, physical activity, sleep).', priority: 'Medium' },
-        { id: 'psychoedu', text: 'Provide brain health and safety guidance for patient and family.', priority: 'Routine' },
-      ];
+    : [];
 
   const TABS = [
     { id: 'summary', label: 'Summary', icon: FileCheck },
     { id: 'details', label: 'Test Details', icon: Brain },
     { id: 'why', label: 'Why This Result', icon: Sparkles },
-    { id: 'fusion', label: 'How Fusion Works', icon: GitMerge },
   ];
 
   return (
@@ -1148,24 +1130,15 @@ export default function ResultsPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 {location.state?.fromAssessment && <CompletionMark />}
                 <span className="text-xs font-bold uppercase tracking-wider text-indigo-500 bg-indigo-500/10 px-2.5 py-0.5 rounded-full border border-indigo-500/20 flex items-center gap-1">
-                  <ShieldCheck size={12} /> Overall Result
+                  <ShieldCheck size={12} /> Predicted Class
                 </span>
                 <Badge variant={stageConf.badgeVariant}>
                   {stageConf.risk || riskLevel}
                 </Badge>
                 {fusion.modality_agreement && fusion.modality_agreement !== 'N/A' && (
-                  <>
-                    <Badge variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : fusion.modality_agreement === 'Moderate' ? 'warning' : 'danger'}>
-                      Tests Agree: {fusion.modality_agreement}
-                    </Badge>
-                    <button
-                      type="button"
-                      onClick={openFusionTab}
-                      className="text-xs font-bold text-primary hover:underline cursor-pointer"
-                    >
-                      See how combined →
-                    </button>
-                  </>
+                  <Badge variant={fusion.modality_agreement === 'Full' || fusion.modality_agreement === 'High' ? 'success' : fusion.modality_agreement === 'Moderate' ? 'warning' : 'danger'}>
+                    Tests Agree: {fusion.modality_agreement}
+                  </Badge>
                 )}
               </div>
 
@@ -1178,50 +1151,71 @@ export default function ResultsPage() {
               </p>
 
               {fusion.stage_probabilities && (
-                <div className="grid grid-cols-3 gap-2.5 pt-2 max-w-xl">
-                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                    <div className="flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                      <span>Normal</span>
-                      <span className="font-mono">{fusion.stage_probabilities.CN}%</span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 max-w-2xl">
+                  {[
+                    {
+                      id: 'CN',
+                      label: 'Normal (CN)',
+                      pct: fusion.stage_probabilities.CN,
+                      active: simpleKey === 'healthy',
+                      boxClass: 'bg-emerald-500/10 border-emerald-500/25',
+                      activeRing: 'ring-2 ring-emerald-500/60',
+                      textClass: 'text-emerald-600 dark:text-emerald-400',
+                      barClass: 'bg-emerald-500',
+                    },
+                    {
+                      id: 'MCI',
+                      label: 'Mild (MCI)',
+                      pct: fusion.stage_probabilities.MCI,
+                      active: simpleKey === 'early' || simpleKey === 'mild',
+                      boxClass: 'bg-amber-500/10 border-amber-500/25',
+                      activeRing: 'ring-2 ring-amber-500/60',
+                      textClass: 'text-amber-600 dark:text-amber-400',
+                      barClass: 'bg-amber-500',
+                    },
+                    {
+                      id: 'AD',
+                      label: 'Dementia (AD)',
+                      pct: fusion.stage_probabilities.AD,
+                      active: simpleKey === 'serious',
+                      boxClass: 'bg-rose-500/10 border-rose-500/25',
+                      activeRing: 'ring-2 ring-rose-500/60',
+                      textClass: 'text-rose-600 dark:text-rose-400',
+                      barClass: 'bg-rose-500',
+                    },
+                  ].map((cls) => (
+                    <div
+                      key={cls.id}
+                      className={`p-2.5 rounded-xl border ${cls.boxClass} ${cls.active ? cls.activeRing : 'opacity-80'}`}
+                    >
+                      <div className={`flex items-center justify-between gap-1.5 text-xs font-bold ${cls.textClass}`}>
+                        <span className="truncate">
+                          {cls.label}
+                          {cls.active && (
+                            <span className="ml-1.5 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-surface/80 border border-current/20">
+                              Predicted
+                            </span>
+                          )}
+                        </span>
+                        <span className="font-mono shrink-0">{cls.pct}%</span>
+                      </div>
+                      <div className="w-full bg-border rounded-full h-1.5 mt-1.5 overflow-hidden">
+                        <div className={`h-full rounded-full ${cls.barClass}`} style={{ width: `${Math.min(100, Number(cls.pct) || 0)}%` }} />
+                      </div>
                     </div>
-                    <div className="w-full bg-border rounded-full h-1.5 mt-1.5 overflow-hidden">
-                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, Number(fusion.stage_probabilities.CN) || 0)}%` }} />
-                    </div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                    <div className="flex items-center justify-between text-xs font-bold text-amber-600 dark:text-amber-400">
-                      <span>Mild Changes</span>
-                      <span className="font-mono">{fusion.stage_probabilities.MCI}%</span>
-                    </div>
-                    <div className="w-full bg-border rounded-full h-1.5 mt-1.5 overflow-hidden">
-                      <div className="h-full bg-amber-500 rounded-full" style={{ width: `${Math.min(100, Number(fusion.stage_probabilities.MCI) || 0)}%` }} />
-                    </div>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20">
-                    <div className="flex items-center justify-between text-xs font-bold text-rose-600 dark:text-rose-400">
-                      <span>Higher Concern</span>
-                      <span className="font-mono">{fusion.stage_probabilities.AD}%</span>
-                    </div>
-                    <div className="w-full bg-border rounded-full h-1.5 mt-1.5 overflow-hidden">
-                      <div className="h-full bg-rose-500 rounded-full" style={{ width: `${Math.min(100, Number(fusion.stage_probabilities.AD) || 0)}%` }} />
-                    </div>
-                  </div>
+                  ))}
                 </div>
               )}
             </div>
 
-            <div className="flex items-center gap-5 bg-background/50 p-4 rounded-xl border border-border shrink-0">
-              <div className="text-center px-3">
-                <span className="text-xs font-bold uppercase text-foreground-muted block">Overall Certainty</span>
-                <span className="text-3xl font-black font-mono text-indigo-500">
-                  {Math.round(Number(conf) || 0)}%
-                </span>
-              </div>
-              <div className="h-12 w-px bg-border" />
-              <div className="text-center px-3">
+            <div className="flex items-center justify-center bg-background/50 p-4 rounded-xl border border-border shrink-0">
+              <div className="text-center px-4">
                 <span className="text-xs font-bold uppercase text-foreground-muted block">Risk Score</span>
-                <span className={`text-3xl font-black font-mono ${stageConf.risk === 'High Risk' ? 'text-rose-500' : 'text-emerald-500'}`}>
+                <span className={`text-3xl font-black font-mono ${stageConf.risk === 'High Risk' ? 'text-rose-500' : stageConf.risk === 'Moderate Risk' ? 'text-amber-500' : 'text-emerald-500'}`}>
                   {stageConf.score}/100
+                </span>
+                <span className="text-[11px] font-semibold text-foreground-muted block mt-0.5">
+                  {stageConf.risk || riskLevel}
                 </span>
               </div>
             </div>
@@ -1258,7 +1252,7 @@ export default function ResultsPage() {
         </section>
 
       {/* ── Main Tabbed Diagnostic Workstation ────────────────────────────── */}
-      <div ref={tabsSectionRef} className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
+      <div className="bg-surface rounded-2xl border border-border overflow-hidden shadow-xs">
         <div className="px-5 pt-3 pb-2 sm:pb-0 border-b border-border bg-background/50 flex flex-wrap items-center justify-between gap-3 no-print">
           <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="underline" />
         </div>
@@ -1300,180 +1294,21 @@ export default function ResultsPage() {
                                 </Badge>
                               </div>
                               <p className="text-xs font-mono font-semibold text-foreground">{row.finding}</p>
-                              <p className="text-xs text-foreground-muted leading-relaxed">{row.interpretation}</p>
+                              {row.interpretation && (
+                                <p className="text-xs text-foreground-muted leading-relaxed">{row.interpretation}</p>
+                              )}
                             </div>
                           );
                         })}
                       </div>
                     </section>
 
-                    {/* Step 2: How the final result was calculated (Hybrid Two-Tier Fusion) */}
-                    {(fusion.method || (fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0)) && (
-                      <section aria-label="How the final result was calculated" className="rounded-2xl border border-border overflow-hidden bg-surface-secondary/25">
-                        <div className="px-5 py-3.5 bg-surface-secondary/60 border-b border-border flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 text-xs font-extrabold">Step 2</span>
-                            <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
-                              How the Final Result Was Calculated
-                            </h3>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <button
-                              type="button"
-                              onClick={openFusionTab}
-                              className="text-xs font-bold text-indigo-500 hover:underline cursor-pointer"
-                            >
-                              Open Interactive Simulator →
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setShowTechnicalDetails((v) => !v)}
-                              className="text-xs font-bold text-primary hover:underline cursor-pointer"
-                            >
-                              {showTechnicalDetails ? 'Hide Technical Details' : 'Show Technical Details'}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="p-5 space-y-4">
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                            <div className="p-3 rounded-lg bg-surface border border-border space-y-1">
-                              <span className="font-bold text-foreground block">1. Voice &amp; Words Combined</span>
-                              <p className="text-foreground-muted leading-relaxed">
-                                Voice sound and spoken words are combined first into one Speech score.
-                              </p>
-                            </div>
-                            <div className="p-3 rounded-lg bg-surface border border-border space-y-1">
-                              <span className="font-bold text-foreground block">2. Clearer Tests Count More</span>
-                              <p className="text-foreground-muted leading-relaxed">
-                                Base weights (MRI 40%, Memory 25%, Speech 20%, Risk 15%) adjust by clarity and re-balance to 100%.
-                              </p>
-                            </div>
-                            <div className="p-3 rounded-lg bg-surface border border-border space-y-1">
-                              <span className="font-bold text-foreground block">3. Borderline Signals Kept</span>
-                              <p className="text-foreground-muted leading-relaxed">
-                                Full percentages from each test are added together so mild signals are never rounded away.
-                              </p>
-                            </div>
-                          </div>
-
-                          {fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0 && (
-                            <div className="space-y-2.5">
-                              {Object.entries(fusion.modality_contributions)
-                                .sort((a, b) => b[1] - a[1])
-                                .map(([mod, pct]) => {
-                                  const meta = MODALITY_META[mod];
-                                  const outcome = getModalityOutcome(mod);
-                                  return (
-                                    <div key={mod} className="space-y-1">
-                                      <div className="flex items-center justify-between text-xs gap-2">
-                                        <span className="font-bold text-foreground">
-                                          {meta?.simpleLabel || mod}
-                                          {outcome && (
-                                            <span className="font-semibold text-foreground-muted"> → pointed to {outcome}</span>
-                                          )}
-                                        </span>
-                                        <span className="font-mono font-bold text-indigo-400 shrink-0">{Math.round(Number(pct) || 0)}% weight</span>
-                                      </div>
-                                      <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
-                                        <div className={`h-full rounded-full ${meta?.color || 'bg-indigo-500'}`} style={{ width: `${Math.min(100, Number(pct) || 0)}%` }} />
-                                      </div>
-                                    </div>
-                                  );
-                                })}
-                            </div>
-                          )}
-
-                          {fusion.missing_modalities?.length > 0 && (
-                            <p className="text-xs text-foreground-muted font-medium bg-surface px-3 py-2 rounded-lg border border-border">
-                              {fusion.missing_modalities.map((m) => MODALITY_META[m]?.simpleLabel || m).join(', ')}{' '}
-                              {fusion.missing_modalities.length === 1 ? 'was' : 'were'} not uploaded, so the remaining tests were re-balanced to add up to 100%.
-                            </p>
-                          )}
-
-                          <div className="flex flex-wrap gap-1.5">
-                            {(fusion.active_modalities || []).map((m) => (
-                              <span key={`a-${m}`} className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                ✓ {MODALITY_META[m]?.simpleLabel || m}
-                              </span>
-                            ))}
-                            {(fusion.missing_modalities || []).map((m) => (
-                              <span key={`m-${m}`} className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface text-foreground-muted border border-border">
-                                ○ {MODALITY_META[m]?.simpleLabel || m}: skipped
-                              </span>
-                            ))}
-                          </div>
-
-                          {showTechnicalDetails && (
-                            <div className="p-3 rounded-lg bg-surface border border-border space-y-2 text-xs">
-                              <div className="flex flex-wrap items-center gap-2">
-                                {fusion.method && (
-                                  <span className="font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                                    Method: {fusion.method}
-                                  </span>
-                                )}
-                                <span className="font-mono px-2 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border">
-                                  Stage: {stage}
-                                </span>
-                                {fusion.epistemic_uncertainty != null && (
-                                  <span className="font-mono px-2 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border">
-                                    σ² = {fusion.epistemic_uncertainty}
-                                  </span>
-                                )}
-                              </div>
-                              {fusion.summary && (
-                                <p className="text-foreground-muted leading-relaxed">{fusion.summary}</p>
-                              )}
-                              {fusion.evidence_summary?.length > 0 && (
-                                <ul className="space-y-1">
-                                  {fusion.evidence_summary.map((e, i) => (
-                                    <li key={i} className="flex items-start gap-1.5 text-foreground-muted font-medium">
-                                      <ChevronRight size={12} className="text-indigo-400 shrink-0 mt-0.5" /> {e}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          )}
-
-                          {fusion.uncertainty_factors?.length > 0 && (
-                            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                              <AlertTriangle size={13} className="text-amber-500 shrink-0 mt-0.5" />
-                              <p className="text-[11px] text-foreground-muted font-medium leading-relaxed">
-                                {fusion.uncertainty_factors.join(' ')}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </section>
-                    )}
-
-                    {/* Step 3: What the person said (speech test) */}
-                    {audioTx?.text && (
-                      <section aria-label="What the person said" className="rounded-2xl border border-border overflow-hidden bg-surface">
-                        <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center gap-2.5">
-                          <span className="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-500 text-xs font-extrabold">Step 3</span>
-                          <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
-                            What the Person Said
-                          </h3>
-                        </div>
-                        <div className="p-5 space-y-2.5">
-                          <p className="text-sm text-foreground leading-relaxed font-medium">
-                            “{audioTx.text.slice(0, 420)}{audioTx.text.length > 420 ? '…' : ''}”
-                          </p>
-                          <div className="flex flex-wrap gap-1.5 text-[11px] font-mono font-bold">
-                            {audioTx.method && <span className="px-2 py-0.5 rounded-md bg-surface-secondary text-foreground-muted border border-border">{audioTx.method}</span>}
-                          </div>
-                        </div>
-                      </section>
-                    )}
-
-                    {/* Step 4: What to do next — tap to tick off */}
+                    {/* Step 2: What to Do Next — tap to tick off */}
                     <section aria-label="What to do next" className="rounded-2xl border border-border overflow-hidden bg-surface">
                       <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2.5">
                           <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-xs font-extrabold">
-                            {audioTx?.text ? 'Step 4' : 'Step 3'}
+                            Step 2
                           </span>
                           <h3 className="text-sm font-extrabold text-foreground uppercase tracking-wider">
                             What to Do Next
@@ -1482,7 +1317,11 @@ export default function ResultsPage() {
                         <span className="text-xs font-semibold text-foreground-muted">Tap any item to mark done</span>
                       </div>
                       <div className="p-5 space-y-2">
-                        {actionableNextSteps.map((step) => {
+                        {actionableNextSteps.length === 0 ? (
+                          <p className="text-xs text-foreground-muted">
+                            No personalized recommendations were generated for this assessment.
+                          </p>
+                        ) : actionableNextSteps.map((step) => {
                           const isDone = !!checkedActions[step.id];
                           return (
                             <div
@@ -1527,15 +1366,39 @@ export default function ResultsPage() {
                   </div>
               )}
 
-              {/* ── Test Details Tab (4 separately bounded cards) ───────── */}
+              {/* ── Test Details Tab ──────────────────────────────────── */}
               {activeTab === 'details' && (
                 <div className="space-y-6">
-                  {Object.keys(mri).length > 0 && (
+                  {/* Quick filter pills */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { id: 'all', label: 'All Tests' },
+                      ...(Object.keys(mri).length > 0 ? [{ id: 'mri', label: 'Brain Scan' }] : []),
+                      ...(Object.keys(cognitive).length > 0 ? [{ id: 'cognitive', label: 'Memory Test' }] : []),
+                      ...((Object.keys(sentiment).length > 0 || !!audioTx?.text) ? [{ id: 'speech', label: 'Speech' }] : []),
+                      ...(Object.keys(risk).length > 0 ? [{ id: 'risk', label: 'Health Risks' }] : []),
+                    ].map((pill) => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        onClick={() => setDetailFilter(pill.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer ${
+                          detailFilter === pill.id
+                            ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                            : 'bg-surface text-foreground-muted border-border hover:text-foreground'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {Object.keys(mri).length > 0 && (detailFilter === 'all' || detailFilter === 'mri') && (
                     <section className="rounded-2xl border border-border border-l-4 border-l-indigo-500 overflow-hidden bg-surface">
                       <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-extrabold text-foreground">1. Brain Scan (MRI)</h3>
-                          <p className="text-xs text-foreground-muted font-medium">3D brain scan review and highlighted areas</p>
+                          <h3 className="text-sm font-extrabold text-foreground">1. Brain Scan</h3>
+                          <p className="text-xs text-foreground-muted font-medium">Brain scan review and highlighted areas</p>
                         </div>
                         {getModalityOutcome('mri') && (
                           <Badge variant={getStatusBadgeVariant(getModalityOutcome('mri'))}>{getModalityOutcome('mri')}</Badge>
@@ -1547,11 +1410,11 @@ export default function ResultsPage() {
                     </section>
                   )}
 
-                  {Object.keys(cognitive).length > 0 && (
+                  {Object.keys(cognitive).length > 0 && (detailFilter === 'all' || detailFilter === 'cognitive') && (
                     <section className="rounded-2xl border border-border border-l-4 border-l-amber-500 overflow-hidden bg-surface">
                       <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-extrabold text-foreground">2. Memory &amp; Thinking Test</h3>
+                          <h3 className="text-sm font-extrabold text-foreground">2. Memory Test</h3>
                           <p className="text-xs text-foreground-muted font-medium">15 short questions across memory, attention, and language</p>
                         </div>
                         {getModalityOutcome('cognitive') && (
@@ -1583,11 +1446,11 @@ export default function ResultsPage() {
                     </section>
                   )}
 
-                  {(Object.keys(sentiment).length > 0 || !!audioTx?.text) && (
+                  {(Object.keys(sentiment).length > 0 || !!audioTx?.text) && (detailFilter === 'all' || detailFilter === 'speech') && (
                     <section className="rounded-2xl border border-border border-l-4 border-l-purple-500 overflow-hidden bg-surface">
                       <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-extrabold text-foreground">3. Voice &amp; Speech Check</h3>
+                          <h3 className="text-sm font-extrabold text-foreground">3. Speech</h3>
                           <p className="text-xs text-foreground-muted font-medium">Voice tone, pauses, and spoken word analysis</p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -1639,11 +1502,11 @@ export default function ResultsPage() {
                     </section>
                   )}
 
-                  {Object.keys(risk).length > 0 && (
+                  {Object.keys(risk).length > 0 && (detailFilter === 'all' || detailFilter === 'risk') && (
                     <section className="rounded-2xl border border-border border-l-4 border-l-rose-500 overflow-hidden bg-surface">
                       <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center justify-between gap-2">
                         <div>
-                          <h3 className="text-sm font-extrabold text-foreground">4. Health &amp; Risk Factors</h3>
+                          <h3 className="text-sm font-extrabold text-foreground">4. Health Risks</h3>
                           <p className="text-xs text-foreground-muted font-medium">Blood pressure, sleep, lifestyle and family factors (18 checks)</p>
                         </div>
                         {getModalityOutcome('risk') && (
@@ -1705,7 +1568,7 @@ export default function ResultsPage() {
                 </div>
               )}
 
-              {/* ── Why This Result Tab (simple reasons + visual AI proof) ─── */}
+              {/* ── Why This Result Tab (reasons + test weights + visual AI proof) ─── */}
               {activeTab === 'why' && (
                 <div className="space-y-6">
                   <section className="rounded-2xl border border-border overflow-hidden bg-surface">
@@ -1721,9 +1584,122 @@ export default function ResultsPage() {
                     </div>
                   </section>
 
+                  {(fusion.method || (fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0)) && (
+                    <section aria-label="How each test weighted into the prediction" className="rounded-2xl border border-border overflow-hidden bg-surface-secondary/25">
+                      <div className="px-5 py-3.5 bg-surface-secondary/60 border-b border-border flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 text-xs font-extrabold">Part 2</span>
+                          <div>
+                            <h3 className="text-sm font-extrabold text-foreground">How Each Test Weighted Into the Prediction</h3>
+                            <p className="text-xs text-foreground-muted font-medium">Share each test contributed to the final 3-class prediction</p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowTechnicalDetails((v) => !v)}
+                          className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                        >
+                          {showTechnicalDetails ? 'Hide Technical Details' : 'Show Technical Details'}
+                        </button>
+                      </div>
+
+                      <div className="p-5 space-y-4">
+                        {fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0 && (
+                          <div className="space-y-2.5">
+                            {Object.entries(fusion.modality_contributions)
+                              .sort((a, b) => b[1] - a[1])
+                              .map(([mod, pct]) => {
+                                const meta = MODALITY_META[mod];
+                                const outcome = getModalityOutcome(mod);
+                                return (
+                                  <div key={mod} className="space-y-1">
+                                    <div className="flex items-center justify-between text-xs gap-2">
+                                      <span className="font-bold text-foreground">
+                                        {meta?.simpleLabel || mod}
+                                        {outcome && (
+                                          <span className="font-semibold text-foreground-muted"> → pointed to {outcome}</span>
+                                        )}
+                                      </span>
+                                      <span className="font-mono font-bold text-indigo-400 shrink-0">{Math.round(Number(pct) || 0)}% weight</span>
+                                    </div>
+                                    <div className="w-full bg-border rounded-full h-1.5 overflow-hidden">
+                                      <div className={`h-full rounded-full ${meta?.color || 'bg-indigo-500'}`} style={{ width: `${Math.min(100, Number(pct) || 0)}%` }} />
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        )}
+
+                        {fusion.missing_modalities?.length > 0 && (
+                          <p className="text-xs text-foreground-muted font-medium bg-surface px-3 py-2 rounded-lg border border-border">
+                            {fusion.missing_modalities.map((m) => MODALITY_META[m]?.simpleLabel || m).join(', ')}{' '}
+                            {fusion.missing_modalities.length === 1 ? 'was' : 'were'} not uploaded, so the remaining tests were re-balanced to add up to 100%.
+                          </p>
+                        )}
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {(fusion.active_modalities || []).map((m) => (
+                            <span key={`a-${m}`} className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                              ✓ {MODALITY_META[m]?.simpleLabel || m}
+                            </span>
+                          ))}
+                          {(fusion.missing_modalities || []).map((m) => (
+                            <span key={`m-${m}`} className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-surface text-foreground-muted border border-border">
+                              ○ {MODALITY_META[m]?.simpleLabel || m}: skipped
+                            </span>
+                          ))}
+                        </div>
+
+                        {showTechnicalDetails && (
+                          <div className="p-3 rounded-lg bg-surface border border-border space-y-2 text-xs">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {fusion.method && (
+                                <span className="font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                                  Method: {fusion.method}
+                                </span>
+                              )}
+                              <span className="font-mono px-2 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border">
+                                Stage: {stage}
+                              </span>
+                              {fusion.epistemic_uncertainty != null && (
+                                <span className="font-mono px-2 py-0.5 rounded bg-surface-secondary text-foreground-muted border border-border">
+                                  σ² = {fusion.epistemic_uncertainty}
+                                </span>
+                              )}
+                            </div>
+                            {fusion.summary && (
+                              <p className="text-foreground-muted leading-relaxed">{fusion.summary}</p>
+                            )}
+                            {fusion.evidence_summary?.length > 0 && (
+                              <ul className="space-y-1">
+                                {fusion.evidence_summary.map((e, i) => (
+                                  <li key={i} className="flex items-start gap-1.5 text-foreground-muted font-medium">
+                                    <ChevronRight size={12} className="text-indigo-400 shrink-0 mt-0.5" /> {e}
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+                        )}
+
+                        {fusion.uncertainty_factors?.length > 0 && (
+                          <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                            <AlertTriangle size={13} className="text-amber-500 shrink-0 mt-0.5" />
+                            <p className="text-[11px] text-foreground-muted font-medium leading-relaxed">
+                              {fusion.uncertainty_factors.join(' ')}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </section>
+                  )}
+
                   <section className="rounded-2xl border border-border overflow-hidden bg-surface">
                     <div className="px-5 py-3.5 bg-surface-secondary/50 border-b border-border flex items-center gap-2.5">
-                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 text-xs font-extrabold">Part 2</span>
+                      <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-500 text-xs font-extrabold">
+                        {(fusion.method || (fusion.modality_contributions && Object.keys(fusion.modality_contributions).length > 0)) ? 'Part 3' : 'Part 2'}
+                      </span>
                       <div>
                         <h3 className="text-sm font-extrabold text-foreground">Visual AI Proof</h3>
                         <p className="text-xs text-foreground-muted font-medium">Where the AI looked in the brain scan and which factors mattered most</p>
@@ -1738,17 +1714,6 @@ export default function ResultsPage() {
                       />
                     </div>
                   </section>
-                </div>
-              )}
-
-              {/* ── How Fusion Works Tab ─────────────────────────────────── */}
-              {activeTab === 'fusion' && (
-                <div className="space-y-5">
-                  <div className="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-foreground-muted leading-relaxed">
-                    <strong className="text-foreground font-bold">Interactive Fusion Simulator:</strong>{' '}
-                    See how Hybrid Two-Tier Calibrated Fusion combines Brain Scan (MRI), Memory Test, Voice &amp; Speech, and Risk Factors—and try adjusting scores or weights below.
-                  </div>
-                  <FusionArchitectureTab initialAnalysis={results} />
                 </div>
               )}
 

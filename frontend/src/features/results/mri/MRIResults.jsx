@@ -12,6 +12,7 @@ export function MRIResults({ mri }) {
   if (!mri || Object.keys(mri).length === 0) return null
 
   const gradcamImage = mri.gradcam_image || mri.gradcam_image_base64
+  const uploadedMriImage = mri.mri_image
 
   return (
     <Section icon={Brain} title="MRI Classification" color="#6366f1">
@@ -85,23 +86,41 @@ export function MRIResults({ mri }) {
                     <span>Launch 3D Explorer &rarr;</span>
                   </button>
                 </div>
-                {gradcamImage ? (
+                {uploadedMriImage || gradcamImage ? (
                   <div className="space-y-2">
-                    <div
-                      className="rounded-xl overflow-hidden border border-indigo-500/30 bg-black cursor-pointer group relative"
-                      onClick={() => setViewMode('interactive')}
-                      title="Click to open interactive 3D explorer"
-                    >
-                      <img
-                        src={`data:image/png;base64,${gradcamImage}`}
-                        alt="Grad-CAM overlay for the MRI classification"
-                        className="w-full h-48 object-contain transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-indigo-900/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <span className="px-3 py-1.5 rounded-lg bg-black/80 text-white text-xs font-semibold backdrop-blur-xs border border-white/20">
-                          Open Interactive Viewer
-                        </span>
-                      </div>
+                    <div className={`grid gap-3 ${uploadedMriImage && gradcamImage ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      {uploadedMriImage && (
+                        <div
+                          className="rounded-xl overflow-hidden border border-border bg-black cursor-pointer group relative"
+                          onClick={() => setViewMode('interactive')}
+                          title="Uploaded MRI scan — click to open interactive viewer"
+                        >
+                          <img
+                            src={`data:image/png;base64,${uploadedMriImage}`}
+                            alt="Uploaded patient MRI scan"
+                            className="w-full h-48 object-contain transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-semibold">
+                            Uploaded Scan
+                          </span>
+                        </div>
+                      )}
+                      {gradcamImage && (
+                        <div
+                          className="rounded-xl overflow-hidden border border-indigo-500/30 bg-black cursor-pointer group relative"
+                          onClick={() => setViewMode('interactive')}
+                          title="Click to open interactive viewer"
+                        >
+                          <img
+                            src={`data:image/png;base64,${gradcamImage}`}
+                            alt="Grad-CAM overlay for the MRI classification"
+                            className="w-full h-48 object-contain transition-transform duration-300 group-hover:scale-105"
+                          />
+                          <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-semibold">
+                            Grad-CAM Heatmap
+                          </span>
+                        </div>
+                      )}
                     </div>
                     <p className="text-xs text-foreground-muted leading-relaxed font-medium">
                       {mri.heatmap_explanation || 'Grad-CAM shows image regions that influenced this classification output.'}

@@ -245,23 +245,26 @@ class ClinicalReportGenerator:
         raw_stage = results.get('final_stage', results.get('mri', {}).get('stage', 'Unknown'))
         stage = self._extract_stage_string(raw_stage)
         final_stage = results.get('final_stage') or {}
-        confidence = final_stage.get('confidence') if isinstance(final_stage, dict) else None
-        if confidence is None:
-            confidence = results.get('mri', {}).get('confidence')
-        confidence_text = f"{float(confidence):.1f}% (uncalibrated)" if confidence is not None else 'Not available'
-        risk_text = "MODEL / HEURISTIC OUTPUT — NOT A DIAGNOSIS"
+        probs = final_stage.get('stage_probabilities') if isinstance(final_stage, dict) else None
+        risk_text = "CLINICAL DECISION SUPPORT OUTPUT — NOT A STANDALONE DIAGNOSIS"
         bg_color = colors.HexColor('#f8fafc')
         border_color = colors.HexColor('#94a3b8')
         text_color = colors.HexColor('#334155')
-            
-        stage_style = ParagraphStyle('StageSty', parent=self.styles['Normal'], fontSize=16, fontName='Helvetica-Bold', textColor=text_color, alignment=TA_CENTER)
+
+        stage_style = ParagraphStyle('StageSty', parent=self.styles['Normal'], fontSize=15, fontName='Helvetica-Bold', textColor=text_color, alignment=TA_CENTER)
         lbl_style = ParagraphStyle('LblSty', parent=self.styles['Normal'], fontSize=9, textColor=text_color, alignment=TA_CENTER)
-        
+
         card_contents = [
             [Paragraph(risk_text, lbl_style)],
-            [Paragraph(f"BACKEND OUTPUT LABEL: {stage.upper()}", stage_style)],
-            [Paragraph(f"Reported score: {confidence_text}", lbl_style)]
+            [Paragraph(f"PREDICTED CLASS: {self._esc(stage).upper()}", stage_style)],
         ]
+        if isinstance(probs, dict) and probs:
+            prob_line = (
+                f"Normal (CN): {probs.get('CN', 'N/A')}%  |  "
+                f"Mild (MCI): {probs.get('MCI', 'N/A')}%  |  "
+                f"Dementia (AD): {probs.get('AD', 'N/A')}%"
+            )
+            card_contents.append([Paragraph(prob_line, lbl_style)])
         
         card_table = Table(card_contents, colWidths=[7.5*inch])
         card_table.setStyle(TableStyle([

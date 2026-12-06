@@ -4,7 +4,7 @@ import { motion as Motion, AnimatePresence } from 'framer-motion'
 import toast from 'react-hot-toast'
 import {
   Mic, Square, Play, Volume2, CheckCircle2, ChevronRight, ChevronLeft,
-  MessageSquare, Maximize2, X, Activity, FileText, Globe, VolumeX,
+  MessageSquare, Maximize2, X, Activity, FileText, VolumeX,
   Type, Sun, Moon, Image as ImageIcon, RotateCcw, Trash2
 } from 'lucide-react'
 import DropZone from '../../../shared/components/ui/DropZone'
@@ -117,7 +117,7 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
   const [patientModalText, setPatientModalText] = useState(null)
   const [isPlayingBack, setIsPlayingBack] = useState(false)
   const [lastRecordedTask, setLastRecordedTask] = useState(null)
-  const [selectedLanguage, setSelectedLanguage] = useState('auto')
+  const [selectedLanguage] = useState('auto')
   const [availableVoices, setAvailableVoices] = useState([])
 
   // Recording duration: the backend transcriber caps clips at
@@ -888,24 +888,6 @@ export function SpeechStep({ speechText, setSpeechText, audioFile, setAudioFile 
             </div>
           </div>
 
-          {/* Header Right Actions: Language Selector */}
-          <div className="flex items-center gap-3 self-start sm:self-auto">
-            <div className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface border border-sky-200/80 dark:border-slate-700 shadow-2xs">
-              <Globe size={16} className="text-primary shrink-0" />
-              <span className="text-xs font-bold text-foreground-muted shrink-0">Language:</span>
-              <select
-                value={selectedLanguage}
-                onChange={(e) => setSelectedLanguage(e.target.value)}
-                className="bg-transparent text-xs font-extrabold text-foreground focus:outline-none cursor-pointer"
-              >
-                {SUPPORTED_LANGUAGES.map(lang => (
-                  <option key={lang.code} value={lang.code} className="bg-surface text-foreground">
-                    {lang.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
         </div>
       </div>
 

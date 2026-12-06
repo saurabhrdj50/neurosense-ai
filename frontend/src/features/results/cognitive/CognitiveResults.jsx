@@ -35,7 +35,7 @@ export function CognitiveResults({ cognitive }) {
   const domainsAssessed = domainEntries.filter(d => d.pct !== undefined).length
 
   return (
-    <Section icon={Brain} title="Cognitive Screening Profile" color="#06b6d4" defaultOpen={false}>
+    <Section icon={Brain} title="Cognitive Screening Profile" color="#06b6d4" defaultOpen={true}>
       <div className="grid grid-cols-2 gap-4">
         <DataRow label="Composite Score" value={cognitive.composite_score} />
         <DataRow label="Rule-based screening band" value={cognitive.impairment_level} color={cognitive.impairment_level === 'Normal' ? '#22c55e' : cognitive.impairment_level === 'Moderate' ? '#f59e0b' : '#ef4444'} />

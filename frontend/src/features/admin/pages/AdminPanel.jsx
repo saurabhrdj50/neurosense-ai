@@ -1,21 +1,18 @@
-import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, LayoutGrid, List, Clock, ChevronDown, GitMerge } from 'lucide-react'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
+import { UserCog, Users, Trash2, Shield, AlertTriangle, FileText, Activity, Eye, Download, Clock } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import Tabs from '../../../shared/components/ui/Tabs'
 import Badge from '../../../shared/components/ui/Badge'
 import DataTable from '../../../shared/components/ui/DataTable'
 import { SectionSkeleton } from '../../../shared/components/ui/Skeleton'
-import Card from '../../../shared/components/ui/Card'
 import Modal from '../../../shared/components/ui/Modal'
 import { adminApi } from '../api/adminApi'
-import FusionArchitectureTab from '../components/FusionArchitectureTab'
 import ConfirmModal from '../../../shared/components/ui/ConfirmModal'
 import { doctorDisplayName } from '../../../shared/utils/clinicalMappers'
 import { patientsApi } from '../../patients/api/patientsApi'
 import { historyApi } from '../../history/api/historyApi'
 import { analysisApi } from '../../analysis/api/analysisApi'
-import API_URL from '../../../config/api'
 import { DATA_CHANGED_EVENT } from '../../../shared/utils/dataSync'
 
 export default function AdminPanel() {
@@ -31,7 +28,7 @@ export default function AdminPanel() {
   const [totals, setTotals]         = useState({ patients: null, analyses: null, audit: null })
   const [health, setHealth]         = useState(null)
   const tabParam = searchParams.get('tab')
-  const activeTab = ['doctors', 'patients', 'assessments', 'audit', 'fusion'].includes(tabParam) ? tabParam : 'doctors'
+  const activeTab = ['doctors', 'patients', 'assessments', 'audit'].includes(tabParam) ? tabParam : 'doctors'
   const setActiveTab = useCallback((tab) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev)
@@ -46,23 +43,10 @@ export default function AdminPanel() {
   const [downloadingPdf, setDownloadingPdf] = useState(false)
   const [selectedDoctorId, setSelectedDoctorId] = useState(null)
   const [selectedDoctorName, setSelectedDoctorName] = useState('')
-  const [viewMode, setViewMode] = useState('list')
-  const [gridDownloadOpen, setGridDownloadOpen] = useState(false)
-  const gridDownloadRef = useRef(null)
   const [resetModalOpen, setResetModalOpen] = useState(false)
   const [resetPhrase, setResetPhrase] = useState('')
   const [resetPassword, setResetPassword] = useState('')
   const [resetting, setResetting] = useState(false)
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (gridDownloadRef.current && !gridDownloadRef.current.contains(event.target)) {
-        setGridDownloadOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
 
   useEffect(() => {
     if (location.state?.doctorFilter) {
@@ -184,23 +168,11 @@ export default function AdminPanel() {
     return patients.filter(p => p.created_by === selectedDoctorId)
   }, [patients, selectedDoctorId])
 
-  const patientExtraExportOptions = useMemo(() => (
-    <button
-      type="button"
-      onClick={() => window.open(`${API_URL}/api/patients/export/reports`, '_blank')}
-      className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
-    >
-      <FileText size={14} className="text-amber-500 shrink-0" />
-      <span>Download All Reports (.zip)</span>
-    </button>
-  ), [])
-
   const TABS = [
     { id: 'doctors',     label: `Doctors (${doctors.length})`,   icon: UserCog },
     { id: 'patients',    label: `Patients (${totals.patients ?? filteredPatients.length})`, icon: Users },
     { id: 'assessments', label: `Assessments (${totals.analyses ?? analyses.length})`, icon: FileText },
     { id: 'audit',       label: `Activity Log (${totals.audit ?? auditLogs.length})`, icon: Shield },
-    { id: 'fusion',      label: 'Fusion & Formulas', icon: GitMerge },
   ]
 
   const doctorColumns = useMemo(() => [
@@ -382,16 +354,6 @@ export default function AdminPanel() {
       width: 220,
       render: (_, row) => (
         <div className="flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
-          <button
-            type="button"
-            onClick={() => setDetailPatient(row)}
-            title="View Patient Details"
-            aria-label={`View details for patient ${row.name}`}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-primary bg-primary/10 hover:bg-primary/20 transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Eye size={12} aria-hidden="true" />
-            <span>Details</span>
-          </button>
           <button
             type="button"
             onClick={() => patientsApi.export(row.patient_id)}
@@ -610,114 +572,18 @@ export default function AdminPanel() {
       {/* Tab Navigation header with Layout switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-2">
         <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} variant="segment" />
-        
-        {(activeTab === 'doctors' || activeTab === 'patients') && (
-          <div className="flex items-center self-end sm:self-auto gap-1 p-1 rounded-xl bg-surface-secondary border border-border">
-            <button
-              onClick={() => setViewMode('grid')}
-              type="button"
-              className={`p-2 rounded-lg transition-all ${
-                viewMode === 'grid'
-                  ? 'bg-surface text-primary font-bold shadow-xs'
-                  : 'text-foreground-subtle hover:text-foreground'
-              }`}
-              title="Grid Cards View"
-              aria-label="Switch to Grid Cards View"
-            >
-              <LayoutGrid size={16} />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              type="button"
-              className={`p-2 rounded-lg transition-all ${
-                viewMode === 'list'
-                  ? 'bg-surface text-primary font-bold shadow-xs'
-                  : 'text-foreground-subtle hover:text-foreground'
-              }`}
-              title="Compact List View"
-              aria-label="Switch to Compact List View"
-            >
-              <List size={16} />
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Content panel */}
       <div className="mt-2">
         {activeTab === 'doctors' && (
-          viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {doctors.map(doc => {
-                const initials = (doc.full_name || doc.username || '?')[0].toUpperCase();
-                return (
-                  <Card
-                    key={doc.id}
-                    className="relative group flex flex-col justify-between p-5 transition-all duration-200 rounded-2xl"
-                  >
-                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-indigo-600 rounded-t-2xl" />
-                    
-                    <div>
-                      <div className="flex items-start justify-between gap-3 mt-1.5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-xl bg-surface-secondary border border-border text-foreground flex items-center justify-center text-base font-bold shadow-inner">
-                            {initials}
-                          </div>
-                          <div>
-                            <h3 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors font-heading">
-                              {doctorDisplayName(doc.full_name || doc.username)}
-                            </h3>
-                            <span className="text-xs text-foreground-subtle font-mono block mt-0.5">{doc.email}</span>
-                          </div>
-                        </div>
-                        <Badge variant={doc.role === 'Doctor' ? 'info' : 'neutral'}>
-                          {doc.role || 'Clinician'}
-                        </Badge>
-                      </div>
-
-                      <div className="mt-4 pt-3.5 border-t border-border flex items-center justify-between text-xs font-medium">
-                        <span className="text-foreground-subtle">ID: <span className="font-mono text-foreground font-bold">{doc.id}</span></span>
-                        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-subtle border border-primary/20 text-primary font-bold text-xs">
-                          <Users size={13} />
-                          <span>{doc.patient_count ?? 0} Patients</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-5 pt-3.5 border-t border-border flex items-center justify-end gap-2" onClick={e => e.stopPropagation()}>
-                      <button
-                        onClick={() => {
-                          setSelectedDoctorId(doc.id)
-                          setSelectedDoctorName(doc.full_name || doc.username)
-                          setActiveTab('patients')
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-primary-subtle hover:bg-primary/20 border border-primary/20 text-primary transition-colors min-h-[40px]"
-                      >
-                        <Users size={14} />
-                        View Patients
-                      </button>
-                      <button
-                        onClick={() => requestDelete('doctor', doc.id, doc.full_name || doc.username)}
-                        className="p-2.5 rounded-xl text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200 dark:hover:border-red-900/30 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                        title="Delete Doctor"
-                        aria-label={`Delete doctor ${doc.full_name || doc.username}`}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  </Card>
-                )
-              })}
-            </div>
-          ) : (
-            <DataTable
-              tableId="admin_doctors"
-              columns={doctorColumns}
-              data={doctors}
-              searchPlaceholder="Search doctors by name, email, or role..."
-              selectable={false}
-            />
-          )
+          <DataTable
+            tableId="admin_doctors"
+            columns={doctorColumns}
+            data={doctors}
+            searchPlaceholder="Search doctors by name, email, or role..."
+            selectable={false}
+          />
         )}
         {activeTab === 'patients' && (
           <div className="space-y-3">
@@ -739,141 +605,13 @@ export default function AdminPanel() {
               </div>
             )}
 
-            {viewMode === 'grid' ? (
-              <div className="space-y-3">
-                <div className="flex justify-end">
-                  <div className="relative" ref={gridDownloadRef}>
-                    <button
-                      type="button"
-                      onClick={() => setGridDownloadOpen(!gridDownloadOpen)}
-                      className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-surface border border-border text-foreground hover:bg-surface-hover transition-colors shadow-2xs"
-                    >
-                      <Download size={14} />
-                      <span>Download / Export</span>
-                      <ChevronDown size={13} className="text-foreground-muted" />
-                    </button>
-                    {gridDownloadOpen && (
-                      <div className="absolute right-0 mt-1.5 w-56 z-30 bg-card border border-border rounded-xl shadow-xl p-1.5 space-y-1 text-xs font-sans">
-                        <button
-                          type="button"
-                          onClick={() => { setGridDownloadOpen(false); patientsApi.export(); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg font-medium text-left"
-                        >
-                          <Download size={14} className="text-emerald-500 shrink-0" />
-                          <span>Export CSV Roster (.csv)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setGridDownloadOpen(false); window.open(`${API_URL}/api/patients/export/reports`, '_blank'); }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg font-medium text-left"
-                        >
-                          <FileText size={14} className="text-amber-500 shrink-0" />
-                          <span>Download All Reports (.zip)</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                
-                {filteredPatients.length === 0 ? (
-                  <EmptyState icon={Users} msg="No patients found matching filter." />
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-                    {filteredPatients.map(pat => {
-                      const initials = (pat.name || '?')[0].toUpperCase();
-                      let statusVariant = 'neutral';
-                      const statusStr = pat.latest_status || pat.status || 'No Diagnosis';
-                      if (statusStr.toLowerCase().includes('normal')) statusVariant = 'success';
-                      else if (statusStr.toLowerCase().includes('mild')) statusVariant = 'warning';
-                      else if (statusStr.toLowerCase().includes('severe') || statusStr.toLowerCase().includes('high')) statusVariant = 'danger';
-
-                      return (
-                        <div
-                          key={pat.patient_id}
-                          onClick={() => setDetailPatient(pat)}
-                          className="group p-5 rounded-2xl bg-surface border border-border shadow-xs hover:shadow hover:border-primary/40 transition-all duration-200 cursor-pointer flex flex-col justify-between"
-                        >
-                          <div>
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-surface-secondary border border-border text-foreground flex items-center justify-center text-sm font-bold shadow-inner">
-                                  {initials}
-                                </div>
-                                <div>
-                                  <h3 className="font-bold text-foreground text-sm group-hover:text-primary transition-colors leading-tight font-heading">
-                                    {pat.name}
-                                  </h3>
-                                  <span className="text-xs text-foreground-subtle font-mono block mt-0.5 font-semibold">{pat.patient_id}</span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="mt-3.5 flex items-center gap-2">
-                              <span className="text-xs uppercase tracking-wider text-foreground-subtle font-bold block">Status:</span>
-                              <Badge variant={statusVariant}>{statusStr}</Badge>
-                            </div>
-
-                            <div className="mt-4 pt-3 border-t border-border grid grid-cols-2 gap-2 text-xs">
-                              <div>
-                                <span className="text-foreground-subtle text-xs block font-medium">Age / Sex</span>
-                                <span className="font-bold text-foreground">{pat.age ? `${pat.age} yrs` : '—'} · {pat.sex || '—'}</span>
-                              </div>
-                              <div>
-                                <span className="text-foreground-subtle text-xs block font-medium">Education</span>
-                                <span className="font-bold text-foreground">{pat.education_years ? `${pat.education_years} yrs` : '—'}</span>
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="mt-4 pt-3 border-t border-border flex items-center justify-between" onClick={e => e.stopPropagation()}>
-                            <span className="text-xs text-foreground-subtle font-mono font-medium truncate max-w-[130px]">
-                              {pat.doctor_username ? doctorDisplayName(pat.doctor_username) : `ID: ${pat.created_by ?? '—'}`}
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => setDetailPatient(pat)}
-                                className="p-2.5 rounded-xl bg-surface-secondary hover:bg-surface-hover border border-border text-foreground-muted hover:text-primary transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                                title="View Details"
-                                aria-label={`View details for ${pat.name}`}
-                              >
-                                <Eye size={14} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => patientsApi.export(pat.patient_id)}
-                                className="p-2.5 rounded-xl bg-surface-secondary hover:bg-surface-hover border border-border text-foreground-muted hover:text-emerald-500 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                                title="Export Patient Data CSV"
-                                aria-label={`Export CSV data for ${pat.name}`}
-                              >
-                                <Download size={14} />
-                              </button>
-                              <button
-                                onClick={() => requestDelete('patient', pat.patient_id, pat.name)}
-                                className="p-2.5 rounded-xl text-red-500 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 border border-transparent hover:border-red-200 dark:hover:border-red-900/30 transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
-                                title="Delete Patient"
-                                aria-label={`Delete patient record for ${pat.name}`}
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <DataTable
-                tableId="admin_patients"
-                columns={patientColumns}
-                data={filteredPatients}
-                searchPlaceholder="Search patients by name or ID..."
-                selectable={false}
-                extraExportOptions={patientExtraExportOptions}
-              />
-            )}
+            <DataTable
+              tableId="admin_patients"
+              columns={patientColumns}
+              data={filteredPatients}
+              searchPlaceholder="Search patients by name or ID..."
+              selectable={false}
+            />
           </div>
         )}
         {activeTab === 'assessments' && (
@@ -894,44 +632,37 @@ export default function AdminPanel() {
             selectable={false}
           />
         )}
-        {activeTab === 'fusion' && (
-          <FusionArchitectureTab sessions={analyses} />
-        )}
       </div>
 
       {/* Subtle deletion notice */}
-      {activeTab !== 'fusion' && (
-        <p className="text-xs text-foreground-muted flex items-center gap-1.5 pt-1">
-          <AlertTriangle size={13} className="text-amber-500 shrink-0" aria-hidden="true" />
-          <span>Deletions are permanent and cannot be undone.</span>
-        </p>
-      )}
+      <p className="text-xs text-foreground-muted flex items-center gap-1.5 pt-1">
+        <AlertTriangle size={13} className="text-amber-500 shrink-0" aria-hidden="true" />
+        <span>Deletions are permanent and cannot be undone.</span>
+      </p>
 
       {/* Danger Zone: Factory Reset */}
-      {activeTab !== 'fusion' && (
-        <div className="mt-6 rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-              <AlertTriangle size={15} /> Danger Zone · Factory Reset
-            </div>
-            <p className="text-xs text-foreground-muted leading-relaxed">
-              Permanently delete all clinician accounts, patients, assessments, activity logs, and uploaded MRI/audio/PDF files to start fresh. Your fixed <span className="font-mono text-foreground">admin</span> account and <span className="font-mono text-foreground">.env</span> settings are preserved.
-            </p>
+      <div className="mt-6 rounded-2xl border border-rose-500/35 bg-rose-500/5 p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+            <AlertTriangle size={15} /> Danger Zone · Factory Reset
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setResetPhrase('')
-              setResetPassword('')
-              setResetModalOpen(true)
-            }}
-            className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors"
-          >
-            <Trash2 size={14} />
-            Wipe Everything &amp; Start Fresh
-          </button>
+          <p className="text-xs text-foreground-muted leading-relaxed">
+            Permanently delete all clinician accounts, patients, assessments, activity logs, and uploaded MRI/audio/PDF files to start fresh. Your fixed <span className="font-mono text-foreground">admin</span> account and <span className="font-mono text-foreground">.env</span> settings are preserved.
+          </p>
         </div>
-      )}
+        <button
+          type="button"
+          onClick={() => {
+            setResetPhrase('')
+            setResetPassword('')
+            setResetModalOpen(true)
+          }}
+          className="shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white shadow-xs transition-colors"
+        >
+          <Trash2 size={14} />
+          Wipe Everything &amp; Start Fresh
+        </button>
+      </div>
 
       <Modal
         open={resetModalOpen}

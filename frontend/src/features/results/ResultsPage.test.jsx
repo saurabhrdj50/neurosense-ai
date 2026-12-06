@@ -39,7 +39,7 @@ describe('ResultsPage Component', () => {
     )
     expect(container).toBeDefined()
     expect(screen.getByText('Each Test Result')).toBeDefined()
-    expect(screen.getByText('Memory & Thinking Test')).toBeDefined()
+    expect(screen.getAllByText('Memory Test').length).toBeGreaterThan(0)
     await waitFor(() => expect(analysisApi.getPastAnalyses).toHaveBeenCalled())
   })
 })

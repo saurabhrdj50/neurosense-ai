@@ -4,8 +4,8 @@
  */
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  Search, ChevronDown, ChevronUp, SlidersHorizontal, Download, Printer,
-  Eye, EyeOff, Check, FileSpreadsheet, Layers, Info, Trash, ChevronLeft, ChevronRight
+  Search, ChevronDown, ChevronUp, Download,
+  Layers, Info, Trash, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import Button from './Button';
 import Badge from './Badge';
@@ -43,54 +43,18 @@ export default function DataTable({
 
   // State
   const [filterQuery, setFilterQuery] = useState('');
-  const [density, setDensity] = useState(() => getStoredPref('density', 'comfortable'));
   const [sortState, setSortState] = useState(() => getStoredPref('sort', { columnId: null, direction: null }));
   const [columnWidths, setColumnWidths] = useState(() => getStoredPref('widths', {}));
-  const [visibleColumns, setVisibleColumns] = useState(() => {
-    const list = columns.map((c) => c.id);
-    return getStoredPref('visible', list);
-  });
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  // Column and Export menus
-  const [showVisibilityMenu, setShowVisibilityMenu] = useState(false);
-  const [showExportMenu, setShowExportMenu] = useState(false);
-  const menuRef = useRef(null);
-  const exportMenuRef = useRef(null);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setShowVisibilityMenu(false);
-      }
-      if (exportMenuRef.current && !exportMenuRef.current.contains(event.target)) {
-        setShowExportMenu(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    setStoredPref('density', density);
-    // setStoredPref is a stable setter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [density]);
 
   useEffect(() => {
     setStoredPref('sort', sortState);
     // setStoredPref is a stable setter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sortState]);
-
-  useEffect(() => {
-    setStoredPref('visible', visibleColumns);
-    // setStoredPref is a stable setter.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visibleColumns]);
 
   // New filter results always reset pagination to page 1 (intentional).
   useEffect(() => {
@@ -124,16 +88,6 @@ export default function DataTable({
     window.addEventListener('mouseup', handleMouseUp);
   };
 
-  const toggleColumnVisibility = (colId) => {
-    setVisibleColumns((prev) => {
-      if (prev.includes(colId)) {
-        if (prev.length <= 1) return prev;
-        return prev.filter((id) => id !== colId);
-      }
-      return [...prev, colId];
-    });
-  };
-
   // Filter and sort data
   const processedData = useMemo(() => {
     let result = [...data];
@@ -141,7 +95,6 @@ export default function DataTable({
       const q = filterQuery.toLowerCase();
       result = result.filter((row) => {
         return columns.some((col) => {
-          if (!visibleColumns.includes(col.id)) return false;
           const val = col.accessor ? (typeof col.accessor === 'function' ? col.accessor(row) : row[col.accessor]) : row[col.id];
           if (val == null) return false;
           return String(val).toLowerCase().includes(q);
@@ -170,7 +123,7 @@ export default function DataTable({
     }
 
     return result;
-  }, [data, filterQuery, sortState, visibleColumns, columns]);
+  }, [data, filterQuery, sortState, columns]);
 
   const paginatedData = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
@@ -217,10 +170,9 @@ export default function DataTable({
 
   // Export options
   const exportToCSV = () => {
-    const headers = columns.filter((c) => visibleColumns.includes(c.id)).map((c) => `"${c.label}"`).join(',');
+    const headers = columns.map((c) => `"${c.label}"`).join(',');
     const rows = processedData.map((row) => {
       return columns
-        .filter((c) => visibleColumns.includes(c.id))
         .map((c) => {
           const val = c.accessor ? (typeof c.accessor === 'function' ? c.accessor(row) : row[c.accessor]) : row[c.id];
           const cleanText = val != null ? String(val).replace(/"/g, '""') : '';
@@ -239,34 +191,7 @@ export default function DataTable({
     document.body.removeChild(link);
   };
 
-  const exportToExcel = () => {
-    const headers = columns.filter((c) => visibleColumns.includes(c.id)).map((c) => c.label).join('\t');
-    const rows = processedData.map((row) => {
-      return columns
-        .filter((c) => visibleColumns.includes(c.id))
-        .map((c) => {
-          const val = c.accessor ? (typeof c.accessor === 'function' ? c.accessor(row) : row[c.accessor]) : row[c.id];
-          return val != null ? String(val).replace(/\t/g, ' ').replace(/\n/g, ' ') : '';
-        })
-        .join('\t');
-    });
-    
-    const tsvContent = 'data:text/tab-separated-values;charset=utf-8,' + encodeURIComponent([headers, ...rows].join('\n'));
-    const link = document.createElement('a');
-    link.setAttribute('href', tsvContent);
-    link.setAttribute('download', `table_export_${tableId || 'export'}.xls`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  };
-
-  const handlePrint = () => {
-    window.print();
-  };
-
-  const activeColumns = useMemo(() => {
-    return columns.filter((c) => visibleColumns.includes(c.id));
-  }, [columns, visibleColumns]);
+  const activeColumns = columns;
 
   return (
     <div className="w-full space-y-3.5">
@@ -288,104 +213,17 @@ export default function DataTable({
         <div className="flex items-center flex-wrap gap-2">
           {actions}
 
-          {/* Density toggle */}
-          <div className="flex items-center bg-surface-secondary border border-border rounded-lg p-0.5" role="group" aria-label="Density selector">
-            <button
-              type="button"
-              onClick={() => setDensity('comfortable')}
-              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${density === 'comfortable' ? 'bg-card text-primary shadow-2xs' : 'text-muted hover:text-foreground'}`}
-            >
-              Comfortable
-            </button>
-            <button
-              type="button"
-              onClick={() => setDensity('compact')}
-              className={`px-2.5 py-1 text-xs font-bold rounded-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${density === 'compact' ? 'bg-card text-primary shadow-2xs' : 'text-muted hover:text-foreground'}`}
-            >
-              Compact
-            </button>
-          </div>
-
-          {/* Column menu */}
-          <div className="relative" ref={menuRef}>
-            <Button
-              variant="outline"
-              size="sm"
-              icon={SlidersHorizontal}
-              onClick={() => setShowVisibilityMenu(!showVisibilityMenu)}
-            >
-              Columns
-            </Button>
-            {showVisibilityMenu && (
-              <div className="absolute right-0 mt-1.5 w-52 z-30 bg-card border border-border rounded-xl shadow-xl p-2.5 space-y-1.5 focus:outline-none">
-                <h4 className="text-xs font-bold text-muted uppercase tracking-wider px-1">Toggle Columns</h4>
-                <div className="max-h-56 overflow-y-auto space-y-1">
-                  {columns.map((col) => {
-                    const isVisible = visibleColumns.includes(col.id);
-                    return (
-                      <button
-                        key={col.id}
-                        type="button"
-                        onClick={() => toggleColumnVisibility(col.id)}
-                        className="w-full flex items-center justify-between px-2 py-1.5 text-xs text-foreground hover:bg-hover rounded-lg transition-colors font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                      >
-                        <span>{col.label}</span>
-                        {isVisible ? (
-                          <Check size={14} className="text-primary" />
-                        ) : (
-                          <span className="w-3.5 h-3.5 rounded border border-border" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Consolidated Download / Export Dropdown */}
-          <div className="relative" ref={exportMenuRef}>
-            <Button
-              className="text-xs font-semibold gap-1.5 min-h-[36px]"
-              variant="outline"
-              size="sm"
-              icon={Download}
-              onClick={() => setShowExportMenu(!showExportMenu)}
-            >
-              <span>Download / Export</span>
-              <ChevronDown size={13} className="text-foreground-muted" />
-            </Button>
-            {showExportMenu && (
-              <div className="absolute right-0 mt-1.5 w-56 z-30 bg-card border border-border rounded-xl shadow-xl p-1.5 space-y-1 focus:outline-none text-xs">
-                <button
-                  type="button"
-                  onClick={() => { setShowExportMenu(false); exportToCSV(); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
-                >
-                  <Download size={14} className="text-emerald-500 shrink-0" />
-                  <span>Export CSV Data (.csv)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setShowExportMenu(false); exportToExcel(); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
-                >
-                  <FileSpreadsheet size={14} className="text-indigo-500 shrink-0" />
-                  <span>Export Excel (.xls)</span>
-                </button>
-                {extraExportOptions}
-                <div className="my-1 border-t border-border" />
-                <button
-                  type="button"
-                  onClick={() => { setShowExportMenu(false); handlePrint(); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 text-foreground hover:bg-hover rounded-lg transition-colors font-medium text-left"
-                >
-                  <Printer size={14} className="text-foreground-muted shrink-0" />
-                  <span>Print View</span>
-                </button>
-              </div>
-            )}
-          </div>
+          {/* Export CSV Button */}
+          <Button
+            className="text-xs font-semibold gap-1.5 min-h-[36px]"
+            variant="outline"
+            size="sm"
+            icon={Download}
+            onClick={exportToCSV}
+          >
+            <span>Export CSV (.csv)</span>
+          </Button>
+          {extraExportOptions}
         </div>
       </div>
 
@@ -419,7 +257,7 @@ export default function DataTable({
                         left: isStickyLeft ? 0 : undefined,
                         zIndex: isStickyLeft ? 12 : undefined,
                       }}
-                      className={`relative bg-surface-secondary text-[15px] font-bold text-foreground-muted uppercase tracking-wider select-none px-4 ${isStickyLeft ? 'sticky left-0 border-r border-border shadow-[2px_0_5px_rgba(0,0,0,0.05)]' : ''} ${col.sortable !== false ? 'cursor-pointer hover:text-foreground' : ''} ${density === 'compact' ? 'py-2.5' : 'py-3.5'}`}
+                      className={`relative bg-surface-secondary text-[15px] font-bold text-foreground-muted uppercase tracking-wider select-none px-4 ${isStickyLeft ? 'sticky left-0 border-r border-border shadow-[2px_0_5px_rgba(0,0,0,0.05)]' : ''} ${col.sortable !== false ? 'cursor-pointer hover:text-foreground' : ''} py-3.5`}
                       onClick={() => col.sortable !== false && handleSortToggle(col.id)}
                     >
                       <div className="flex items-center gap-1.5">
@@ -488,7 +326,7 @@ export default function DataTable({
                               left: isStickyLeft ? 0 : undefined,
                               zIndex: isStickyLeft ? 5 : undefined,
                             }}
-                            className={`text-foreground font-medium px-4 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] ${isStickyLeft ? 'sticky left-0 bg-card border-r border-border shadow-[2px_0_5px_rgba(0,0,0,0.03)] font-bold' : ''} ${density === 'compact' ? 'py-2.5' : 'py-3.5'}`}
+                            className={`text-foreground font-medium px-4 overflow-hidden text-ellipsis whitespace-nowrap text-[15px] ${isStickyLeft ? 'sticky left-0 bg-card border-r border-border shadow-[2px_0_5px_rgba(0,0,0,0.03)] font-bold' : ''} py-3.5`}
                           >
                             {rendered}
                           </td>

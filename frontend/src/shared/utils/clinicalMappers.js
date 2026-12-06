@@ -106,29 +106,29 @@ export function stageToLabel(stage) {
  */
 export const SIMPLE_STAGE_INFO = {
   healthy: {
-    simple: 'Cognitive Health Profile: Stable & Typical',
-    meaning: 'No significant markers of neurocognitive decline detected across the assessed modalities.',
+    simple: 'Normal (CN)',
+    meaning: 'No significant signs of memory or cognitive decline were found across the completed tests.',
     nextStep: 'Maintain regular wellness check-ups, physical exercise, and repeat screening annually.',
   },
   early: {
-    simple: 'Subtle Cognitive Fluctuations Observed',
-    meaning: 'Minor variations detected that can occur with normal healthy aging, stress, or early subtle changes.',
-    nextStep: 'Recommend proactive lifestyle adjustments, cognitive stimulation, and a scheduled follow-up in 6–12 months.',
+    simple: 'Mild Cognitive Impairment (MCI) — Early',
+    meaning: 'Subtle memory or thinking variations were detected that may reflect early mild changes.',
+    nextStep: 'Recommend healthy lifestyle adjustments, cognitive activities, and a follow-up in 6–12 months.',
   },
   mild: {
-    simple: 'Mild Cognitive Changes Identified',
-    meaning: 'Observable changes in memory or processing speed identified, while independent daily functioning remains intact.',
-    nextStep: 'Consult a memory specialist or neurologist for a personalized cognitive wellness plan and baseline tracking.',
+    simple: 'Mild Cognitive Impairment (MCI)',
+    meaning: 'Mild changes in memory or processing speed were detected, while daily independence remains intact.',
+    nextStep: 'Consult a memory specialist or neurologist for a personalized plan and baseline tracking.',
   },
   serious: {
-    simple: 'Notable Cognitive Patterns Detected',
-    meaning: 'Evaluation indicates changes in memory retention and cognitive processing that benefit from timely clinical attention.',
-    nextStep: 'Schedule a comprehensive clinical consultation with a neurologist to explore targeted therapies and family support.',
+    simple: "Dementia / Alzheimer's (AD)",
+    meaning: 'Notable cognitive decline was detected across the assessment; timely clinical evaluation is recommended.',
+    nextStep: 'Schedule a clinical consultation with a neurologist to discuss care options and family support.',
   },
   pending: {
-    simple: 'Diagnostic Assessment in Progress',
-    meaning: 'Additional clinical evaluation modalities are required to generate a holistic cognitive assessment.',
-    nextStep: 'Complete remaining diagnostic modules to finalize the evaluation profile.',
+    simple: 'Assessment In Progress',
+    meaning: 'Additional test inputs are needed to complete the 3-class cognitive evaluation.',
+    nextStep: 'Complete the remaining assessment steps to generate a final result.',
   },
 };
 

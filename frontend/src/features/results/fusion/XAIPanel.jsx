@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { motion as Motion, AnimatePresence } from 'framer-motion'
 import {
   Sparkles, Brain, TrendingUp, TrendingDown, Minus,
-  ChevronDown, Activity, Zap, Eye, MessageSquare, HeartPulse,
-  CheckCircle2, AlertTriangle, Info, ArrowRight
+  Activity, Eye, MessageSquare, HeartPulse,
+  Info
 } from 'lucide-react'
 
 /* ─── Helpers ───────────────────────────────────────────────────────────── */
@@ -52,7 +52,6 @@ function DirectionChip({ direction }) {
 /* ─── Section A: Factor Attribution Bars ───────────────────────────────── */
 
 function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, results = {} }) {
-  const [expanded, setExpanded] = useState(null)
 
   let factors = []
   const rawAttrs = featureAttribution || {}
@@ -77,10 +76,9 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
         source: 'MRI Scan',
         modality: 'mri',
         feature: `Structural Brain Pattern (${mriData.stage})`,
-        importance: Number(contributions.mri || 40.0),
+        importance: Number(contributions.mri ?? 0),
         direction: isImpaired ? 'Risk Factor' : 'Protective',
-        rationale: `Deep neural network feature representation of cortical and hippocampal structures indicating ${mriData.stage}.`,
-        value: `${mriData.stage} (${Number(mriData.confidence || 0).toFixed(1)}% model certainty)`,
+        value: `${mriData.stage} (${Number(mriData.confidence || 0).toFixed(1)}% confidence)`,
       })
     }
 
@@ -89,11 +87,10 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
       factors.push({
         source: 'Cognitive',
         modality: 'cognitive',
-        feature: 'Cognitive Screening Composite',
-        importance: Number(contributions.cognitive || 25.0),
+        feature: 'Memory Test Score',
+        importance: Number(contributions.cognitive ?? 0),
         direction: score < 70 ? 'Risk Factor' : 'Protective',
-        rationale: 'Standardized questionnaire testing multi-domain cognitive faculties including orientation, memory, and task execution.',
-        value: `${score}/100 score`,
+        value: `${score}/100`,
       })
     }
 
@@ -102,21 +99,19 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
       factors.push({
         source: 'Speech & Language',
         modality: 'speech',
-        feature: 'Speech NLP Linguistic Classifier',
-        importance: Number(contributions.sentiment || contributions.speech || 20.0),
+        feature: 'Speech Analysis',
+        importance: Number(contributions.sentiment ?? contributions.speech ?? 0),
         direction: p >= 0.5 ? 'Risk Factor' : 'Protective',
-        rationale: 'Language model analysis of transcribed speech evaluating syntactic complexity, hesitation, and semantic coherence.',
-        value: `P(dementia) = ${p.toFixed(2)}`,
+        value: `${Math.round(p * 100)}% risk signal`,
       })
     } else if (sentiment?.cognitive_marker_count) {
       factors.push({
         source: 'Speech & Language',
         modality: 'speech',
-        feature: 'Acoustic & Lexical Markers',
-        importance: Number(contributions.sentiment || 20.0),
+        feature: 'Speech Markers',
+        importance: Number(contributions.sentiment ?? 0),
         direction: sentiment.cognitive_marker_count > 2 ? 'Risk Factor' : 'Protective',
-        rationale: 'Acoustic pause rate, pitch variability, and hesitation marker analysis extracted from patient voice recording.',
-        value: `${sentiment.cognitive_marker_count} markers detected`,
+        value: `${sentiment.cognitive_marker_count} markers`,
       })
     }
 
@@ -125,11 +120,10 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
       factors.push({
         source: 'Clinical Risk',
         modality: 'risk',
-        feature: 'Clinical Risk Factor Profile',
-        importance: Number(contributions.risk || 15.0),
+        feature: 'Health Risk Score',
+        importance: Number(contributions.risk ?? 0),
         direction: score > 35 ? 'Risk Factor' : 'Protective',
-        rationale: 'Cardiovascular, lifestyle, and demographic risk factors evaluated against clinical dementia progression thresholds.',
-        value: `${score}/100 cumulative risk (${risk.risk_label || 'Evaluated'})`,
+        value: `${score}/100`,
       })
     }
   }
@@ -146,7 +140,7 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
   const maxImp = Math.max(...factors.map(f => parseFloat(f.importance || f.weight || 0)))
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {factors.slice(0, 8).map((f, idx) => {
         const source = f.source || f.modality || 'Multimodal'
         const feature = f.feature || f.name || 'Clinical Signal'
@@ -154,52 +148,41 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
         const barWidth = maxImp > 0 ? Math.round((importance / maxImp) * 100) : importance
         const colors = modColor(source)
         const Icon = modIcon(source)
-        const isOpen = expanded === idx
 
         return (
           <Motion.div
             key={idx}
-            role="button"
-            tabIndex={0}
-            aria-expanded={isOpen}
-            aria-label={`${feature}: ${importance.toFixed(1)}% importance, ${f.direction}. Press Enter or Space to toggle details.`}
-            onKeyDown={(e) => {
-              if (e.key === ' ' || e.key === 'Enter') {
-                e.preventDefault()
-                setExpanded(isOpen ? null : idx)
-              }
-            }}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.04, duration: 0.3 }}
-            className={`rounded-xl border overflow-hidden cursor-pointer transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${isOpen ? `${colors.bg} ${colors.border}` : 'bg-background/50 border-border hover:border-border'}`}
-            onClick={() => setExpanded(isOpen ? null : idx)}
+            className="rounded-xl border border-border bg-background/50 overflow-hidden"
           >
-            {/* Row header */}
             <div className="flex items-center gap-3 px-4 py-3">
-              {/* Icon */}
               <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${colors.bg} border ${colors.border}`}>
                 <Icon size={14} style={{ color: colors.hex }} />
               </div>
 
-              {/* Label + bar */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-xs font-bold text-foreground truncate">{feature}</span>
+                  <span className="text-xs font-bold text-foreground truncate">
+                    {feature}
+                    {f.value !== undefined && f.value !== null && (
+                      <span className="font-normal text-foreground-muted"> · {String(f.value)}</span>
+                    )}
+                  </span>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <DirectionChip direction={f.direction} />
                     <span className={`text-xs font-mono font-extrabold ${colors.text}`}>
-                      {importance.toFixed(1)}%
+                      {importance.toFixed(0)}%
                     </span>
                   </div>
                 </div>
-                {/* Progress bar */}
                 <div
                   role="progressbar"
                   aria-valuenow={Math.round(importance)}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  aria-label={`${feature} contribution: ${importance.toFixed(1)}%`}
+                  aria-label={`${feature} contribution: ${importance.toFixed(0)}%`}
                   className="w-full bg-border rounded-full h-1.5 overflow-hidden"
                 >
                   <Motion.div
@@ -209,38 +192,8 @@ function FactorAttributionPanel({ featureAttribution, fusion = {}, mri = {}, res
                     transition={{ delay: idx * 0.04 + 0.1, duration: 0.6, ease: 'easeOut' }}
                   />
                 </div>
-                <span className={`text-[10px] font-semibold ${colors.text} opacity-70 mt-0.5 block`}>{source}</span>
               </div>
-
-              {/* Expand arrow */}
-              <Motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
-                <ChevronDown size={14} className="text-foreground-muted shrink-0" />
-              </Motion.div>
             </div>
-
-            {/* Expanded rationale */}
-            <AnimatePresence>
-              {isOpen && (
-                <Motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.22 }}
-                  className="overflow-hidden"
-                >
-                  <div className={`px-4 pb-4 pt-1 border-t ${colors.border}`}>
-                    <p className="text-[11px] text-foreground leading-relaxed font-medium">
-                      {f.rationale || 'This feature contributed to the final diagnostic assessment based on its measured deviation from normative reference values.'}
-                    </p>
-                    {f.value !== undefined && f.value !== null && (
-                      <div className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold ${colors.bg} ${colors.text} border ${colors.border}`}>
-                        <Zap size={9} /> Observed Value: {String(f.value)}
-                      </div>
-                    )}
-                  </div>
-                </Motion.div>
-              )}
-            </AnimatePresence>
           </Motion.div>
         )
       })}
@@ -434,13 +387,15 @@ function GradCAMPanel({ mri }) {
         </div>
       )}
 
-      {/* Decision Summary from model */}
-      {mri?.decision_summary && (
-        <div className="p-3.5 rounded-xl border border-indigo-500/20 bg-indigo-500/5 space-y-1">
-          <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider flex items-center gap-1.5">
-            <Sparkles size={10} /> Model Decision Summary
-          </p>
-          <p className="text-xs text-foreground leading-relaxed font-medium">{mri.decision_summary}</p>
+      {/* Short MRI prediction summary */}
+      {mri?.stage && (
+        <div className="px-3.5 py-2.5 rounded-xl border border-indigo-500/20 bg-indigo-500/5 flex items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-indigo-400 flex items-center gap-1.5">
+            <Sparkles size={12} /> MRI Prediction
+          </span>
+          <span className="font-semibold text-foreground">
+            {mri.stage} ({Math.round(Number(mri.confidence) || 0)}%)
+          </span>
         </div>
       )}
     </div>
@@ -458,146 +413,109 @@ function extractText(val) {
   return String(val)
 }
 
-function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
+function DecisionNarrativePanel({ aiExplanation, mri, fusion, results = {} }) {
   const steps = []
+  const cog = results?.cognitive || {}
+  const risk = results?.risk_profile || {}
+  const audioTx = results?.audio_transcription || {}
+  const sentiment = results?.sentiment || {}
 
   // Step 1: MRI
-  const mriExp = aiExplanation?.mri_explanation
-  if (mriExp) {
+  if (mri?.stage || aiExplanation?.mri_explanation) {
     steps.push({
-      num: 1,
-      label: 'MRI Classifier Output',
+      num: steps.length + 1,
+      label: 'Brain Scan',
       icon: Brain,
       color: '#6366f1',
       colorClass: 'text-indigo-400',
       borderClass: 'border-indigo-500/20',
       bgClass: 'bg-indigo-500/5',
-      text: extractText(mriExp),
+      text: mri?.stage
+        ? `${mri.stage} (${Math.round(Number(mri.confidence) || 0)}% confidence)`
+        : extractText(aiExplanation.mri_explanation),
     })
   }
 
   // Step 2: Cognitive
-  const cogExp = aiExplanation?.cognitive_explanation
-  if (cogExp) {
+  if (cog?.composite_score != null || aiExplanation?.cognitive_explanation) {
     steps.push({
-      num: 2,
-      label: 'Cognitive Screening Composite',
+      num: steps.length + 1,
+      label: 'Memory Test',
       icon: Activity,
       color: '#06b6d4',
       colorClass: 'text-cyan-400',
       borderClass: 'border-cyan-500/20',
       bgClass: 'bg-cyan-500/5',
-      text: extractText(cogExp),
+      text: cog?.composite_score != null
+        ? `Score: ${cog.composite_score} / 100 (${cog.impairment_level || 'Completed'})`
+        : extractText(aiExplanation.cognitive_explanation),
     })
   }
 
   // Step 3: Speech
-  const speechExp = aiExplanation?.sentiment_explanation
-  if (speechExp) {
-    const isSpeechFused = fusion?.active_modalities?.includes('sentiment') || fusion?.active_modalities?.includes('speech')
+  const speechWords = audioTx?.text ? audioTx.text.trim().split(/\s+/).filter(Boolean).length : 0
+  const speechSummary = audioTx?.dementia_probability != null
+    ? `Speech risk signal: ${Math.round(Number(audioTx.dementia_probability) * 100)}%${speechWords > 0 ? ` (${speechWords} words spoken)` : ''}`
+    : speechWords > 0
+      ? `${speechWords} words spoken`
+      : sentiment?.clinical_summary || null
+
+  if (speechSummary) {
     steps.push({
-      num: 3,
-      label: isSpeechFused ? 'Speech NLP & Acoustic Biomarkers (Fused)' : 'Speech & Language Analysis',
+      num: steps.length + 1,
+      label: 'Speech',
       icon: MessageSquare,
       color: '#a855f7',
       colorClass: 'text-purple-400',
       borderClass: 'border-purple-500/20',
       bgClass: 'bg-purple-500/5',
-      text: extractText(speechExp),
+      text: speechSummary,
     })
   }
 
   // Step 4: Risk
   const riskExp = aiExplanation?.risk_factors
-  if (typeof riskExp === 'string' && riskExp) {
+  if (risk?.overall_risk_score != null || riskExp) {
     steps.push({
-      num: 4,
-      label: 'Clinical Risk Factors',
+      num: steps.length + 1,
+      label: 'Health Risks',
       icon: HeartPulse,
       color: '#f43f5e',
       colorClass: 'text-rose-400',
       borderClass: 'border-rose-500/20',
       bgClass: 'bg-rose-500/5',
-      text: riskExp,
-    })
-  } else if (Array.isArray(riskExp) && riskExp.length > 0) {
-    steps.push({
-      num: 4,
-      label: 'Clinical Risk Factors',
-      icon: HeartPulse,
-      color: '#f43f5e',
-      colorClass: 'text-rose-400',
-      borderClass: 'border-rose-500/20',
-      bgClass: 'bg-rose-500/5',
-      text: `${riskExp.length} clinical risk factor(s) assessed: ${riskExp.slice(0, 3).join(', ')}${riskExp.length > 3 ? ', and more' : ''}.`,
-    })
-  } else if (riskExp && typeof riskExp === 'object') {
-    steps.push({
-      num: 4,
-      label: 'Clinical Risk Factors',
-      icon: HeartPulse,
-      color: '#f43f5e',
-      colorClass: 'text-rose-400',
-      borderClass: 'border-rose-500/20',
-      bgClass: 'bg-rose-500/5',
-      text: extractText(riskExp),
+      text: risk?.overall_risk_score != null
+        ? `Risk score: ${risk.overall_risk_score} / 100 (${risk.risk_category || risk.risk_label || 'Evaluated'})`
+        : (Array.isArray(riskExp) ? `${riskExp.length} risk factors checked` : extractText(riskExp)),
     })
   }
 
-  // Step 5: Fusion
-  const fusionExp = aiExplanation?.fusion_explanation
-  if (fusionExp || fusion?.method) {
+  // Step 5: Final combined result
+  const finalStage = fusion?.stage || mri?.stage
+  if (finalStage) {
     steps.push({
       num: steps.length + 1,
-      label: 'Hybrid Multimodal Fusion',
+      label: 'Final Result',
       icon: Sparkles,
       color: '#10b981',
       colorClass: 'text-emerald-400',
       borderClass: 'border-emerald-500/20',
       bgClass: 'bg-emerald-500/5',
-      text: fusion?.summary || extractText(fusionExp) || 'Hybrid attentive evidential fusion consensus reached across active modalities.',
+      text: finalStage,
     })
   }
 
-  // Final stage verdict
-  const finalStage = fusion?.stage || mri?.stage
-  const finalConf = parseFloat(fusion?.confidence || mri?.confidence || 0)
-  const overallExp = aiExplanation?.overall_explanation
-
-  if (steps.length === 0 && !overallExp) {
+  if (steps.length === 0) {
     return (
       <div className="flex items-center gap-2 p-4 rounded-xl border border-border bg-background/50 text-foreground-muted text-xs">
         <Info size={14} className="shrink-0 text-indigo-400" />
-        Decision narrative not available. Run the full multimodal analysis to generate a step-by-step explanation.
+        Step-by-step summary not available yet.
       </div>
     )
   }
 
   return (
-    <div className="space-y-3">
-      {/* Overall Verdict */}
-      {(finalStage || overallExp) && (
-        <Motion.div
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 space-y-1.5"
-        >
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-              <CheckCircle2 size={11} /> Backend Output
-            </p>
-            {finalStage && (
-              <span className="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                {finalStage} · {finalConf.toFixed(1)}% confidence
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-foreground leading-relaxed font-medium">
-            {overallExp || aiExplanation?.summary || `The multimodal analysis reached a consensus of ${finalStage} with ${finalConf.toFixed(1)}% confidence.`}
-          </p>
-        </Motion.div>
-      )}
-
+    <div className="space-y-2.5">
       {/* Step-by-step reasoning */}
       {steps.map((step, idx) => {
         const Icon = step.icon
@@ -634,23 +552,6 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
           </Motion.div>
         )
       })}
-
-      {/* Key Indicators */}
-      {Array.isArray(aiExplanation?.key_indicators) && aiExplanation.key_indicators.length > 0 && (
-        <div className="p-3.5 rounded-xl border border-amber-500/20 bg-amber-500/5">
-          <p className="text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <AlertTriangle size={10} /> Key Clinical Indicators
-          </p>
-          <ul className="space-y-1">
-            {aiExplanation.key_indicators.slice(0, 6).map((indicator, i) => (
-              <li key={i} className="flex items-start gap-1.5 text-xs text-foreground">
-                <ArrowRight size={10} className="text-amber-400 shrink-0 mt-0.5" />
-                {typeof indicator === 'string' ? indicator : JSON.stringify(indicator)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   )
 }
@@ -658,9 +559,9 @@ function DecisionNarrativePanel({ aiExplanation, mri, fusion }) {
 /* ─── Main XAI Panel ─────────────────────────────────────────────────────── */
 
 const SECTIONS = [
-  { id: 'attribution', label: 'Multimodal Attribution', icon: Activity, desc: 'Modality & clinical feature weighting' },
-  { id: 'gradcam',     label: 'Grad-CAM Overlay', icon: Brain,    desc: 'Image regions affecting classification' },
-  { id: 'narrative',   label: 'Decision Narrative',  icon: Sparkles,  desc: 'Step-by-step diagnostic reasoning' },
+  { id: 'attribution', label: 'Top Factors',   icon: Activity, desc: 'Which test signals mattered most' },
+  { id: 'gradcam',     label: 'Brain Heatmap', icon: Brain,    desc: 'Where the AI looked in the scan' },
+  { id: 'narrative',   label: 'Step-by-Step',  icon: Sparkles, desc: 'How the final answer was reached' },
 ]
 
 export default function XAIPanel({ aiExplanation, mri, fusion, results = {} }) {
@@ -676,9 +577,9 @@ export default function XAIPanel({ aiExplanation, mri, fusion, results = {} }) {
           <Sparkles size={18} className="text-violet-400" />
         </div>
         <div>
-          <h3 className="text-sm font-extrabold text-foreground">Diagnostic Explainability & Provenance</h3>
+          <h3 className="text-sm font-extrabold text-foreground">AI Visual Proof</h3>
           <p className="text-xs text-foreground-muted mt-0.5">
-            Hybrid multimodal fusion weights, Grad-CAM visual attention, and clinical decision narrative.
+            Where the AI looked and which factors mattered most.
           </p>
         </div>
       </div>
@@ -735,26 +636,11 @@ export default function XAIPanel({ aiExplanation, mri, fusion, results = {} }) {
               aiExplanation={aiExplanation}
               mri={mri}
               fusion={fusion}
+              results={results}
             />
           )}
         </Motion.div>
       </AnimatePresence>
-
-      {/* Data quality notice */}
-      {aiExplanation?.data_quality && (
-        <div className="flex items-start gap-2 p-3 rounded-xl border border-border bg-background/40">
-          <Info size={12} className="text-foreground-muted shrink-0 mt-0.5" />
-          <p className="text-[10px] text-foreground-muted leading-relaxed">
-            <strong className="font-semibold text-foreground">Data Quality:</strong>{' '}
-            {typeof aiExplanation.data_quality === 'string'
-              ? aiExplanation.data_quality
-              : Object.entries(aiExplanation.data_quality)
-                  .map(([k, v]) => `${k}: ${v}`)
-                  .join(' · ')
-            }
-          </p>
-        </div>
-      )}
     </div>
   )
 }

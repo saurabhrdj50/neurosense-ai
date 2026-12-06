@@ -38,8 +38,8 @@ describe('ResultsPage Component', () => {
       </MemoryRouter>
     )
     expect(container).toBeDefined()
-    expect(screen.getByText('What We Evaluated')).toBeDefined()
-    expect(screen.getByText('Memory & Recall Exercises')).toBeDefined()
+    expect(screen.getByText('Each Test Result')).toBeDefined()
+    expect(screen.getByText('Memory & Thinking Test')).toBeDefined()
     await waitFor(() => expect(analysisApi.getPastAnalyses).toHaveBeenCalled())
   })
 })

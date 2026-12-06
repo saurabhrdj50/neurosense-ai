@@ -17,7 +17,6 @@ import { ResultsPageSkeleton } from '../../shared/components/ui/Skeleton';
 import { useReducedMotionPref } from '../../shared/motion';
 import { analysisApi } from '../analysis/api/analysisApi';
 import { historyApi } from '../history/api/historyApi';
-import { useAuth } from '../../providers/AuthProvider';
 import ErrorBoundary from '../../shared/components/common/ErrorBoundary';
 import { STAGE_CONFIG, getRiskLevel, SIMPLE_STAGE_INFO, getSimpleStageKey, SIMPLE_MODALITY_NAMES, formatSex } from '../../shared/utils/clinicalMappers';
 import PlainEnglishXAI from './fusion/PlainEnglishXAI';
@@ -200,8 +199,6 @@ export default function ResultsPage() {
   const { sessionId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const auth = useAuth();
-  const isDoctor = Boolean(auth?.isDoctor || (auth?.user && !auth?.isAdmin));
   const [results, setResultsState] = useState(getAnalysisResults());
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
@@ -235,95 +232,6 @@ export default function ResultsPage() {
     setActiveTab('fusion');
     tabsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
-
-  /* Interactive Doctor Discussion Checklist State with Local Persistence */
-  const checklistStorageKey = `neurosense_checklist_${results?.session_id || 'default'}`;
-  const notesStorageKey = `neurosense_patient_notes_${results?.session_id || 'default'}`;
-
-  const [checkedQuestions, setCheckedQuestions] = useState(() => {
-    try {
-      const saved = localStorage.getItem(checklistStorageKey);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
-
-  const [doctorNotes, setDoctorNotes] = useState(() => {
-    try {
-      return localStorage.getItem(notesStorageKey) || '';
-    } catch {
-      return '';
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(checklistStorageKey, JSON.stringify(checkedQuestions));
-    } catch { /* ignore quota/private browsing issues */ }
-  }, [checkedQuestions, checklistStorageKey]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(notesStorageKey, doctorNotes);
-    } catch { /* ignore */ }
-  }, [doctorNotes, notesStorageKey]);
-
-  const toggleQuestion = (id) => {
-    setCheckedQuestions((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const handlePrintDoctorQuestions = () => {
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) {
-      window.print();
-      return;
-    }
-    const questionsHtml = DOCTOR_QUESTIONS.map((q) => {
-      const isChecked = !!checkedQuestions[q.id];
-      return `<li style="margin-bottom: 12px; font-size: 14px;">
-        <span style="display: inline-block; width: 18px; font-size: 16px; margin-right: 8px;">${isChecked ? '☑' : '☐'}</span>
-        <strong>[${q.category}]</strong> ${q.text}
-      </li>`;
-    }).join('');
-
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Questions for My Neurologist / Doctor - NeuroSense AI</title>
-          <style>
-            body { font-family: system-ui, -apple-system, sans-serif; padding: 40px; color: #0F172A; line-height: 1.6; }
-            h1 { font-size: 22px; margin-bottom: 4px; color: #1E40AF; }
-            p.sub { font-size: 13px; color: #64748B; margin-bottom: 20px; }
-            .info-box { background: #F8FAFC; border: 1px solid #E2E8F0; padding: 12px 16px; border-radius: 8px; margin-bottom: 24px; font-size: 13px; }
-            ul { list-style: none; padding: 0; }
-            .notes-section { margin-top: 36px; border-top: 1px dashed #CBD5E1; padding-top: 20px; font-size: 13px; }
-            .notes-box { min-height: 140px; border: 1px solid #E2E8F0; border-radius: 6px; margin-top: 10px; padding: 10px; background: #FAFAFA; white-space: pre-wrap; font-size: 13px; }
-          </style>
-        </head>
-        <body>
-          <h1>Questions to Ask Your Neurologist or Physician</h1>
-          <p class="sub">Generated from NeuroSense AI Cognitive Health Assessment · For Personal Consultation Use</p>
-          <div class="info-box">
-            <strong>Patient:</strong> ${patient.name || 'Anonymous'} &nbsp;·&nbsp;
-            <strong>ID:</strong> ${patient.patient_id || 'N/A'} &nbsp;·&nbsp;
-            <strong>Assessment Date:</strong> ${analysisDate}
-          </div>
-          <ul>
-            ${questionsHtml}
-          </ul>
-          <div class="notes-section">
-            <strong>Notes & Action Items Discussed with Doctor:</strong>
-            <div class="notes-box">${doctorNotes || ''}</div>
-          </div>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
-    printWindow.focus();
-    printWindow.print();
-  };
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
@@ -1052,14 +960,6 @@ export default function ResultsPage() {
     audio:     { label: 'Speech acoustic biomarkers', simpleLabel: 'Voice & Speech', category: 'Speech & Language', color: 'bg-purple-500' },
     risk:      { label: 'Clinical risk-factor profile', simpleLabel: 'Risk Factors', category: 'Risk factors', color: 'bg-indigo-500' },
   };
-  const keyClinicalFindings = Object.entries(fusion.modality_contributions || {})
-    .sort((a, b) => b[1] - a[1])
-    .map(([mod, pct]) => ({
-      label: MODALITY_META[mod]?.label || `${mod} contribution`,
-      value: Math.round(Number(pct) || 0),
-      category: MODALITY_META[mod]?.category || 'Fusion modality',
-      color: MODALITY_META[mod]?.color || 'bg-indigo-500',
-    }));
 
   /* Backend-personalized recommendations drive the checklist (fallback: generic) */
   const medRecs = recommendations.medical_recommendations || {};
